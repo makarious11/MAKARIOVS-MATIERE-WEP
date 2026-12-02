@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React from 'react';
 import { motion } from 'framer-motion';
@@ -45,17 +45,17 @@ export const CheckoutProgress: React.FC<CheckoutProgressProps> = ({
               <div
                 className={`w-9 h-9 rounded-full flex items-center justify-center font-display text-xs transition-all duration-300 ${
                   isDone
-                    ? 'bg-[#6B1D2F] dark:bg-[#8A1D2E] text-[#FDFBF7] border border-[#B08D57]'
+                    ? 'bg-[#6B0F26] dark:bg-[#8B1835] text-[#FBF6EE] border border-[#B08D57]'
                     : isCurrent
-                    ? 'bg-[#14110F] dark:bg-[#1E1613] text-[#FDFBF7] border-2 border-[#B08D57] shadow-md scale-110'
-                    : 'bg-[#F1EADA] dark:bg-[#1C1613] text-[#14110F]/50 dark:text-[#FDFBF7]/50 border border-[#B08D57]/40'
+                    ? 'bg-[#14110F] dark:bg-[#1E1613] text-[#FBF6EE] border-2 border-[#B08D57] shadow-md scale-110'
+                    : 'bg-[#F2E6D5] dark:bg-[#1C1613] text-[#14110F]/50 dark:text-[#FBF6EE]/50 border border-[#B08D57]/40'
                 }`}
               >
                 {isDone ? <Check size={14} /> : step.number}
               </div>
               <span
                 className={`font-display text-[11px] uppercase tracking-wider mt-2 ${
-                  isCurrent ? 'text-[#14110F] dark:text-[#FDFBF7] font-bold' : 'text-[#3A332D]/70 dark:text-[#DFCA9B]/70'
+                  isCurrent ? 'text-[#14110F] dark:text-[#FBF6EE] font-bold' : 'text-[#3A332D]/70 dark:text-[#DFCA9B]/70'
                 }`}
               >
                 {step.label}

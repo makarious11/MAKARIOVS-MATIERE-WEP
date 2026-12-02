@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React from 'react';
 
@@ -12,7 +12,7 @@ interface ArchFrameProps {
 export const ArchFrame: React.FC<ArchFrameProps> = ({
   children,
   className = '',
-  bgColor = 'bg-[#F1EADA]',
+  bgColor = 'bg-[#F2E6D5]',
   archHeightRatio = 'h-[90%]',
 }) => {
   return (

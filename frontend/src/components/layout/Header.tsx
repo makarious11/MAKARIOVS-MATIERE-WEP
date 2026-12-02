@@ -153,7 +153,7 @@ export const Header: React.FC = () => {
                     fontStyle: isArabic ? 'normal' : 'italic',
                   }}
                 >
-                  {isArabic ? 'خلاصة العطر — بإتقان مكاريوس' : 'Extrait de Parfum — Crafted by Makarious'}
+                  {isArabic ? 'أزياء فاخرة، تجميل وعطور — بإتقان مكاريوس' : 'Haute Couture, Beauty & Parfums — Crafted by Makarious'}
                 </span>
               </Link>
             </div>
@@ -253,7 +253,7 @@ export const Header: React.FC = () => {
                     className="text-[11px] text-[#B08D57] italic"
                     style={{ fontFamily: isArabic ? "'Amiri', serif" : "'Pinyon Script', cursive" }}
                   >
-                    {isArabic ? 'دار العطور الفاخرة' : 'Maison de Parfum'}
+                    {isArabic ? 'دار الأناقة والفخامة' : 'Maison de Luxe'}
                   </span>
                 </div>
               </div>

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -40,7 +40,7 @@ export const CalloutDot: React.FC<CalloutDotProps> = ({
         <span className="absolute inset-1 rounded-full bg-[#B08D57]/30 animate-ping pointer-events-none" />
 
         {/* Center Golden/Crimson Dot */}
-        <span className="relative block w-3.5 h-3.5 rounded-full bg-[#6B1D2F] border-2 border-[#FDFBF7] shadow-[0_2px_8px_rgba(107,29,47,0.7)] group-hover:scale-125 transition-transform" />
+        <span className="relative block w-3.5 h-3.5 rounded-full bg-[#6B0F26] border-2 border-[#FBF6EE] shadow-[0_2px_8px_rgba(107,29,47,0.7)] group-hover:scale-125 transition-transform" />
       </button>
 
       {/* Floating Tooltip Callout Card */}

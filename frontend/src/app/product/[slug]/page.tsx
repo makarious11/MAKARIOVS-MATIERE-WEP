@@ -41,7 +41,9 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
   if (slug === 'elixir-levres-satine' || slug.startsWith('lip-gloss')) {
     return <LipGlossCatalogPage params={Promise.resolve({ locale: 'en' })} />;
   }
-  const [perfume, setPerfume] = useState<PerfumeData>(() => getPerfumeBySlug(slug) || PERFUMES[0]);
+  const [perfume, setPerfume] = useState<PerfumeData>(
+    () => PERFUMES.find((p) => p.slug === slug) || PERFUMES[0]
+  );
   const otherPerfumes = getOtherPerfumes(perfume.slug);
 
   const [selectedVariantId, setSelectedVariantId] = useState<number>(
@@ -242,11 +244,11 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
   };
 
   return (
-    <div className="relative min-h-screen bg-[#FDFBF7] dark:bg-[#0D0A08] text-[#14110F] dark:text-[#FDFBF7] pt-28 sm:pt-32 pb-24 overflow-hidden transition-colors duration-300">
+    <div className="relative min-h-screen bg-[#FBF6EE] dark:bg-[#17040A] text-[#14110F] dark:text-[#FBF6EE] pt-28 sm:pt-32 pb-24 overflow-hidden transition-colors duration-300">
       {/* JSON-LD Product Schema */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
 
       <BotanicalPattern opacity={0.04} />
@@ -254,15 +256,15 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         {/* Breadcrumb */}
         <div className="flex items-center gap-2 font-display text-xs uppercase tracking-widest text-[#3A332D]/60 dark:text-[#DFCA9B]/70 mb-8">
-          <Link href="/" className="hover:text-[#6B1D2F] dark:hover:text-[#DFCA9B] transition-colors">
+          <Link href="/" className="hover:text-[#6B0F26] dark:hover:text-[#DFCA9B] transition-colors">
             Maison
           </Link>
           <span>/</span>
-          <Link href="/shop" className="hover:text-[#6B1D2F] dark:hover:text-[#DFCA9B] transition-colors">
+          <Link href="/shop" className="hover:text-[#6B0F26] dark:hover:text-[#DFCA9B] transition-colors">
             Collection
           </Link>
           <span>/</span>
-          <span className="text-[#14110F] dark:text-[#FDFBF7] font-semibold">{perfume.name_en}</span>
+          <span className="text-[#14110F] dark:text-[#FBF6EE] font-semibold">{perfume.name_en}</span>
         </div>
 
         {/* 2-Column Product Layout */}
@@ -271,7 +273,7 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
           {/* LEFT COLUMN: Sticky Gallery & Callout Dots (Douro Ref) */}
           {/* ======================================================== */}
           <div className="lg:col-span-6 lg:sticky lg:top-28 space-y-6">
-            <div className="relative aspect-[4/5] w-full rounded-3xl bg-[#F1EADA] dark:bg-[#161210] border border-[#B08D57]/30 shadow-xl overflow-hidden flex items-center justify-center p-6 sm:p-10">
+            <div className="relative aspect-[4/5] w-full rounded-3xl bg-[#F2E6D5] dark:bg-[#260711] border border-[#B08D57]/30 shadow-xl overflow-hidden flex items-center justify-center p-6 sm:p-10">
               <ArchFrame className="w-full h-full" bgColor="bg-[#FAF6ED] dark:bg-[#1C1613]">
                 {/* Center Hero Bottle with gentle float & instant thumbnail update */}
                 <motion.div
@@ -331,10 +333,10 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
                     key={idx}
                     type="button"
                     onClick={() => setSelectedImage(imgSrc)}
-                    className={`relative w-20 h-24 rounded-xl bg-[#F1EADA] dark:bg-[#161210] border-2 transition-all duration-300 overflow-hidden flex-shrink-0 cursor-pointer p-1 flex items-center justify-center ${
+                    className={`relative w-20 h-24 rounded-xl bg-[#F2E6D5] dark:bg-[#260711] border-2 transition-all duration-300 overflow-hidden flex-shrink-0 cursor-pointer p-1 flex items-center justify-center ${
                       selectedImage === imgSrc
                         ? 'border-[#B08D57] shadow-lg scale-105'
-                        : 'border-[#B08D57]/30 dark:border-[#B08D57]/40 hover:border-[#6B1D2F]'
+                        : 'border-[#B08D57]/30 dark:border-[#B08D57]/40 hover:border-[#6B0F26]'
                     }`}
                   >
                     <img
@@ -359,12 +361,12 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
                 <div className="flex items-center gap-3">
                   <button
                     onClick={() => setIsLiked(!isLiked)}
-                    className="p-2 rounded-full border border-[#B08D57]/30 text-[#14110F] dark:text-[#FDFBF7] hover:text-[#6B1D2F] dark:hover:text-[#DFCA9B] hover:border-[#6B1D2F] transition-colors"
+                    className="p-2 rounded-full border border-[#B08D57]/30 text-[#14110F] dark:text-[#FBF6EE] hover:text-[#6B0F26] dark:hover:text-[#DFCA9B] hover:border-[#6B0F26] transition-colors"
                     aria-label="Wishlist"
                   >
                     <Heart
                       size={18}
-                      className={isLiked ? 'fill-[#6B1D2F] text-[#6B1D2F]' : ''}
+                      className={isLiked ? 'fill-[#6B0F26] text-[#6B0F26]' : ''}
                     />
                   </button>
                   <button
@@ -376,7 +378,7 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
                         });
                       }
                     }}
-                    className="p-2 rounded-full border border-[#B08D57]/30 text-[#14110F] dark:text-[#FDFBF7] hover:text-[#6B1D2F] dark:hover:text-[#DFCA9B] hover:border-[#6B1D2F] transition-colors"
+                    className="p-2 rounded-full border border-[#B08D57]/30 text-[#14110F] dark:text-[#FBF6EE] hover:text-[#6B0F26] dark:hover:text-[#DFCA9B] hover:border-[#6B0F26] transition-colors"
                     aria-label="Share"
                   >
                     <Share2 size={18} />
@@ -386,7 +388,7 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
 
               {/* Giant Serif Name with Ink Texture Background (Vandal Ref) */}
               <div className="relative py-2">
-                <h1 className="font-display text-4xl sm:text-6xl uppercase tracking-widest text-[#14110F] dark:text-[#FDFBF7] leading-none">
+                <h1 className="font-display text-4xl sm:text-6xl uppercase tracking-widest text-[#14110F] dark:text-[#FBF6EE] leading-none">
                   {perfume.name_en}
                 </h1>
                 <p className="font-script text-xl sm:text-2xl text-[#8C6E3D] dark:text-[#DFCA9B] mt-2 italic">
@@ -404,12 +406,12 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
             </div>
 
             {/* Price Banner with Rolling Price Animation */}
-            <div className="p-6 rounded-2xl bg-[#F1EADA] dark:bg-[#161210] border border-[#B08D57]/40 flex items-center justify-between shadow-2xs">
+            <div className="p-6 rounded-2xl bg-[#F2E6D5] dark:bg-[#260711] border border-[#B08D57]/40 flex items-center justify-between shadow-2xs">
               <div>
                 <span className="font-display text-xs uppercase tracking-widest text-[#3A332D]/70 dark:text-[#DFCA9B]/70 block">
                   Price ({selectedVariant.size_ml} ml)
                 </span>
-                <span className="font-display text-3xl font-bold text-[#14110F] dark:text-[#FDFBF7]">
+                <span className="font-display text-3xl font-bold text-[#14110F] dark:text-[#FBF6EE]">
                   <NumberRoll value={totalVariantPrice} />
                 </span>
               </div>
@@ -427,20 +429,20 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
             <div className="space-y-4 pt-2">
               <div className="flex items-center gap-4">
                 {/* Quantity Stepper */}
-                <div className="flex items-center border border-[#14110F]/30 dark:border-[#B08D57]/40 rounded-full px-4 py-3 bg-[#FBF8EE] dark:bg-[#161210]">
+                <div className="flex items-center border border-[#14110F]/30 dark:border-[#B08D57]/40 rounded-full px-4 py-3 bg-[#FBF8EE] dark:bg-[#260711]">
                   <button
                     type="button"
                     onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                    className="text-[#14110F] dark:text-[#FDFBF7] hover:text-[#6B1D2F] dark:hover:text-[#DFCA9B] p-1"
+                    className="text-[#14110F] dark:text-[#FBF6EE] hover:text-[#6B0F26] dark:hover:text-[#DFCA9B] p-1"
                     aria-label="Decrease quantity"
                   >
                     <Minus size={15} />
                   </button>
-                  <span className="mx-4 font-display text-sm font-semibold text-[#14110F] dark:text-[#FDFBF7]">{quantity}</span>
+                  <span className="mx-4 font-display text-sm font-semibold text-[#14110F] dark:text-[#FBF6EE]">{quantity}</span>
                   <button
                     type="button"
                     onClick={() => setQuantity(Math.min(10, quantity + 1))}
-                    className="text-[#14110F] dark:text-[#FDFBF7] hover:text-[#6B1D2F] dark:hover:text-[#DFCA9B] p-1"
+                    className="text-[#14110F] dark:text-[#FBF6EE] hover:text-[#6B0F26] dark:hover:text-[#DFCA9B] p-1"
                     aria-label="Increase quantity"
                   >
                     <Plus size={15} />
@@ -452,7 +454,7 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
                   id="main-add-to-cart-button"
                   type="button"
                   onClick={handleAddToCart}
-                  className="flex-1 py-4.5 px-8 rounded-full bg-[#14110F] dark:bg-[#6B1D2F] hover:bg-[#6B1D2F] dark:hover:bg-[#8A1D2E] text-[#FBF8EE] font-display text-xs sm:text-sm uppercase tracking-widest3 flex items-center justify-center gap-3 transition-all duration-400 shadow-xl group border border-[#B08D57]/30"
+                  className="flex-1 py-4.5 px-8 rounded-full bg-[#14110F] dark:bg-[#6B0F26] hover:bg-[#6B0F26] dark:hover:bg-[#8B1835] text-[#FBF8EE] font-display text-xs sm:text-sm uppercase tracking-widest3 flex items-center justify-center gap-3 transition-all duration-400 shadow-xl group border border-[#B08D57]/30"
                 >
                   <ShoppingBag size={18} />
                   <span>
@@ -488,18 +490,18 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
                 return (
                   <div
                     key={item.id}
-                    className="rounded-2xl border border-[#B08D57]/30 bg-[#F1EADA]/40 dark:bg-[#161210] overflow-hidden transition-colors"
+                    className="rounded-2xl border border-[#B08D57]/30 bg-[#F2E6D5]/40 dark:bg-[#260711] overflow-hidden transition-colors"
                   >
                     <button
                       type="button"
                       onClick={() => setActiveAccordion(isOpen ? null : item.id)}
-                      className="w-full p-4 sm:p-5 flex items-center justify-between text-left font-display text-xs sm:text-sm uppercase tracking-widest text-[#14110F] dark:text-[#FDFBF7]"
+                      className="w-full p-4 sm:p-5 flex items-center justify-between text-left font-display text-xs sm:text-sm uppercase tracking-widest text-[#14110F] dark:text-[#FBF6EE]"
                     >
                       <span>{item.title}</span>
                       <ChevronDown
                         size={16}
                         className={`transition-transform duration-300 ${
-                          isOpen ? 'rotate-180 text-[#6B1D2F] dark:text-[#DFCA9B]' : 'text-[#3A332D]/60 dark:text-[#DFCA9B]/60'
+                          isOpen ? 'rotate-180 text-[#6B0F26] dark:text-[#DFCA9B]' : 'text-[#3A332D]/60 dark:text-[#DFCA9B]/60'
                         }`}
                       />
                     </button>
@@ -510,7 +512,7 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
                           animate={{ height: 'auto', opacity: 1 }}
                           exit={{ height: 0, opacity: 0 }}
                           transition={{ duration: 0.3 }}
-                          className="px-4 sm:px-5 pb-5 font-body text-xs sm:text-sm text-[#3A332D] dark:text-[#FDFBF7]/85 leading-relaxed border-t border-[#B08D57]/20 pt-3"
+                          className="px-4 sm:px-5 pb-5 font-body text-xs sm:text-sm text-[#3A332D] dark:text-[#FBF6EE]/85 leading-relaxed border-t border-[#B08D57]/20 pt-3"
                         >
                           {item.content}
                         </motion.div>
@@ -525,7 +527,7 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
             <div className="pt-8 border-t border-[#B08D57]/30 space-y-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="font-display text-lg uppercase tracking-widest text-[#14110F] dark:text-[#FDFBF7]">
+                  <h3 className="font-display text-lg uppercase tracking-widest text-[#14110F] dark:text-[#FBF6EE]">
                     Customer Reviews
                   </h3>
                   <span className="font-body text-xs text-[#8C6E3D] dark:text-[#DFCA9B]/80">
@@ -545,15 +547,15 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
                   perfume.reviews.map((r) => (
                     <div
                       key={r.id}
-                      className="p-5 rounded-2xl bg-[#F1EADA]/60 dark:bg-[#161210] border border-[#B08D57]/20 space-y-2"
+                      className="p-5 rounded-2xl bg-[#F2E6D5]/60 dark:bg-[#260711] border border-[#B08D57]/20 space-y-2"
                     >
                       <div className="flex items-center justify-between">
-                        <span className="font-display text-xs font-semibold uppercase tracking-wider text-[#14110F] dark:text-[#FDFBF7]">
+                        <span className="font-display text-xs font-semibold uppercase tracking-wider text-[#14110F] dark:text-[#FBF6EE]">
                           {r.name}
                         </span>
                         <StarRating rating={r.rating} size={12} />
                       </div>
-                      <p className="font-body text-xs sm:text-sm text-[#3A332D] dark:text-[#FDFBF7]/90 leading-relaxed italic">
+                      <p className="font-body text-xs sm:text-sm text-[#3A332D] dark:text-[#FBF6EE]/90 leading-relaxed italic">
                         “{r.body_ar || r.body_en}”
                       </p>
                       <span className="font-body text-[10px] text-[#3A332D]/50 dark:text-[#DFCA9B]/50 block">
@@ -565,14 +567,14 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
               </div>
 
               {/* Submit Review Form */}
-              <div className="p-6 rounded-2xl bg-[#F1EADA] dark:bg-[#161210] border border-[#B08D57]/40 space-y-4">
-                <h4 className="font-display text-xs uppercase tracking-widest text-[#14110F] dark:text-[#FDFBF7]">
+              <div className="p-6 rounded-2xl bg-[#F2E6D5] dark:bg-[#260711] border border-[#B08D57]/40 space-y-4">
+                <h4 className="font-display text-xs uppercase tracking-widest text-[#14110F] dark:text-[#FBF6EE]">
                   Write an Atelier Review
                 </h4>
 
                 {reviewSubmitted ? (
                   <div className="p-4 rounded-xl bg-[#B08D57]/20 border border-[#B08D57] text-xs font-display text-[#14110F] dark:text-[#DFCA9B] flex items-center gap-2">
-                    <Check size={16} className="text-[#6B1D2F] dark:text-[#DFCA9B]" />
+                    <Check size={16} className="text-[#6B0F26] dark:text-[#DFCA9B]" />
                     <span>Your correspondence has been received and added to the maison archive.</span>
                   </div>
                 ) : (
@@ -601,7 +603,7 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
                         value={reviewName}
                         onChange={(e) => setReviewName(e.target.value)}
                         required
-                        className="w-full p-3 rounded-xl bg-[#FBF8EE] dark:bg-[#1C1613] border border-[#B08D57]/30 text-xs font-body text-[#14110F] dark:text-[#FDFBF7] focus:outline-none focus:border-[#6B1D2F] dark:focus:border-[#B08D57]"
+                        className="w-full p-3 rounded-xl bg-[#FBF8EE] dark:bg-[#1C1613] border border-[#B08D57]/30 text-xs font-body text-[#14110F] dark:text-[#FBF6EE] focus:outline-none focus:border-[#6B0F26] dark:focus:border-[#B08D57]"
                       />
                     </div>
                     <div>
@@ -611,12 +613,12 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
                         value={reviewBody}
                         onChange={(e) => setReviewBody(e.target.value)}
                         required
-                        className="w-full p-3 rounded-xl bg-[#FBF8EE] dark:bg-[#1C1613] border border-[#B08D57]/30 text-xs font-body text-[#14110F] dark:text-[#FDFBF7] focus:outline-none focus:border-[#6B1D2F] dark:focus:border-[#B08D57]"
+                        className="w-full p-3 rounded-xl bg-[#FBF8EE] dark:bg-[#1C1613] border border-[#B08D57]/30 text-xs font-body text-[#14110F] dark:text-[#FBF6EE] focus:outline-none focus:border-[#6B0F26] dark:focus:border-[#B08D57]"
                       />
                     </div>
                     <button
                       type="submit"
-                      className="px-6 py-2.5 rounded-full bg-[#14110F] dark:bg-[#6B1D2F] hover:bg-[#6B1D2F] dark:hover:bg-[#8A1D2E] text-[#FBF8EE] font-display text-xs uppercase tracking-widest transition-colors cursor-pointer"
+                      className="px-6 py-2.5 rounded-full bg-[#14110F] dark:bg-[#6B0F26] hover:bg-[#6B0F26] dark:hover:bg-[#8B1835] text-[#FBF8EE] font-display text-xs uppercase tracking-widest transition-colors cursor-pointer"
                     >
                       Submit Review
                     </button>
@@ -633,7 +635,7 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
             <span className="font-display text-xs tracking-widest3 uppercase text-[#B08D57]">
               Harmonize Your Scent Wardrobe
             </span>
-            <h2 className="font-display text-2xl sm:text-4xl uppercase tracking-widest text-[#14110F] dark:text-[#FDFBF7]">
+            <h2 className="font-display text-2xl sm:text-4xl uppercase tracking-widest text-[#14110F] dark:text-[#FBF6EE]">
               Complete The Collection
             </h2>
             <p className="font-script text-base text-[#8C6E3D] dark:text-[#DFCA9B] italic">
@@ -660,7 +662,7 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
             className="fixed bottom-0 inset-x-0 z-50 p-4 bg-[#FBF8EE]/95 dark:bg-[#14110F]/95 backdrop-blur-md border-t border-[#B08D57]/30 shadow-2xl lg:hidden flex items-center justify-between gap-4"
           >
             <div>
-              <p className="font-display text-xs uppercase tracking-wider text-[#14110F] dark:text-[#FDFBF7] font-bold truncate max-w-[140px]">
+              <p className="font-display text-xs uppercase tracking-wider text-[#14110F] dark:text-[#FBF6EE] font-bold truncate max-w-[140px]">
                 {perfume.name_en}
               </p>
               <p className="font-body text-[11px] text-[#8C6E3D] dark:text-[#DFCA9B]">
@@ -670,7 +672,7 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
 
             <button
               onClick={handleAddToCart}
-              className="py-3 px-6 rounded-full bg-[#14110F] dark:bg-[#6B1D2F] hover:bg-[#6B1D2F] dark:hover:bg-[#8A1D2E] text-[#FBF8EE] font-display text-xs uppercase tracking-widest flex items-center gap-2 transition-colors shadow-md cursor-pointer"
+              className="py-3 px-6 rounded-full bg-[#14110F] dark:bg-[#6B0F26] hover:bg-[#6B0F26] dark:hover:bg-[#8B1835] text-[#FBF8EE] font-display text-xs uppercase tracking-widest flex items-center gap-2 transition-colors shadow-md cursor-pointer"
             >
               <ShoppingBag size={14} />
               <span>Add to Bag</span>

@@ -32,12 +32,14 @@ export async function POST(request: Request) {
     }
 
     const sanitized = {
-      ...body,
+      id: sanitizeText(body.id || `patron_${Date.now()}`, 60),
       name: sanitizeText(body.name, 100),
       phone: sanitizeText(body.phone, 24),
       email: sanitizeText(body.email, 140),
+      governorate: sanitizeText(body.governorate || 'Cairo', 80),
       city: sanitizeText(body.city, 80),
       address: sanitizeText(body.address, 250),
+      registeredAt: sanitizeText(body.registeredAt || new Date().getFullYear().toString(), 20),
     };
 
     const patrons = saveServerPatron(sanitized).map(({ passwordHash: _ph, ...safe }) => safe);

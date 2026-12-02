@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
@@ -90,7 +90,7 @@ export const CustomCursor: React.FC = () => {
           height: cursorType === 'product' ? 14 : 5,
           backgroundColor:
             cursorType === 'product'
-              ? '#6B1D2F'
+              ? '#6B0F26'
               : cursorType === 'hover'
               ? '#B08D57'
               : '#14110F',

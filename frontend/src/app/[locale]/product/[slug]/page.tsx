@@ -47,7 +47,9 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
     return <LipGlossCatalogPage params={params} />;
   }
 
-  const [perfume, setPerfume] = useState<PerfumeData>(() => getPerfumeBySlug(slug) || PERFUMES[0]);
+  const [perfume, setPerfume] = useState<PerfumeData>(
+    () => PERFUMES.find((p) => p.slug === slug) || PERFUMES[0]
+  );
   const otherPerfumes = getOtherPerfumes(perfume.slug);
 
   const [selectedVariantId, setSelectedVariantId] = useState<number>(
@@ -240,21 +242,21 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
   ];
 
   return (
-    <div className="relative min-h-screen bg-[#FDFBF7] dark:bg-[#0D0A08] text-[#14110F] dark:text-[#FDFBF7] pt-28 sm:pt-36 pb-24 overflow-hidden transition-colors duration-300">
+    <div className="relative min-h-screen bg-[#FBF6EE] dark:bg-[#17040A] text-[#14110F] dark:text-[#FBF6EE] pt-28 sm:pt-36 pb-24 overflow-hidden transition-colors duration-300">
       <BotanicalPattern opacity={0.04} />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         {/* Breadcrumb */}
         <div className="flex items-center gap-2 font-display text-xs uppercase tracking-widest text-[#3A332D]/60 dark:text-[#DFCA9B]/70 mb-10">
-          <Link href={isArabic ? '/ar' : '/'} className="hover:text-[#6B1D2F] dark:hover:text-[#DFCA9B] transition-colors">
+          <Link href={isArabic ? '/ar' : '/'} className="hover:text-[#6B0F26] dark:hover:text-[#DFCA9B] transition-colors">
             {isArabic ? 'الرئيسية' : 'Maison'}
           </Link>
           <span>/</span>
-          <Link href={isArabic ? '/ar/shop' : '/shop'} className="hover:text-[#6B1D2F] dark:hover:text-[#DFCA9B] transition-colors">
+          <Link href={isArabic ? '/ar/shop' : '/shop'} className="hover:text-[#6B0F26] dark:hover:text-[#DFCA9B] transition-colors">
             {isArabic ? 'المجموعة' : 'Collection'}
           </Link>
           <span>/</span>
-          <span className="text-[#14110F] dark:text-[#FDFBF7] font-semibold">
+          <span className="text-[#14110F] dark:text-[#FBF6EE] font-semibold">
             {isArabic ? perfume.name_ar : perfume.name_en}
           </span>
         </div>
@@ -265,7 +267,7 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
           {/* LEFT COLUMN: Sticky Gallery & Callout Dots               */}
           {/* ======================================================== */}
           <div className="lg:col-span-6 lg:sticky lg:top-28 space-y-6">
-            <div className="relative aspect-[4/5] w-full rounded-3xl bg-[#F1EADA] dark:bg-[#161210] border border-[#B08D57]/30 shadow-xl overflow-hidden flex items-center justify-center p-6 sm:p-10">
+            <div className="relative aspect-[4/5] w-full rounded-3xl bg-[#F2E6D5] dark:bg-[#260711] border border-[#B08D57]/30 shadow-xl overflow-hidden flex items-center justify-center p-6 sm:p-10">
               <ArchFrame className="w-full h-full" bgColor="bg-[#FAF6ED] dark:bg-[#1C1613]">
                 {/* Center Hero Bottle with gentle float & instant thumbnail update */}
                 <motion.div
@@ -341,7 +343,7 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
                       key={`${img.url}-${i}`}
                       type="button"
                       onClick={() => setSelectedImage(img.url)}
-                      className={`relative h-20 sm:h-24 rounded-xl overflow-hidden border-2 transition-all duration-300 cursor-pointer bg-white/50 dark:bg-[#161210] p-1 flex items-center justify-center group ${
+                      className={`relative h-20 sm:h-24 rounded-xl overflow-hidden border-2 transition-all duration-300 cursor-pointer bg-white/50 dark:bg-[#260711] p-1 flex items-center justify-center group ${
                         selectedImage === img.url
                           ? 'border-[#B08D57] shadow-lg ring-2 ring-[#B08D57]/40 scale-105'
                           : 'border-[#B08D57]/25 dark:border-[#B08D57]/30 opacity-70 hover:opacity-100 hover:border-[#B08D57]/60'
@@ -352,7 +354,7 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
                         alt={img.label}
                         className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
                       />
-                      <span className="absolute bottom-1 inset-x-0 text-[9px] font-display uppercase tracking-wider text-center bg-black/70 text-[#FDFBF7] py-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <span className="absolute bottom-1 inset-x-0 text-[9px] font-display uppercase tracking-wider text-center bg-black/70 text-[#FBF6EE] py-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
                         {img.label}
                       </span>
                     </button>
@@ -374,16 +376,16 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
                   <button
                     type="button"
                     onClick={() => setIsLiked(!isLiked)}
-                    className="p-2 rounded-full hover:bg-[#F1EADA] dark:hover:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7] transition-colors cursor-pointer"
+                    className="p-2 rounded-full hover:bg-[#F2E6D5] dark:hover:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE] transition-colors cursor-pointer"
                     aria-label="Wishlist"
                   >
-                    <Heart size={18} className={isLiked ? 'fill-[#6B1D2F] text-[#6B1D2F]' : ''} />
+                    <Heart size={18} className={isLiked ? 'fill-[#6B0F26] text-[#6B0F26]' : ''} />
                   </button>
                 </div>
               </div>
 
               <h1
-                className="text-4xl sm:text-5xl uppercase tracking-wider text-[#14110F] dark:text-[#FDFBF7] font-light leading-tight"
+                className="text-4xl sm:text-5xl uppercase tracking-wider text-[#14110F] dark:text-[#FBF6EE] font-light leading-tight"
                 style={{ fontFamily: isArabic ? "'Noto Naskh Arabic', serif" : "'Cormorant Garamond', Georgia, serif" }}
               >
                 {isArabic ? perfume.name_ar : perfume.name_en}
@@ -399,10 +401,10 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
               <div className="flex items-baseline gap-3 pt-3">
                 <Price
                   amount={totalVariantPrice}
-                  className="font-display text-4xl sm:text-5xl font-light text-[#14110F] dark:text-[#FDFBF7]"
+                  className="font-display text-4xl sm:text-5xl font-light text-[#14110F] dark:text-[#FBF6EE]"
                 />
                 {selectedVariant.compare_at_price && (
-                  <span className="text-sm line-through text-[#3A332D]/40 dark:text-[#FDFBF7]/40 font-mono">
+                  <span className="text-sm line-through text-[#3A332D]/40 dark:text-[#FBF6EE]/40 font-mono">
                     <Price amount={selectedVariant.compare_at_price} />
                   </span>
                 )}
@@ -426,22 +428,22 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
             <div className="space-y-4">
               <div className="flex items-center gap-4">
                 {/* Stepper */}
-                <div className="flex items-center border border-[#14110F]/20 dark:border-[#B08D57]/30 rounded-full px-4 py-2.5 bg-[#F1EADA]/50 dark:bg-[#161210]">
+                <div className="flex items-center border border-[#14110F]/20 dark:border-[#B08D57]/30 rounded-full px-4 py-2.5 bg-[#F2E6D5]/50 dark:bg-[#260711]">
                   <button
                     type="button"
                     onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                    className="text-[#14110F] dark:text-[#FDFBF7] hover:text-[#6B1D2F] dark:hover:text-[#B08D57] p-1 cursor-pointer"
+                    className="text-[#14110F] dark:text-[#FBF6EE] hover:text-[#6B0F26] dark:hover:text-[#B08D57] p-1 cursor-pointer"
                     aria-label="Decrease"
                   >
                     <Minus size={14} />
                   </button>
-                  <span className="mx-4 font-display text-sm font-semibold min-w-[20px] text-center text-[#14110F] dark:text-[#FDFBF7]">
+                  <span className="mx-4 font-display text-sm font-semibold min-w-[20px] text-center text-[#14110F] dark:text-[#FBF6EE]">
                     {quantity}
                   </span>
                   <button
                     type="button"
                     onClick={() => setQuantity(quantity + 1)}
-                    className="text-[#14110F] dark:text-[#FDFBF7] hover:text-[#6B1D2F] dark:hover:text-[#B08D57] p-1 cursor-pointer"
+                    className="text-[#14110F] dark:text-[#FBF6EE] hover:text-[#6B0F26] dark:hover:text-[#B08D57] p-1 cursor-pointer"
                     aria-label="Increase"
                   >
                     <Plus size={14} />
@@ -453,7 +455,7 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
                   <button
                     type="button"
                     onClick={() => setIsWaitlistOpen(true)}
-                    className="flex-1 py-4 px-6 rounded-full bg-[#8A1D2E] hover:bg-[#6B1D2F] text-[#FDFBF7] font-display text-xs uppercase tracking-[0.2em] transition-all duration-300 flex items-center justify-center gap-2.5 shadow-xl border border-[#B08D57]/60 cursor-pointer"
+                    className="flex-1 py-4 px-6 rounded-full bg-[#8B1835] hover:bg-[#6B0F26] text-[#FBF6EE] font-display text-xs uppercase tracking-[0.2em] transition-all duration-300 flex items-center justify-center gap-2.5 shadow-xl border border-[#B08D57]/60 cursor-pointer"
                   >
                     <Bell size={16} />
                     <span>{isArabic ? 'حجز أولوية — الدفعة القادمة' : 'Sold Out — Join Private Waitlist'}</span>
@@ -463,7 +465,7 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
                     id="main-add-to-cart-button"
                     type="button"
                     onClick={handleAddToCart}
-                    className="flex-1 py-4 px-8 rounded-full bg-[#14110F] dark:bg-[#1C1613] hover:bg-[#6B1D2F] dark:hover:bg-[#8A1D2E] text-[#FDFBF7] font-display text-xs uppercase tracking-[0.25em] transition-all duration-400 flex items-center justify-center gap-3 shadow-xl border border-[#B08D57]/40 cursor-pointer group hover:scale-[1.02]"
+                    className="flex-1 py-4 px-8 rounded-full bg-[#14110F] dark:bg-[#1C1613] hover:bg-[#6B0F26] dark:hover:bg-[#8B1835] text-[#FBF6EE] font-display text-xs uppercase tracking-[0.25em] transition-all duration-400 flex items-center justify-center gap-3 shadow-xl border border-[#B08D57]/40 cursor-pointer group hover:scale-[1.02]"
                   >
                     <ShoppingBag size={16} />
                     <span>
@@ -476,7 +478,7 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
 
               {/* Free delivery badge */}
               <div className="flex items-center justify-center gap-2 text-xs text-[#8C6E3D] pt-1 font-sans">
-                <Check size={14} className="text-[#6B1D2F]" />
+                <Check size={14} className="text-[#6B0F26]" />
                 <span>
                   {isArabic
                     ? 'شحن مجاني ومؤمن لجميع المحافظات عند الطلب بمبلغ ٢٥٠٠ ج.م فأكثر'
@@ -520,7 +522,7 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
                   <button
                     type="button"
                     onClick={() => setActiveAccordion(activeAccordion === acc.id ? null : acc.id)}
-                    className="w-full flex items-center justify-between text-left sm:text-right font-display text-sm uppercase tracking-wider text-[#14110F] dark:text-[#FDFBF7] hover:text-[#6B1D2F] dark:hover:text-[#DFCA9B] transition-colors cursor-pointer"
+                    className="w-full flex items-center justify-between text-left sm:text-right font-display text-sm uppercase tracking-wider text-[#14110F] dark:text-[#FBF6EE] hover:text-[#6B0F26] dark:hover:text-[#DFCA9B] transition-colors cursor-pointer"
                   >
                     <span>{acc.title}</span>
                     <ChevronDown
@@ -537,7 +539,7 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
                         animate={{ opacity: 1, height: 'auto' }}
                         exit={{ opacity: 0, height: 0 }}
                         transition={{ duration: 0.3 }}
-                        className="overflow-hidden pt-3 text-sm text-[#3A332D]/85 dark:text-[#FDFBF7]/80 leading-relaxed"
+                        className="overflow-hidden pt-3 text-sm text-[#3A332D]/85 dark:text-[#FBF6EE]/80 leading-relaxed"
                         style={{ fontFamily: isArabic ? "'Amiri', serif" : 'var(--font-body)' }}
                       >
                         <p>{acc.content}</p>
@@ -551,7 +553,7 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
             {/* CUSTOMER REVIEWS & FORM */}
             <div className="pt-8 border-t border-[#B08D57]/20 space-y-6">
               <div className="flex items-center justify-between">
-                <h3 className="font-display text-xl uppercase tracking-wider text-[#14110F] dark:text-[#FDFBF7]">
+                <h3 className="font-display text-xl uppercase tracking-wider text-[#14110F] dark:text-[#FBF6EE]">
                   {isArabic ? 'آراء نخبة العملاء' : 'Patron Reviews'}
                 </h3>
                 <span className="font-display text-xs text-[#B08D57]">
@@ -562,23 +564,23 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
               {/* Existing Reviews List */}
               <div className="space-y-4">
                 {(!perfume.reviews || perfume.reviews.length === 0) ? (
-                  <p className="p-6 rounded-2xl bg-[#F1EADA]/40 dark:bg-[#161210] border border-[#B08D57]/20 text-xs text-[#8C6E3D] dark:text-[#DFCA9B]/70 text-center">
+                  <p className="p-6 rounded-2xl bg-[#F2E6D5]/40 dark:bg-[#260711] border border-[#B08D57]/20 text-xs text-[#8C6E3D] dark:text-[#DFCA9B]/70 text-center">
                     {isArabic ? 'كن أول من يكتب انطباعه العطري عن هذا الإبداع' : 'Be the first to record an olfactory impression for this creation.'}
                   </p>
                 ) : (
                   perfume.reviews.map((r: any) => (
                     <div
                       key={r.id}
-                      className="p-5 rounded-2xl bg-[#F1EADA]/50 dark:bg-[#161210] border border-[#B08D57]/20 space-y-2"
+                      className="p-5 rounded-2xl bg-[#F2E6D5]/50 dark:bg-[#260711] border border-[#B08D57]/20 space-y-2"
                     >
                       <div className="flex items-center justify-between">
-                        <span className="font-display text-xs uppercase tracking-wider font-semibold text-[#14110F] dark:text-[#FDFBF7]">
+                        <span className="font-display text-xs uppercase tracking-wider font-semibold text-[#14110F] dark:text-[#FBF6EE]">
                           {r.name}
                         </span>
                         <StarRating rating={r.rating} />
                       </div>
                       <p
-                        className="text-sm text-[#3A332D] dark:text-[#FDFBF7]/90 italic"
+                        className="text-sm text-[#3A332D] dark:text-[#FBF6EE]/90 italic"
                         style={{ fontFamily: isArabic ? "'Amiri', serif" : "'EB Garamond', Georgia, serif" }}
                       >
                         “{isArabic ? r.body_ar || r.body_en : r.body_en || r.body_ar}”
@@ -590,13 +592,13 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
               </div>
 
               {/* Leave a review form */}
-              <div className="p-6 rounded-2xl bg-[#F1EADA]/80 dark:bg-[#161210] border border-[#B08D57]/30 space-y-4">
-                <h4 className="font-display text-sm uppercase tracking-wider text-[#14110F] dark:text-[#FDFBF7]">
+              <div className="p-6 rounded-2xl bg-[#F2E6D5]/80 dark:bg-[#260711] border border-[#B08D57]/30 space-y-4">
+                <h4 className="font-display text-sm uppercase tracking-wider text-[#14110F] dark:text-[#FBF6EE]">
                   {isArabic ? 'أضف انطباعك العطري' : 'Record Your Olfactory Impression'}
                 </h4>
 
                 {reviewSubmitted ? (
-                  <div className="p-4 rounded-xl bg-[#B08D57]/15 text-[#6B1D2F] dark:text-[#DFCA9B] text-xs font-display tracking-wider">
+                  <div className="p-4 rounded-xl bg-[#B08D57]/15 text-[#6B0F26] dark:text-[#DFCA9B] text-xs font-display tracking-wider">
                     {isArabic
                       ? 'نشكرك على تقييمك النبيل. سيظهر تقييمك بعد المراجعة.'
                       : 'Thank you for your refined review. It has been recorded into the maison archive.'}
@@ -629,7 +631,7 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
                       placeholder={isArabic ? 'اسمك الكريم' : 'Your name'}
                       value={reviewName}
                       onChange={(e) => setReviewName(e.target.value)}
-                      className="w-full px-4 py-2.5 text-xs rounded-xl bg-[#FDFBF7] dark:bg-[#1C1613] border border-[#B08D57]/30 text-[#14110F] dark:text-[#FDFBF7] focus:outline-none focus:border-[#B08D57]"
+                      className="w-full px-4 py-2.5 text-xs rounded-xl bg-[#FBF6EE] dark:bg-[#1C1613] border border-[#B08D57]/30 text-[#14110F] dark:text-[#FBF6EE] focus:outline-none focus:border-[#B08D57]"
                     />
 
                     <textarea
@@ -638,12 +640,12 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
                       placeholder={isArabic ? 'صف أثر العطر ونفحاته على بشرتك...' : 'Describe the longevity, notes, and sillage...'}
                       value={reviewBody}
                       onChange={(e) => setReviewBody(e.target.value)}
-                      className="w-full px-4 py-2.5 text-xs rounded-xl bg-[#FDFBF7] dark:bg-[#1C1613] border border-[#B08D57]/30 text-[#14110F] dark:text-[#FDFBF7] focus:outline-none focus:border-[#B08D57]"
+                      className="w-full px-4 py-2.5 text-xs rounded-xl bg-[#FBF6EE] dark:bg-[#1C1613] border border-[#B08D57]/30 text-[#14110F] dark:text-[#FBF6EE] focus:outline-none focus:border-[#B08D57]"
                     />
 
                     <button
                       type="submit"
-                      className="px-6 py-2.5 rounded-full bg-[#14110F] dark:bg-[#6B1D2F] hover:bg-[#6B1D2F] dark:hover:bg-[#8A1D2E] text-[#FDFBF7] font-display text-xs uppercase tracking-widest transition-colors cursor-pointer"
+                      className="px-6 py-2.5 rounded-full bg-[#14110F] dark:bg-[#6B0F26] hover:bg-[#6B0F26] dark:hover:bg-[#8B1835] text-[#FBF6EE] font-display text-xs uppercase tracking-widest transition-colors cursor-pointer"
                     >
                       {isArabic ? 'إرسال التقييم' : 'Submit Review'}
                     </button>
@@ -661,7 +663,7 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
               {isArabic ? 'استكشف بقية المجموعة' : 'Complete The Collection'}
             </span>
             <h2
-              className="text-3xl sm:text-4xl uppercase text-[#14110F] dark:text-[#FDFBF7]"
+              className="text-3xl sm:text-4xl uppercase text-[#14110F] dark:text-[#FBF6EE]"
               style={{ fontFamily: isArabic ? "'Noto Naskh Arabic', serif" : "'Cormorant Garamond', Georgia, serif" }}
             >
               {isArabic ? 'مستخلصات عطرية مكملة' : 'Companion Extraits'}
@@ -684,13 +686,13 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
             animate={{ y: 0 }}
             exit={{ y: 100 }}
             transition={{ duration: 0.3 }}
-            className="fixed bottom-0 inset-x-0 z-40 lg:hidden p-4 ios-glass dark:ios-glass-dark bg-[#FDFBF7]/90 dark:bg-[#14110F]/90 text-[#14110F] dark:text-[#FDFBF7] border-t border-[#B08D57]/30 shadow-2xl flex items-center justify-between gap-4"
+            className="fixed bottom-0 inset-x-0 z-40 lg:hidden p-4 ios-glass dark:ios-glass-dark bg-[#FBF6EE]/90 dark:bg-[#14110F]/90 text-[#14110F] dark:text-[#FBF6EE] border-t border-[#B08D57]/30 shadow-2xl flex items-center justify-between gap-4"
           >
             <div>
-              <span className="font-display text-xs uppercase tracking-wider block text-[#14110F] dark:text-[#FDFBF7] truncate max-w-[140px]">
+              <span className="font-display text-xs uppercase tracking-wider block text-[#14110F] dark:text-[#FBF6EE] truncate max-w-[140px]">
                 {isArabic ? perfume.name_ar : perfume.name_en}
               </span>
-              <span className="font-display text-sm font-semibold text-[#6B1D2F] dark:text-[#DFCA9B]">
+              <span className="font-display text-sm font-semibold text-[#6B0F26] dark:text-[#DFCA9B]">
                 {(totalVariantPrice).toLocaleString()} EGP
               </span>
             </div>
@@ -698,7 +700,7 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
             <button
               type="button"
               onClick={handleAddToCart}
-              className="flex-1 py-3 px-5 rounded-full bg-[#14110F] dark:bg-[#6B1D2F] hover:bg-[#6B1D2F] dark:hover:bg-[#8A1D2E] text-[#FDFBF7] font-display text-xs uppercase tracking-widest flex items-center justify-center gap-2 shadow-lg transition-colors cursor-pointer"
+              className="flex-1 py-3 px-5 rounded-full bg-[#14110F] dark:bg-[#6B0F26] hover:bg-[#6B0F26] dark:hover:bg-[#8B1835] text-[#FBF6EE] font-display text-xs uppercase tracking-widest flex items-center justify-center gap-2 shadow-lg transition-colors cursor-pointer"
             >
               <ShoppingBag size={14} />
               <span>{isArabic ? 'أضف للحقيبة' : 'Add to Bag'}</span>

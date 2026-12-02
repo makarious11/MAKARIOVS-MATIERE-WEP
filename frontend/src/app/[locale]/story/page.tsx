@@ -16,7 +16,7 @@ export default function StoryPage() {
   const isArabic = Boolean(pathname?.startsWith('/ar'));
 
   return (
-    <div className="relative min-h-screen bg-[#FDFBF7] dark:bg-[#0D0A08] text-[#14110F] dark:text-[#FDFBF7] pt-32 pb-24 select-none transition-colors duration-300">
+    <div className="relative min-h-screen bg-[#FBF6EE] dark:bg-[#17040A] text-[#14110F] dark:text-[#FBF6EE] pt-32 pb-24 select-none transition-colors duration-300">
       <BotanicalPattern opacity={0.05} />
 
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 space-y-16">
@@ -26,7 +26,7 @@ export default function StoryPage() {
             {isArabic ? 'دار لوفينوس للأناقة والعطور — القاهرة · باريس' : 'MAISON L’VENUS — LE CAIRE · PARIS'}
           </span>
           <h1
-            className="text-4xl sm:text-6xl uppercase tracking-widest text-[#14110F] dark:text-[#FDFBF7]"
+            className="text-4xl sm:text-6xl uppercase tracking-widest text-[#14110F] dark:text-[#FBF6EE]"
             style={{
               fontFamily: isArabic ? "'Noto Naskh Arabic', serif" : "'Cormorant Garamond', Georgia, serif",
               fontWeight: 300,
@@ -35,7 +35,7 @@ export default function StoryPage() {
             {isArabic ? 'سيرة الدار وفلسفتها' : 'The L’VENUS Monograph'}
           </h1>
           <p
-            className="text-2xl text-[#6B1D2F] dark:text-[#DFCA9B] italic"
+            className="text-2xl text-[#6B0F26] dark:text-[#DFCA9B] italic"
             style={{ fontFamily: isArabic ? "'Amiri', serif" : "'Pinyon Script', cursive" }}
           >
             {isArabic ? 'رؤية فنية تجمع بين أصالة الشرق وأناقة باريس — بإتقان مكاريوس' : 'Extrait de Parfum & Haute Créations — Crafted by Makarious'}
@@ -43,7 +43,7 @@ export default function StoryPage() {
         </div>
 
         {/* Featured Visual — Brand Identity Monograph Artwork */}
-        <div className="relative aspect-[16/9] rounded-3xl overflow-hidden border border-[#B08D57]/30 shadow-2xl bg-[#F1EADA] dark:bg-[#161210]">
+        <div className="relative aspect-[16/9] rounded-3xl overflow-hidden border border-[#B08D57]/30 shadow-2xl bg-[#F2E6D5] dark:bg-[#260711]">
           <Image
             src="/images/brand/NEW_brand-identity.png"
             alt="L’VENUS Classical Botanical & Architectural Monograph"
@@ -84,7 +84,7 @@ export default function StoryPage() {
           >
             {isArabic ? (
               <>
-                <p className="text-xl sm:text-2xl font-light text-[#14110F] dark:text-[#FDFBF7] leading-relaxed">
+                <p className="text-xl sm:text-2xl font-light text-[#14110F] dark:text-[#FBF6EE] leading-relaxed">
                   لوفينوس (L’VENUS) لم تولد كعلامة تجارية عابرة، ولم تُبنَ على أرقام أو صيحات مؤقتة. بدأت الدار في القاهرة كحلم فني عميق صاغه مكاريوس، يسعى لإحياء المعنى الحقيقي للفخامة المستدامة: الجمال الخالد، وندرة المكونات، وتقدير الحرفة اليدوية التي تتوارثها الأجيال.
                 </p>
 
@@ -92,11 +92,11 @@ export default function StoryPage() {
                   منذ فجر الحضارة، كانت مصر موطن أندر النباتات العطرية والزهور الملكية وبلورات الراتنجات المقدسة. وفي المقابل، صاغت باريس على مر القرون أرقى تقاليد الخياطة الرفيعة وهندسة التصميم الفاخر. في لوفينوس، تلتقي هاتان الروحيتان في حوار إبداعي مستمر يجمع بين ثراء الشرق وسحر باريس.
                 </p>
 
-                <blockquote className="border-r-4 border-[#B08D57] pr-6 my-8 italic text-xl text-[#14110F] dark:text-[#FDFBF7] bg-[#F1EADA]/40 dark:bg-[#1C1613] py-4 rounded-l-2xl">
+                <blockquote className="border-r-4 border-[#B08D57] pr-6 my-8 italic text-xl text-[#14110F] dark:text-[#FBF6EE] bg-[#F2E6D5]/40 dark:bg-[#1C1613] py-4 rounded-l-2xl">
                   «الفخامة ليست ضجيجاً ولا تكراراً؛ الفخامة الحقيقية هي سكينة الإتقان، ونقاء المادة، وأثر يد الصانع الذي يمنح كل قطعة روحاً فريدة.»
                 </blockquote>
 
-                <h3 className="font-serif text-2xl text-[#14110F] dark:text-[#FDFBF7] font-normal pt-4">
+                <h3 className="font-serif text-2xl text-[#14110F] dark:text-[#FBF6EE] font-normal pt-4">
                   فصول الدار — مسيرة تبدأ بالعطور وتمتد للأناقة الشاملة
                 </h3>
 
@@ -110,8 +110,8 @@ export default function StoryPage() {
               </>
             ) : (
               <>
-                <p className="text-xl sm:text-2xl font-light text-[#14110F] dark:text-[#FDFBF7] leading-relaxed">
-                  <span className="float-left text-7xl font-display font-light text-[#6B1D2F] dark:text-[#DFCA9B] leading-none pr-4 pt-1">
+                <p className="text-xl sm:text-2xl font-light text-[#14110F] dark:text-[#FBF6EE] leading-relaxed">
+                  <span className="float-left text-7xl font-display font-light text-[#6B0F26] dark:text-[#DFCA9B] leading-none pr-4 pt-1">
                     L
                   </span>
                   ’VENUS was not born in a commercial boardroom, nor conceived through the disposable lens of fleeting seasonal trends. Founded in Cairo by Makarious, the Maison was dreamed into existence out of an uncompromising reverence for authentic luxury: timeless materials, sovereign patience, and the human hand at work.
@@ -121,11 +121,11 @@ export default function StoryPage() {
                   Egypt has forever been the cradle of sacred botanicals, rare fossilized resins, and fragrant flora harvested along the life-giving Nile. Millennia later, Paris codified the world’s most exacting standards of haute couture and architectural proportions. At L’VENUS, these twin traditions unite in a dialogue of sovereign prestige.
                 </p>
 
-                <blockquote className="border-l-4 border-[#B08D57] pl-6 my-8 italic text-xl text-[#14110F] dark:text-[#FDFBF7] bg-[#F1EADA]/40 dark:bg-[#1C1613] py-4 rounded-r-2xl font-serif">
+                <blockquote className="border-l-4 border-[#B08D57] pl-6 my-8 italic text-xl text-[#14110F] dark:text-[#FBF6EE] bg-[#F2E6D5]/40 dark:bg-[#1C1613] py-4 rounded-r-2xl font-serif">
                   “True luxury is never noisy or rushed. It is the quiet authority of pure ingredients, architectural balance, and the indelible imprint of master craft.”
                 </blockquote>
 
-                <h3 className="font-serif text-2xl text-[#14110F] dark:text-[#FDFBF7] font-normal pt-4">
+                <h3 className="font-serif text-2xl text-[#14110F] dark:text-[#FBF6EE] font-normal pt-4">
                   The Maison’s Lineage — From Haute Parfumerie to Complete Art de Vivre
                 </h3>
 
@@ -145,7 +145,7 @@ export default function StoryPage() {
               <div className="flex items-center gap-4">
                 <WaxSeal size={52} />
                 <div>
-                  <span className="font-display text-sm uppercase tracking-wider text-[#14110F] dark:text-[#FDFBF7] font-semibold block">
+                  <span className="font-display text-sm uppercase tracking-wider text-[#14110F] dark:text-[#FBF6EE] font-semibold block">
                     Makarious
                   </span>
                   <span className="text-xs text-[#8C6E3D] dark:text-[#DFCA9B] italic font-serif">
@@ -156,7 +156,7 @@ export default function StoryPage() {
 
               <Link
                 href={isArabic ? '/ar/shop' : '/shop'}
-                className="px-8 py-3.5 rounded-full bg-[#14110F] dark:bg-[#1E1714] border border-[#B08D57]/30 text-[#FDFBF7] text-xs uppercase tracking-widest font-medium hover:bg-[#6B1D2F] dark:hover:bg-[#8A1D2E] transition-all shadow-md"
+                className="px-8 py-3.5 rounded-full bg-[#14110F] dark:bg-[#1E1714] border border-[#B08D57]/30 text-[#FBF6EE] text-xs uppercase tracking-widest font-medium hover:bg-[#6B0F26] dark:hover:bg-[#8B1835] transition-all shadow-md"
               >
                 {isArabic ? 'استكشف إبداعات الدار' : 'Discover the Creations'}
               </Link>

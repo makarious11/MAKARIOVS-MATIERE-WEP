@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React from 'react';
 import { motion } from 'framer-motion';
@@ -37,7 +37,7 @@ export const PerformanceMeter: React.FC<PerformanceMeterProps> = ({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <span className="font-display text-xs tracking-widest uppercase text-[#14110F] dark:text-[#FDFBF7]">
+        <span className="font-display text-xs tracking-widest uppercase text-[#14110F] dark:text-[#FBF6EE]">
           {isArabic ? 'مؤشرات الأداء العطري' : 'Performance Profile'}
         </span>
         <span className="font-body text-xs text-[#8C6E3D] dark:text-[#DFCA9B]/80 italic">
@@ -45,14 +45,14 @@ export const PerformanceMeter: React.FC<PerformanceMeterProps> = ({
         </span>
       </div>
 
-      <div className="space-y-4 p-5 rounded-2xl bg-[#F1EADA]/50 dark:bg-[#161210] border border-[#B08D57]/25 dark:border-[#B08D57]/30">
+      <div className="space-y-4 p-5 rounded-2xl bg-[#F2E6D5]/50 dark:bg-[#260711] border border-[#B08D57]/25 dark:border-[#B08D57]/30">
         {metrics.map((m) => {
           const percent = (m.value / 10) * 100;
 
           return (
             <div key={m.label} className="space-y-1.5">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-display uppercase tracking-wider text-[#14110F] dark:text-[#FDFBF7] font-medium">
+                <span className="font-display uppercase tracking-wider text-[#14110F] dark:text-[#FBF6EE] font-medium">
                   {m.label}
                 </span>
                 <span className="font-display text-[#B08D57] font-semibold">
@@ -67,7 +67,7 @@ export const PerformanceMeter: React.FC<PerformanceMeterProps> = ({
                   whileInView={{ width: `${percent}%` }}
                   viewport={{ once: true }}
                   transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-                  className="h-full bg-gradient-to-r from-[#B08D57] via-[#C8A97A] to-[#6B1D2F] rounded-full"
+                  className="h-full bg-gradient-to-r from-[#B08D57] via-[#C8A97A] to-[#6B0F26] rounded-full"
                 />
               </div>
 

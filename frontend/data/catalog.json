@@ -4,6 +4,8 @@
     "slug": "la-fleur-du-nil",
     "category_slug": "parfums",
     "product_type": "perfume",
+    "featured_on_home": true,
+    "home_order": 1,
     "name_en": "La Fleur du Nil",
     "name_ar": "زهرة النيل",
     "tagline_en": "A crystalline floral dawn over the tranquil banks of the Nile",
@@ -17,7 +19,7 @@
     "gender_vibe": "Feminine",
     "longevity": 9,
     "sillage": 8,
-    "intensity": 8,
+    "intensity": 9,
     "top_notes_en": [
       "Nile Wild Poppy",
       "Sicilian Bergamot",
@@ -49,29 +51,18 @@
       "عنبر ذهبي"
     ],
     "callout_top": {
-      "en": "Top Notes — Nile Wild Poppy & Bergamot",
-      "ar": "القمة العطرية — خشخاش النيل والبرغموت"
+      "en": "Hand-Selected Notes",
+      "ar": "مكونات نقية منتقاة بعناية"
     },
     "callout_cap": {
-      "en": "Hand-Carved Walnut Cap",
-      "ar": "غطاء من خشب الجوز المحفور يدوياً"
+      "en": "Artisanal Presentation Cap",
+      "ar": "غطاء فاخر مصقول"
     },
     "callout_seal": {
-      "en": "Burgundy Venus Wax Seal",
-      "ar": "ختم الشمع البرغندي الملكي"
+      "en": "Burgundy Wax Stamp",
+      "ar": "ختم الشمع البرغندي"
     },
     "variants": [
-      {
-        "id": 101,
-        "name_en": "30 ml",
-        "name_ar": "٣٠ مل",
-        "size_ml": 30,
-        "price": 2350,
-        "compare_at_price": 2750,
-        "sku": "LV-FN-30",
-        "stock": 18,
-        "is_default": false
-      },
       {
         "id": 102,
         "name_en": "50 ml",
@@ -80,19 +71,8 @@
         "price": 3600,
         "compare_at_price": 4200,
         "sku": "LV-FN-50",
-        "stock": 25,
+        "stock": 10,
         "is_default": true
-      },
-      {
-        "id": 103,
-        "name_en": "100 ml",
-        "name_ar": "١٠٠ مل",
-        "size_ml": 100,
-        "price": 5850,
-        "compare_at_price": 6600,
-        "sku": "LV-FN-100",
-        "stock": 12,
-        "is_default": false
       }
     ],
     "images": {
@@ -112,15 +92,16 @@
         "body_ar": "عطر زهري استثنائي بكل معنى الكلمة. رائحة الياسمين طبيعية وراقية جداً وثباته مذهل."
       }
     ],
-    "accent_gradient": "from-[#FBF5ED] via-[#F4E8D5] to-[#E5CFB0]",
-    "featured_on_home": true,
-    "home_order": 1
+    "accent_gradient": "from-[#FDF3E7] via-[#F6DEBE] to-[#E0B888]",
+    "is_hidden": false
   },
   {
     "id": 2,
     "slug": "ambre-dalexandrie",
     "category_slug": "parfums",
     "product_type": "perfume",
+    "featured_on_home": true,
+    "home_order": 2,
     "name_en": "Ambre d’Alexandrie",
     "name_ar": "عنبر الإسكندرية",
     "tagline_en": "Sun-warmed fossil amber, Bourbon vanilla, and Mediterranean sea salt",
@@ -134,7 +115,7 @@
     "gender_vibe": "Unisex",
     "longevity": 10,
     "sillage": 9,
-    "intensity": 9,
+    "intensity": 10,
     "top_notes_en": [
       "Alexandrian Sea Salt",
       "Bitter Orange Peel",
@@ -166,29 +147,18 @@
       "جاوي مدخن"
     ],
     "callout_top": {
-      "en": "Top Notes — Sea Salt & Bitter Orange",
-      "ar": "القمة العطرية — نسيم الملح والبرتقال المر"
+      "en": "Hand-Selected Notes",
+      "ar": "مكونات نقية منتقاة بعناية"
     },
     "callout_cap": {
-      "en": "Hand-Carved Walnut Cap",
-      "ar": "غطاء من خشب الجوز المحفور يدوياً"
+      "en": "Artisanal Presentation Cap",
+      "ar": "غطاء فاخر مصقول"
     },
     "callout_seal": {
-      "en": "Burgundy Venus Wax Seal",
-      "ar": "ختم الشمع البرغندي الملكي"
+      "en": "Burgundy Wax Stamp",
+      "ar": "ختم الشمع البرغندي"
     },
     "variants": [
-      {
-        "id": 201,
-        "name_en": "30 ml",
-        "name_ar": "٣٠ مل",
-        "size_ml": 30,
-        "price": 2450,
-        "compare_at_price": 2850,
-        "sku": "LV-AA-30",
-        "stock": 14,
-        "is_default": false
-      },
       {
         "id": 202,
         "name_en": "50 ml",
@@ -199,17 +169,6 @@
         "sku": "LV-AA-50",
         "stock": 20,
         "is_default": true
-      },
-      {
-        "id": 203,
-        "name_en": "100 ml",
-        "name_ar": "١٠٠ مل",
-        "size_ml": 100,
-        "price": 5950,
-        "compare_at_price": 6800,
-        "sku": "LV-AA-100",
-        "stock": 15,
-        "is_default": false
       }
     ],
     "images": {
@@ -230,14 +189,15 @@
       }
     ],
     "accent_gradient": "from-[#FDF3E7] via-[#F6DEBE] to-[#E0B888]",
-    "featured_on_home": true,
-    "home_order": 2
+    "is_hidden": false
   },
   {
     "id": 3,
     "slug": "bois-de-louxor",
     "category_slug": "parfums",
     "product_type": "perfume",
+    "featured_on_home": true,
+    "home_order": 3,
     "name_en": "Bois de Louxor",
     "name_ar": "خشب الأقصر",
     "tagline_en": "Aged cedarwood, green papyrus reed, and smoky temple resins",
@@ -285,29 +245,18 @@
       "مسك كشميري"
     ],
     "callout_top": {
-      "en": "Top Notes — Green Papyrus & Pink Pepper",
-      "ar": "القمة العطرية — نبات البردي والفلفل الوردي"
+      "en": "Hand-Selected Notes",
+      "ar": "مكونات نقية منتقاة بعناية"
     },
     "callout_cap": {
-      "en": "Hand-Carved Walnut Cap",
-      "ar": "غطاء من خشب الجوز المحفور يدوياً"
+      "en": "Artisanal Presentation Cap",
+      "ar": "غطاء فاخر مصقول"
     },
     "callout_seal": {
-      "en": "Burgundy Venus Wax Seal",
-      "ar": "ختم الشمع البرغندي الملكي"
+      "en": "Burgundy Wax Stamp",
+      "ar": "ختم الشمع البرغندي"
     },
     "variants": [
-      {
-        "id": 301,
-        "name_en": "30 ml",
-        "name_ar": "٣٠ مل",
-        "size_ml": 30,
-        "price": 2500,
-        "compare_at_price": 2900,
-        "sku": "LV-BL-30",
-        "stock": 15,
-        "is_default": false
-      },
       {
         "id": 302,
         "name_en": "50 ml",
@@ -318,17 +267,6 @@
         "sku": "LV-BL-50",
         "stock": 22,
         "is_default": true
-      },
-      {
-        "id": 303,
-        "name_en": "100 ml",
-        "name_ar": "١٠٠ مل",
-        "size_ml": 100,
-        "price": 6000,
-        "compare_at_price": 6800,
-        "sku": "LV-BL-100",
-        "stock": 10,
-        "is_default": false
       }
     ],
     "images": {
@@ -348,15 +286,16 @@
         "body_ar": "عطر خشبي فخم ومميز جداً. نوتة البردي مع الأرز تضيف طابعاً فريداً وأنيقاً لا يشبه أي عطر آخر."
       }
     ],
-    "accent_gradient": "from-[#F7EFE1] via-[#EEDABF] to-[#DFC19A]",
-    "featured_on_home": true,
-    "home_order": 3
+    "accent_gradient": "from-[#FDF3E7] via-[#F6DEBE] to-[#E0B888]",
+    "is_hidden": false
   },
   {
     "id": 4,
     "slug": "al-oud-al-aswad",
     "category_slug": "parfums",
     "product_type": "perfume",
+    "featured_on_home": true,
+    "home_order": 4,
     "name_en": "Al Oud Al Aswad",
     "name_ar": "العود الأسود",
     "tagline_en": "Aged Cambodian wild oud, saffron threads, and noble resins",
@@ -404,29 +343,18 @@
       "مسك أسود"
     ],
     "callout_top": {
-      "en": "Top Notes — Saffron Threads & Black Pepper",
-      "ar": "القمة العطرية — خيوط الزعفران والفلفل الأسود"
+      "en": "Hand-Selected Notes",
+      "ar": "مكونات نقية منتقاة بعناية"
     },
     "callout_cap": {
-      "en": "Hand-Carved Walnut Cap",
-      "ar": "غطاء من خشب الجوز المحفور يدوياً"
+      "en": "Artisanal Presentation Cap",
+      "ar": "غطاء فاخر مصقول"
     },
     "callout_seal": {
-      "en": "Burgundy Venus Wax Seal",
-      "ar": "ختم الشمع البرغندي الملكي"
+      "en": "Burgundy Wax Stamp",
+      "ar": "ختم الشمع البرغندي"
     },
     "variants": [
-      {
-        "id": 401,
-        "name_en": "30 ml",
-        "name_ar": "٣٠ مل",
-        "size_ml": 30,
-        "price": 3200,
-        "compare_at_price": 3600,
-        "sku": "LV-OA-30",
-        "stock": 10,
-        "is_default": false
-      },
       {
         "id": 402,
         "name_en": "50 ml",
@@ -436,17 +364,6 @@
         "compare_at_price": 5400,
         "sku": "LV-OA-50",
         "stock": 15,
-        "is_default": false
-      },
-      {
-        "id": 403,
-        "name_en": "100 ml",
-        "name_ar": "١٠٠ مل",
-        "size_ml": 100,
-        "price": 7600,
-        "compare_at_price": 8500,
-        "sku": "LV-OA-100",
-        "stock": 8,
         "is_default": true
       }
     ],
@@ -467,9 +384,7 @@
         "body_ar": "عود ملكي بمعنى الكلمة. سلس ومريح بلا أي حدة مزعجة. يستحق كل تقدير."
       }
     ],
-    "accent_gradient": "from-[#EAE2D7] via-[#D8C7B4] to-[#BFA992]",
-    "featured_on_home": true,
-    "home_order": 4,
+    "accent_gradient": "from-[#FDF3E7] via-[#F6DEBE] to-[#E0B888]",
     "is_hidden": false
   },
   {
@@ -580,9 +495,8 @@
     "slug": "lip-gloss-nude-peach",
     "category_slug": "soin",
     "product_type": "lipgloss",
-    "shade_hex": "#D49678",
-    "shade_name_en": "01 Nude Peach",
-    "shade_name_ar": "٠١ نود خوخي دافئ",
+    "featured_on_home": true,
+    "home_order": 7,
     "name_en": "Élixir Lèvres Satiné — 01 Nude Peach",
     "name_ar": "إكسير الشفاه الساتاني — ٠١ نود خوخي دافئ",
     "tagline_en": "Couture plumping lip gloss in warm sunlit nude peach with mirror-glass reflection",
@@ -596,7 +510,7 @@
     "gender_vibe": "Feminine",
     "longevity": 8,
     "sillage": 6,
-    "intensity": 6,
+    "intensity": 8,
     "top_notes_en": [
       "Alexandrian Damask Rose",
       "Sweet Orange Blossom",
@@ -628,16 +542,16 @@
       "سكوالين الحرير"
     ],
     "callout_top": {
-      "en": "Crystal-clear acrylic flacon with bevelled edges",
-      "ar": "قارورة كريستالية مصقولة بحواف هندسية"
+      "en": "Hand-Selected Notes",
+      "ar": "مكونات نقية منتقاة بعناية"
     },
     "callout_cap": {
-      "en": "Sculpted Venus profile emblem transparent cap",
-      "ar": "غطاء زجاجي شفاف محفور بشعار لوفينوس"
+      "en": "Artisanal Presentation Cap",
+      "ar": "غطاء فاخر مصقول"
     },
     "callout_seal": {
-      "en": "Plush velvet cloud applicator wand",
-      "ar": "موزع مخملي فائق النعومة والدقة"
+      "en": "Burgundy Wax Stamp",
+      "ar": "ختم الشمع البرغندي"
     },
     "variants": [
       {
@@ -648,7 +562,7 @@
         "price": 750,
         "compare_at_price": 950,
         "sku": "LV-LIP-NP-01",
-        "stock": 50,
+        "stock": 0,
         "is_default": true
       }
     ],
@@ -669,9 +583,8 @@
         "body_ar": "درجة النود الخوخي خيالية للاستخدام اليومي! بتدي امتلاء طبيعي وترطيب عميق بدون أي تلزيق."
       }
     ],
-    "accent_gradient": "from-[#FAF1ED] via-[#F4D9C8] to-[#D49678]",
-    "featured_on_home": true,
-    "home_order": 7
+    "accent_gradient": "from-[#FDF3E7] via-[#F6DEBE] to-[#E0B888]",
+    "is_hidden": false
   },
   {
     "id": 72,

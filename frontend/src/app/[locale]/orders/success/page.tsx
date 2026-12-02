@@ -2,6 +2,8 @@
 
 import React, { use } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useLocale } from 'next-intl';
 import { motion } from 'framer-motion';
 import { CheckCircle2, ArrowRight, Package, Mail } from 'lucide-react';
 import { WaxSeal } from '@/components/ui/WaxSeal';
@@ -14,6 +16,9 @@ interface SuccessPageProps {
 export default function OrderSuccessPage({ searchParams }: SuccessPageProps) {
   const resolvedParams = use(searchParams);
   const orderNumber = resolvedParams?.number || 'LV-849201';
+  const pathname = usePathname();
+  const locale = useLocale();
+  const isArabic = locale === 'ar' || Boolean(pathname?.startsWith('/ar'));
 
   // Subtle petal confetti
   const petals = Array.from({ length: 14 }).map((_, i) => ({
@@ -25,7 +30,10 @@ export default function OrderSuccessPage({ searchParams }: SuccessPageProps) {
   }));
 
   return (
-    <div className="relative min-h-screen bg-[#FDFBF7] dark:bg-[#0D0A08] text-[#14110F] dark:text-[#FDFBF7] pt-36 pb-28 flex flex-col items-center justify-center overflow-hidden transition-colors duration-300">
+    <div
+      dir={isArabic ? 'rtl' : 'ltr'}
+      className="relative min-h-screen bg-[#FBF6EE] dark:bg-[#17040A] text-[#14110F] dark:text-[#FBF6EE] pt-36 pb-28 flex flex-col items-center justify-center overflow-hidden transition-colors duration-300"
+    >
       <BotanicalPattern opacity={0.05} />
 
       {/* Floating Petal Confetti */}
@@ -47,7 +55,7 @@ export default function OrderSuccessPage({ searchParams }: SuccessPageProps) {
               ease: 'linear',
             }}
             style={{ width: p.size, height: p.size }}
-            className="absolute rounded-full bg-[#6B1D2F]/30 blur-[0.5px]"
+            className="absolute rounded-full bg-[#6B0F26]/30 blur-[0.5px]"
           />
         ))}
       </div>
@@ -59,29 +67,50 @@ export default function OrderSuccessPage({ searchParams }: SuccessPageProps) {
 
         <div className="space-y-3">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#B08D57]/15 border border-[#B08D57]/30 text-xs font-display uppercase tracking-widest text-[#8C6E3D] dark:text-[#DFCA9B]">
-            <CheckCircle2 size={14} className="text-[#6B1D2F] dark:text-[#B08D57]" />
-            <span>Order Sealed & Confirmed — L’VENUS</span>
+            <CheckCircle2 size={14} className="text-[#6B0F26] dark:text-[#B08D57]" />
+            <span>
+              {isArabic
+                ? 'تم تأكيد وختم الطلب — لوفينوس'
+                : 'Order Sealed & Confirmed — L’VENUS'}
+            </span>
           </div>
 
-          <h1 className="font-display text-3xl sm:text-5xl uppercase tracking-widest text-[#14110F] dark:text-[#FDFBF7]">
-            Merci, Noble Patron
+          <h1
+            className="font-display text-3xl sm:text-5xl uppercase tracking-widest text-[#14110F] dark:text-[#FBF6EE]"
+            style={{
+              fontFamily: isArabic
+                ? "'Noto Naskh Arabic', 'Cairo', serif"
+                : undefined,
+            }}
+          >
+            {isArabic ? 'شكراً لتشريفك لدار لوفينوس' : 'Merci, Noble Patron'}
           </h1>
 
-          <p className="font-script text-2xl text-[#6B1D2F] dark:text-[#DFCA9B] italic">
-            Your vessel is being prepared in our atelier
+          <p
+            className="font-script text-2xl text-[#6B0F26] dark:text-[#DFCA9B] italic"
+            style={{ fontFamily: isArabic ? "'Amiri', serif" : undefined }}
+          >
+            {isArabic
+              ? 'طلبك قيد التجهيز الآن في الأتيليه'
+              : 'Your order is being prepared in our atelier'}
           </p>
 
           <p className="font-body text-xs sm:text-sm text-[#3A332D]/75 dark:text-[#DFCA9B]/80 max-w-md mx-auto leading-relaxed pt-2">
-            Each flacon is inspected, crowned with our carved walnut cap, and hand-sealed with natural burgundy wax before departure.
+            {isArabic
+              ? 'يتم فحص كل قطعة وتغليفها بعناية فائقة داخل صناديقنا الفاخرة وختمها بالشمع العنابي الطبيعي قبل الشحن.'
+              : 'Each creation is inspected, presented in our signature packaging, and hand-sealed with natural burgundy wax before departure.'}
           </p>
         </div>
 
-        <div className="p-6 rounded-3xl bg-[#F1EADA] dark:bg-[#161210] border border-[#B08D57]/40 shadow-md space-y-4">
+        <div className="p-6 rounded-3xl bg-[#F2E6D5] dark:bg-[#260711] border border-[#B08D57]/40 shadow-md space-y-4">
           <div className="space-y-1">
             <span className="font-display text-[11px] uppercase tracking-widest text-[#3A332D]/70 dark:text-[#DFCA9B]/70 block">
-              Official Order Reference
+              {isArabic ? 'الرقم المرجعي الرسمي للطلب' : 'Official Order Reference'}
             </span>
-            <span className="font-display text-2xl sm:text-3xl font-bold tracking-widest text-[#14110F] dark:text-[#FDFBF7]">
+            <span
+              dir="ltr"
+              className="ltr-isolate font-display text-2xl sm:text-3xl font-bold tracking-widest text-[#14110F] dark:text-[#FBF6EE]"
+            >
               {orderNumber}
             </span>
           </div>
@@ -89,29 +118,37 @@ export default function OrderSuccessPage({ searchParams }: SuccessPageProps) {
           <div className="pt-3 border-t border-[#B08D57]/30 flex flex-col sm:flex-row items-center justify-between text-xs font-body text-[#3A332D]/80 dark:text-[#DFCA9B]/80 gap-3">
             <div className="flex items-center gap-2">
               <Mail size={15} className="text-[#8C6E3D] dark:text-[#B08D57]" />
-              <span>A confirmation dispatch has been sent</span>
+              <span>
+                {isArabic
+                  ? 'تم إرسال إشعار تأكيد الطلب'
+                  : 'A confirmation dispatch has been sent'}
+              </span>
             </div>
             <div className="flex items-center gap-2">
               <Package size={15} className="text-[#8C6E3D] dark:text-[#B08D57]" />
-              <span>ETA: 1–3 business days</span>
+              <span>
+                {isArabic
+                  ? 'مدة التوصيل: ١–٣ أيام عمل'
+                  : 'ETA: 1–3 business days'}
+              </span>
             </div>
           </div>
         </div>
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
           <Link
-            href={`/orders/${orderNumber}`}
-            className="w-full sm:w-auto px-8 py-3.5 rounded-full bg-[#14110F] dark:bg-[#6B1D2F] hover:bg-[#6B1D2F] dark:hover:bg-[#8A1D2E] text-[#FDFBF7] font-display text-xs uppercase tracking-widest flex items-center justify-center gap-2 transition-colors shadow-md"
+            href={isArabic ? `/ar/orders/${orderNumber}` : `/orders/${orderNumber}`}
+            className="w-full sm:w-auto px-8 py-3.5 rounded-full bg-[#14110F] dark:bg-[#6B0F26] hover:bg-[#6B0F26] dark:hover:bg-[#8B1835] text-[#FBF6EE] font-display text-xs uppercase tracking-widest flex items-center justify-center gap-2 transition-colors shadow-md"
           >
-            <span>Track Order Timeline</span>
-            <ArrowRight size={14} />
+            <span>{isArabic ? 'تتبع مسار الطلب' : 'Track Order Timeline'}</span>
+            <ArrowRight size={14} className={isArabic ? 'rotate-180' : ''} />
           </Link>
 
           <Link
-            href="/shop"
-            className="w-full sm:w-auto px-8 py-3.5 rounded-full border border-[#14110F]/30 dark:border-[#B08D57]/40 hover:border-[#6B1D2F] dark:hover:border-[#B08D57] text-[#14110F] dark:text-[#FDFBF7] hover:text-[#6B1D2F] dark:hover:text-[#DFCA9B] font-display text-xs uppercase tracking-widest transition-colors"
+            href={isArabic ? '/ar/shop' : '/shop'}
+            className="w-full sm:w-auto px-8 py-3.5 rounded-full border border-[#14110F]/30 dark:border-[#B08D57]/40 hover:border-[#6B0F26] dark:hover:border-[#B08D57] text-[#14110F] dark:text-[#FBF6EE] hover:text-[#6B0F26] dark:hover:text-[#DFCA9B] font-display text-xs uppercase tracking-widest transition-colors"
           >
-            Return to Collection
+            {isArabic ? 'العودة إلى المتجر' : 'Return to Collection'}
           </Link>
         </div>
       </div>

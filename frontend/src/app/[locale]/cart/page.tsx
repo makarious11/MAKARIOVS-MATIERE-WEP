@@ -52,9 +52,9 @@ export default function CartPage() {
 
   if (items.length === 0) {
     return (
-      <div className="min-h-screen bg-[#FDFBF7] dark:bg-[#0D0A08] text-[#14110F] dark:text-[#FDFBF7] pt-36 pb-24 flex flex-col items-center justify-center px-4 text-center transition-colors duration-300">
+      <div className="min-h-screen bg-[#FBF6EE] dark:bg-[#17040A] text-[#14110F] dark:text-[#FBF6EE] pt-36 pb-24 flex flex-col items-center justify-center px-4 text-center transition-colors duration-300">
         <WaxSeal size={70} />
-        <h1 className="mt-8 font-display text-2xl sm:text-3xl uppercase tracking-widest text-[#14110F] dark:text-[#FDFBF7]">
+        <h1 className="mt-8 font-display text-2xl sm:text-3xl uppercase tracking-widest text-[#14110F] dark:text-[#FBF6EE]">
           {isArabic ? 'حقيبة مقتنياتك فارغة' : 'Your Fragrance Bag is Empty'}
         </h1>
         <p className="mt-2 text-xs sm:text-sm font-body text-[#3A332D]/70 dark:text-[#DFCA9B]/80 max-w-sm">
@@ -64,7 +64,7 @@ export default function CartPage() {
         </p>
         <Link
           href={isArabic ? '/ar/shop' : '/shop'}
-          className="mt-8 px-8 py-4 rounded-full bg-[#14110F] dark:bg-[#6B1D2F] hover:bg-[#6B1D2F] dark:hover:bg-[#8A1D2E] text-[#FDFBF7] font-display text-xs uppercase tracking-widest3 transition-all duration-400 shadow-md cursor-pointer"
+          className="mt-8 px-8 py-4 rounded-full bg-[#14110F] dark:bg-[#6B0F26] hover:bg-[#6B0F26] dark:hover:bg-[#8B1835] text-[#FBF6EE] font-display text-xs uppercase tracking-widest3 transition-all duration-400 shadow-md cursor-pointer"
         >
           {isArabic ? 'استكشف التشكيلة' : 'Explore Collection'}
         </Link>
@@ -73,16 +73,16 @@ export default function CartPage() {
   }
 
   return (
-    <div className="relative min-h-screen bg-[#FDFBF7] dark:bg-[#0D0A08] text-[#14110F] dark:text-[#FDFBF7] pt-32 pb-24 transition-colors duration-300">
+    <div className="relative min-h-screen bg-[#FBF6EE] dark:bg-[#17040A] text-[#14110F] dark:text-[#FBF6EE] pt-32 pb-24 transition-colors duration-300">
       <BotanicalPattern opacity={0.04} />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         <div className="mb-10 text-center sm:text-left">
           <span className="font-display text-xs tracking-widest3 uppercase text-[#B08D57] block mb-1">
-            Maison de Parfum — Le Caire · Paris
+            {isArabic ? 'دار الأناقة والفخامة — القاهرة · باريس' : 'Maison de Luxe — Le Caire · Paris'}
           </span>
-          <h1 className="font-display text-3xl sm:text-5xl uppercase tracking-widest text-[#14110F] dark:text-[#FDFBF7]">
-            {isArabic ? 'حقيبة المقتنيات' : 'Your Fragrance Bag'}
+          <h1 className="font-display text-3xl sm:text-5xl uppercase tracking-widest text-[#14110F] dark:text-[#FBF6EE]">
+            {isArabic ? 'حقيبة المقتنيات' : 'Your Shopping Bag'}
           </h1>
         </div>
 
@@ -92,10 +92,10 @@ export default function CartPage() {
             {items.map((item) => (
               <div
                 key={item.variant.id}
-                className="p-6 rounded-3xl bg-[#F1EADA]/50 dark:bg-[#161210] border border-[#B08D57]/30 flex flex-col sm:flex-row items-center justify-between gap-6 shadow-sm transition-colors"
+                className="p-6 rounded-3xl bg-[#F2E6D5]/50 dark:bg-[#260711] border border-[#B08D57]/30 flex flex-col sm:flex-row items-center justify-between gap-6 shadow-sm transition-colors"
               >
                 <div className="flex items-center gap-5 w-full sm:w-auto">
-                  <div className="relative w-20 h-24 rounded-2xl bg-[#FDFBF7] dark:bg-[#1C1613] border border-[#B08D57]/30 overflow-hidden flex-shrink-0">
+                  <div className="relative w-20 h-24 rounded-2xl bg-[#FBF6EE] dark:bg-[#1C1613] border border-[#B08D57]/30 overflow-hidden flex-shrink-0">
                     <Image
                       src={item.product.images?.[0]?.url || '/images/products/packaging-mockup.jpg'}
                       alt={item.product.name_en}
@@ -105,7 +105,7 @@ export default function CartPage() {
                     />
                   </div>
                   <div>
-                    <h3 className="font-display text-lg uppercase tracking-wider text-[#14110F] dark:text-[#FDFBF7]">
+                    <h3 className="font-display text-lg uppercase tracking-wider text-[#14110F] dark:text-[#FBF6EE]">
                       {isArabic ? item.product.name_ar || item.product.name_en : item.product.name_en}
                     </h3>
                     <p className="font-script text-sm text-[#8C6E3D] dark:text-[#DFCA9B] italic">
@@ -113,7 +113,7 @@ export default function CartPage() {
                         Extrait de Parfum — {item.variant.size_ml} ml
                       </span>
                     </p>
-                    <div className="font-display text-sm font-semibold text-[#14110F] dark:text-[#FDFBF7] mt-1">
+                    <div className="font-display text-sm font-semibold text-[#14110F] dark:text-[#FBF6EE] mt-1">
                       <Price amount={item.variant.price * item.quantity} />
                     </div>
                   </div>
@@ -121,20 +121,20 @@ export default function CartPage() {
 
                 <div className="flex items-center justify-between sm:justify-end gap-6 w-full sm:w-auto pt-4 sm:pt-0 border-t sm:border-0 border-[#B08D57]/20">
                   {/* Stepper */}
-                  <div className="flex items-center border border-[#14110F]/30 dark:border-[#B08D57]/40 rounded-full px-3 py-1 bg-[#FDFBF7] dark:bg-[#1C1613]">
+                  <div className="flex items-center border border-[#14110F]/30 dark:border-[#B08D57]/40 rounded-full px-3 py-1 bg-[#FBF6EE] dark:bg-[#1C1613]">
                     <button
                       onClick={() => updateQty(item.variant.id, item.quantity - 1)}
-                      className="text-[#14110F] dark:text-[#FDFBF7] hover:text-[#6B1D2F] dark:hover:text-[#DFCA9B] p-1 cursor-pointer"
+                      className="text-[#14110F] dark:text-[#FBF6EE] hover:text-[#6B0F26] dark:hover:text-[#DFCA9B] p-1 cursor-pointer"
                       aria-label="Decrease quantity"
                     >
                       <Minus size={13} />
                     </button>
-                    <span className="mx-3 font-display text-xs font-semibold text-[#14110F] dark:text-[#FDFBF7]">
+                    <span className="mx-3 font-display text-xs font-semibold text-[#14110F] dark:text-[#FBF6EE]">
                       {item.quantity}
                     </span>
                     <button
                       onClick={() => updateQty(item.variant.id, item.quantity + 1)}
-                      className="text-[#14110F] dark:text-[#FDFBF7] hover:text-[#6B1D2F] dark:hover:text-[#DFCA9B] p-1 cursor-pointer"
+                      className="text-[#14110F] dark:text-[#FBF6EE] hover:text-[#6B0F26] dark:hover:text-[#DFCA9B] p-1 cursor-pointer"
                       aria-label="Increase quantity"
                     >
                       <Plus size={13} />
@@ -154,9 +154,9 @@ export default function CartPage() {
           </div>
 
           {/* Sticky Sidebar */}
-          <div className="lg:col-span-4 p-8 rounded-3xl bg-[#F1EADA] dark:bg-[#161210] border border-[#B08D57]/40 shadow-md space-y-6 transition-colors">
+          <div className="lg:col-span-4 p-8 rounded-3xl bg-[#F2E6D5] dark:bg-[#260711] border border-[#B08D57]/40 shadow-md space-y-6 transition-colors">
             <div className="flex items-center justify-between border-b border-[#B08D57]/30 pb-4">
-              <h3 className="font-display text-sm uppercase tracking-widest text-[#14110F] dark:text-[#FDFBF7]">
+              <h3 className="font-display text-sm uppercase tracking-widest text-[#14110F] dark:text-[#FBF6EE]">
                 {isArabic ? 'ملخص الحجز' : 'Order Summary'}
               </h3>
               <WaxSeal size={30} />
@@ -171,7 +171,7 @@ export default function CartPage() {
                 </span>
                 <button
                   onClick={removeCoupon}
-                  className="text-[#6B1D2F] dark:text-[#DFCA9B] hover:underline text-[11px] font-display uppercase tracking-wider cursor-pointer font-semibold"
+                  className="text-[#6B0F26] dark:text-[#DFCA9B] hover:underline text-[11px] font-display uppercase tracking-wider cursor-pointer font-semibold"
                 >
                   {isArabic ? 'إزالة' : 'Remove'}
                 </button>
@@ -184,12 +184,12 @@ export default function CartPage() {
                     value={couponCode}
                     onChange={(e) => setCouponCode(e.target.value)}
                     placeholder="MAKARIOVS10"
-                    className="flex-1 px-4 py-2.5 text-xs rounded-full bg-[#FDFBF7] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7] border border-[#B08D57]/40 uppercase tracking-wider focus:outline-none focus:border-[#6B1D2F] dark:focus:border-[#B08D57]"
+                    className="flex-1 px-4 py-2.5 text-xs rounded-full bg-[#FBF6EE] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE] border border-[#B08D57]/40 uppercase tracking-wider focus:outline-none focus:border-[#6B0F26] dark:focus:border-[#B08D57]"
                   />
                   <button
                     type="submit"
                     disabled={couponLoading}
-                    className="px-5 py-2.5 rounded-full bg-[#14110F] dark:bg-[#6B1D2F] text-[#FDFBF7] font-display text-xs uppercase tracking-wider hover:bg-[#6B1D2F] dark:hover:bg-[#8A1D2E] transition-colors disabled:opacity-50 cursor-pointer"
+                    className="px-5 py-2.5 rounded-full bg-[#14110F] dark:bg-[#6B0F26] text-[#FBF6EE] font-display text-xs uppercase tracking-wider hover:bg-[#6B0F26] dark:hover:bg-[#8B1835] transition-colors disabled:opacity-50 cursor-pointer"
                   >
                     {isArabic ? 'تطبيق' : 'Apply'}
                   </button>
@@ -209,21 +209,21 @@ export default function CartPage() {
                 <span>{isArabic ? 'يُحسب عند الدفع' : 'Calculated at checkout'}</span>
               </div>
               {discount > 0 && (
-                <div className="flex justify-between text-[#6B1D2F] dark:text-[#DFCA9B] font-semibold">
+                <div className="flex justify-between text-[#6B0F26] dark:text-[#DFCA9B] font-semibold">
                   <span>{isArabic ? `الخصم (${coupon?.code})` : `Discount (${coupon?.code})`}</span>
                   <span>-<NumberRoll value={discount} /></span>
                 </div>
               )}
-              <div className="flex justify-between items-baseline text-base font-bold text-[#14110F] dark:text-[#FDFBF7] pt-3 border-t border-[#B08D57]/30">
+              <div className="flex justify-between items-baseline text-base font-bold text-[#14110F] dark:text-[#FBF6EE] pt-3 border-t border-[#B08D57]/30">
                 <span className="uppercase tracking-widest">{isArabic ? 'المجموع التقديري' : 'Estimated Total'}</span>
-                <NumberRoll value={total} className="text-xl text-[#6B1D2F] dark:text-[#DFCA9B]" />
+                <NumberRoll value={total} className="text-xl text-[#6B0F26] dark:text-[#DFCA9B]" />
               </div>
             </div>
 
             {/* Checkout Action */}
             <Link
               href={isArabic ? '/ar/checkout' : '/checkout'}
-              className="w-full py-4 rounded-full bg-[#14110F] dark:bg-[#6B1D2F] hover:bg-[#6B1D2F] dark:hover:bg-[#8A1D2E] text-[#FDFBF7] font-display text-xs uppercase tracking-widest3 flex items-center justify-center gap-2 transition-all duration-400 shadow-xl group border border-[#B08D57]/30 cursor-pointer font-medium"
+              className="w-full py-4 rounded-full bg-[#14110F] dark:bg-[#6B0F26] hover:bg-[#6B0F26] dark:hover:bg-[#8B1835] text-[#FBF6EE] font-display text-xs uppercase tracking-widest3 flex items-center justify-center gap-2 transition-all duration-400 shadow-xl group border border-[#B08D57]/30 cursor-pointer font-medium"
             >
               <span>{isArabic ? 'متابعة إتمام الطلب' : 'Proceed to Checkout'}</span>
               <ArrowRight size={15} className={`group-hover:translate-x-1 transition-transform ${isArabic ? 'rotate-180' : ''}`} />

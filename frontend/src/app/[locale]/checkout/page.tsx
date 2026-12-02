@@ -1,17 +1,27 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
-import { ArrowRight, ArrowLeft, ShieldCheck, MapPin, Navigation, ExternalLink } from 'lucide-react';
+import { ArrowRight, ArrowLeft, ShieldCheck, MapPin, Navigation, ExternalLink, AlertTriangle, Sparkles } from 'lucide-react';
 import { Price } from '@/components/ui/Price';
 import { useCartStore } from '@/store/cartStore';
 import { CheckoutProgress } from '@/components/checkout/CheckoutProgress';
 import { GovernorateSelect, EGYPT_GOVERNORATES, GovernorateOption } from '@/components/checkout/GovernorateSelect';
-import { PaymentMethodSelector, PaymentMethodType } from '@/components/checkout/PaymentMethodSelector';
+import {
+  PaymentMethodSelector,
+  PaymentMethodType,
+  type TransferProofState,
+} from '@/components/checkout/PaymentMethodSelector';
 import { OrderSummary } from '@/components/checkout/OrderSummary';
 import { BotanicalPattern } from '@/components/ui/BotanicalPattern';
 import { saveNewOrderToStorage, MaisonOrder, playLuxuryChime } from '@/lib/orders';
 import { getCurrentPatron, registerPatron } from '@/lib/patronAuth';
+import {
+  parseNominatimLocation,
+  checkGovernorateMismatch,
+  getDistrictPlaceholder,
+  detectGovernorateFromText,
+} from '@/lib/addressIntelligence';
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -22,6 +32,12 @@ export default function CheckoutPage() {
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1);
   const [selectedGov, setSelectedGov] = useState<GovernorateOption>(EGYPT_GOVERNORATES[0]);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodType>('cod');
+  const [transferProof, setTransferProof] = useState<TransferProofState | null>(null);
+  const [idempotencyKey] = useState<string>(() =>
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `idem_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
 
@@ -61,10 +77,16 @@ export default function CheckoutPage() {
     return egRegex.test(cleaned);
   };
 
-  // Egyptian GPS Geolocation & Map Picker
+  // Smart address/governorate mismatch detection
+  const addressMismatch = useMemo(
+    () => checkGovernorateMismatch(selectedGov.value, streetAddress, city),
+    [selectedGov.value, streetAddress, city]
+  );
+
+  // Egyptian GPS Geolocation & Map Picker (auto-syncs governorate & city)
   const handleGetLocation = () => {
     if (!navigator.geolocation) {
-      alert('خدمة تحديد الموقع الجغرافي غير مدعومة في متصفحك.');
+      alert(isArabic ? 'خدمة تحديد الموقع الجغرافي غير مدعومة في متصفحك.' : 'Geolocation is not supported in your browser.');
       return;
     }
     setIsLocating(true);
@@ -78,17 +100,38 @@ export default function CheckoutPage() {
 
         // Try reverse geocoding via OpenStreetMap Nominatim
         try {
-          const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&accept-language=ar`);
+          const res = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&accept-language=${isArabic ? 'ar' : 'en'}`
+          );
           const data = await res.json();
-          if (data && data.display_name) {
-            setStreetAddress(data.display_name);
-            setMapLocation({ lat, lng, address: data.display_name });
+          if (data) {
+            const parsed = parseNominatimLocation(data);
+            if (parsed.governorate) {
+              setSelectedGov(parsed.governorate);
+            }
+            if (parsed.city) {
+              setCity(parsed.city);
+            }
+            if (data.display_name) {
+              setStreetAddress(data.display_name);
+              setMapLocation({ lat, lng, address: data.display_name });
+            }
+            setErrors((prev) => {
+              const next = { ...prev };
+              delete next.governorate;
+              delete next.streetAddress;
+              return next;
+            });
           }
         } catch {}
       },
-      (err) => {
+      () => {
         setIsLocating(false);
-        alert('تعذر تحديد موقعك بدقة، يمكنك كتابة العنوان يدوياً بالتفصيل أو السماح للمتصفح بالوصول للموقع.');
+        alert(
+          isArabic
+            ? 'تعذر تحديد موقعك بدقة، يمكنك كتابة العنوان يدوياً بالتفصيل أو السماح للمتصفح بالوصول للموقع.'
+            : 'Unable to detect your exact location. Please enter your address manually or allow location access.'
+        );
       },
       { enableHighAccuracy: true, timeout: 12000 }
     );
@@ -119,6 +162,56 @@ export default function CheckoutPage() {
         : 'Please enter your street address and building number';
     }
 
+    if (addressMismatch.hasMismatch && addressMismatch.detectedGov) {
+      const targetGov = addressMismatch.detectedGov;
+      newErrors.governorate = isArabic
+        ? `تعارض في العنوان: ${addressMismatch.source === 'city' ? 'المدينة/الحي' : 'العنوان التفصيلي'} يشير إلى محافظة "${targetGov.name_ar}" وليس "${selectedGov.name_ar}". يرجى تصحيح المحافظة أو العنوان.`
+        : `Address mismatch: your ${addressMismatch.source === 'city' ? 'city/district' : 'street address'} points to ${targetGov.name_en}, not ${selectedGov.name_en}. Please align them before continuing.`;
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const validateStep2 = (): boolean => {
+    const newErrors: Record<string, string> = {};
+    if (paymentMethod === 'instapay' || paymentMethod === 'vodafone_cash') {
+      if (!transferProof?.screenshotHash) {
+        newErrors.paymentProof = isArabic
+          ? 'يرجى رفع صورة (سكرين شوت) التحويل لتحليلها قبل المتابعة.'
+          : 'Please upload your transfer screenshot for real-time analysis before continuing.';
+      } else if (
+        transferProof.ocr?.channelDetected &&
+        transferProof.ocr.channelDetected !== 'unknown' &&
+        transferProof.ocr.channelDetected !== paymentMethod
+      ) {
+        const detectedLabel =
+          transferProof.ocr.channelDetected === 'instapay'
+            ? isArabic ? 'انستاباي (InstaPay)' : 'InstaPay'
+            : isArabic ? 'فودافون كاش / محفظة إلكترونية' : 'Vodafone Cash / Wallet';
+        const selectedLabel =
+          paymentMethod === 'instapay'
+            ? isArabic ? 'انستاباي (InstaPay)' : 'InstaPay'
+            : isArabic ? 'فودافون كاش' : 'Vodafone Cash';
+        newErrors.paymentProof = isArabic
+          ? `تعارض طريقة الدفع: الإيصال المرفوع من تطبيق «${detectedLabel}» وليس «${selectedLabel}». اضغط على زر التبديل التلقائي أو ارفع الإيصال الصحيح.`
+          : `Payment app mismatch: screenshot was detected from ${detectedLabel}, not ${selectedLabel}. Use Auto-Switch or upload the matching receipt.`;
+      } else if (
+        transferProof.ocr?.detectedAmount &&
+        Math.abs(transferProof.ocr.detectedAmount - orderTotal) > 5
+      ) {
+        newErrors.paymentProof = isArabic
+          ? `المبلغ المقروء في الإيصال (${transferProof.ocr.detectedAmount} ج.م) لا يطابق قيمة الطلب (${orderTotal} ج.م).`
+          : `Detected receipt amount (${transferProof.ocr.detectedAmount} EGP) does not match total (${orderTotal} EGP).`;
+      } else if (
+        (!transferProof.referenceId || transferProof.referenceId.trim().length < 4) &&
+        !validatePhone(transferProof.senderPhone || '')
+      ) {
+        newErrors.paymentProof = isArabic
+          ? 'يرجى تأكيد رقم العملية أو رقم المرسل المستخرج من الإيصال.'
+          : 'Please confirm the transaction reference ID or sender mobile number from your receipt.';
+      }
+    }
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -129,6 +222,7 @@ export default function CheckoutPage() {
       setCurrentStep(2);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else if (currentStep === 2) {
+      if (!validateStep2()) return;
       setCurrentStep(3);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -142,14 +236,95 @@ export default function CheckoutPage() {
 
   const handlePlaceOrder = async () => {
     if (isSubmitting) return;
+    const validItems = items.filter((i) => i.quantity > 0 && (i.variant.stock ?? 0) > 0);
+    if (validItems.length === 0 || subtotal <= 0) {
+      setSubmitError(
+        isArabic
+          ? 'لا يمكن إتمام الطلب: الحقيبة فارغة أو تحتوي على منتجات غير متوفرة في المخزون.'
+          : 'Cannot place order: your bag is empty or contains out-of-stock items.'
+      );
+      return;
+    }
+
+    if ((paymentMethod === 'instapay' || paymentMethod === 'vodafone_cash') && !validateStep2()) {
+      setCurrentStep(2);
+      return;
+    }
+
     setIsSubmitting(true);
     setSubmitError('');
 
     try {
-      // 1. Generate Order Number LV-XXXXXX
-      const orderNumber = `LV-${Math.floor(100000 + Math.random() * 900000)}`;
+      // 1. Submit strictly to Server API with Idempotency-Key (never trust client calculations!)
+      const res = await fetch('/api/v1/orders', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Idempotency-Key': idempotencyKey,
+        },
+        body: JSON.stringify({
+          name: fullName,
+          phone,
+          email,
+          governorate: selectedGov.value,
+          city: city || selectedGov.name_en,
+          address: streetAddress,
+          notes: orderNotes,
+          payment_method: paymentMethod,
+          payment_proof:
+            paymentMethod === 'instapay' || paymentMethod === 'vodafone_cash'
+              ? {
+                  screenshotHash: transferProof?.screenshotHash,
+                  referenceId: transferProof?.referenceId,
+                  senderPhone: transferProof?.senderPhone,
+                  ocr: transferProof?.ocr
+                    ? {
+                        detectedAmount: transferProof.ocr.detectedAmount,
+                        referenceId: transferProof.ocr.referenceId,
+                        senderIdentifier: transferProof.ocr.senderIdentifier,
+                        recipientMatched: transferProof.ocr.recipientMatched,
+                        confidence: transferProof.ocr.confidence,
+                        channelDetected: transferProof.ocr.channelDetected,
+                        channelConfidence: transferProof.ocr.channelConfidence,
+                        channelEvidence: transferProof.ocr.channelEvidence,
+                        rawTextLength: transferProof.ocr.rawTextLength,
+                      }
+                    : undefined,
+                }
+              : undefined,
+          map_coords: mapLocation ? { lat: mapLocation.lat, lng: mapLocation.lng } : undefined,
+          map_url: mapLocation ? `https://www.google.com/maps?q=${mapLocation.lat},${mapLocation.lng}` : undefined,
+          coupon_code: coupon?.code,
+          items: validItems.map((i) => ({
+            product_id: i.product.id,
+            product_slug: i.product.slug,
+            variant_id: i.variant.id,
+            quantity: i.quantity,
+          })),
+        }),
+      });
 
-      // 2. Ensure patron profile is saved
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.data?.order_number) {
+        setSubmitError(
+          (isArabic ? json?.message_ar : json?.message) ||
+            json?.message_ar ||
+            json?.message ||
+            (isArabic
+              ? 'تعذر تأكيد الطلب من الخادم. يرجى مراجعة البيانات والمحاولة مرة أخرى.'
+              : 'Server validation rejected this order. Please review your details and try again.')
+        );
+        return;
+      }
+
+      const serverData = json.data;
+      const orderNumber: string = serverData.order_number;
+      const verifiedTotal: number = serverData.pricing?.total || orderTotal;
+      const serverStatus = serverData.status as MaisonOrder['status'];
+      const serverPaymentStatus = serverData.payment?.status;
+      const isInstantlyVerified = Boolean(serverData.payment?.verified);
+
+      // 2. Ensure patron profile is saved locally
       registerPatron({
         name: fullName,
         phone,
@@ -160,8 +335,8 @@ export default function CheckoutPage() {
         allowExisting: true,
       });
 
-      // 3. Save order for Admin Dashboard & Client Tracking
-      const itemsSummary = items
+      // 3. Mirror authoritative server order into client storage
+      const itemsSummary = validItems
         .map((i) => `${i.product.name_en} (${i.variant.size_ml}ml) × ${i.quantity}`)
         .join(', ');
 
@@ -170,8 +345,8 @@ export default function CheckoutPage() {
         customer: fullName,
         phone,
         gov: `${selectedGov.name_en} — ${city || selectedGov.name_en}`,
-        items: itemsSummary || "L\u2019VENUS Haute Parfumerie",
-        total: orderTotal,
+        items: itemsSummary || "L\u2019VENUS Collection",
+        total: verifiedTotal,
         payment:
           paymentMethod === 'cod'
             ? 'COD'
@@ -180,64 +355,70 @@ export default function CheckoutPage() {
             : paymentMethod === 'vodafone_cash'
             ? 'Vodafone Cash'
             : 'Paymob Card',
-        status: 'Processing',
+        paymentStatus: serverPaymentStatus,
+        paymentRef: transferProof?.referenceId || undefined,
+        status: serverStatus || (paymentMethod === 'cod' ? 'Processing' : 'Pending Payment'),
         date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
         is_new: true,
-          items_detail: items.map((i) => ({
-            product_id: i.product.id,
-            product_slug: i.product.slug,
-            name_en: i.product.name_en,
-            name_ar: i.product.name_ar,
-            size_ml: i.variant.size_ml,
-            price: i.variant.price,
-            quantity: i.quantity,
-            image: (i.product as any).images?.bottle || (i.product as any).images?.hero || (Array.isArray(i.product.images) ? i.product.images[0]?.url : undefined) || '/images/products/la-fleur-du-nil-bottle.jpg',
-          })),
-          map_coords: mapLocation ? { lat: mapLocation.lat, lng: mapLocation.lng } : undefined,
-          map_url: mapLocation ? `https://www.google.com/maps?q=${mapLocation.lat},${mapLocation.lng}` : undefined,
+        items_detail: validItems.map((i) => ({
+          product_id: i.product.id,
+          product_slug: i.product.slug,
+          name_en: i.product.name_en,
+          name_ar: i.product.name_ar,
+          size_ml: i.variant.size_ml,
+          price: i.variant.price,
+          quantity: i.quantity,
+          image:
+            (i.product as any).images?.bottle ||
+            (i.product as any).images?.hero ||
+            (Array.isArray(i.product.images) ? i.product.images[0]?.url : undefined) ||
+            '/images/products/la-fleur-du-nil-bottle.jpg',
+        })),
+        map_coords: mapLocation ? { lat: mapLocation.lat, lng: mapLocation.lng } : undefined,
+        map_url: mapLocation ? `https://www.google.com/maps?q=${mapLocation.lat},${mapLocation.lng}` : undefined,
       };
 
       saveNewOrderToStorage(newMaisonOrder);
 
-      // 4. Play audio chime
+      // 4. Handle Local Card Gateway (Paymob Egypt 3D-Secure)
+      if (paymentMethod === 'card') {
+        const payRes = await fetch('/api/v1/payments/paymob/initiate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ order_number: orderNumber }),
+        });
+        const payJson = await payRes.json().catch(() => null);
+        if (payRes.ok && payJson?.iframeUrl) {
+          clearCart();
+          window.location.assign(payJson.iframeUrl);
+          return;
+        }
+        setSubmitError(
+          isArabic
+            ? 'بوابة الدفع الإلكتروني بالبطاقة غير مفعلة حالياً (مفاتيح Paymob غير مضبوطة في السيرفر). يمكنك الدفع عبر InstaPay أو فودافون كاش أو عند الاستلام.'
+            : payJson?.message || 'Paymob card gateway is not configured on the server yet. Please choose InstaPay, Vodafone Cash, or COD.'
+        );
+        return;
+      }
+
+      // 5. Clear cart & chime
       playLuxuryChime();
-
-      // 5. Clear cart
       clearCart();
 
-      // 6. Notify server in background
-      fetch('/api/v1/orders', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          order_number: orderNumber,
-          name: fullName,
-          phone,
-          email,
-          governorate: selectedGov.value,
-          city: city || selectedGov.name_en,
-          address: streetAddress,
-          notes: orderNotes,
-          payment_method: paymentMethod,
-            map_coords: mapLocation ? { lat: mapLocation.lat, lng: mapLocation.lng } : undefined,
-            map_url: mapLocation ? `https://www.google.com/maps?q=${mapLocation.lat},${mapLocation.lng}` : undefined,
-          coupon_code: coupon?.code,
-          items: items.map((i) => ({
-            product_id: i.product.id,
-            product_slug: i.product.slug,
-            variant_id: i.variant.id,
-            quantity: i.quantity,
-          })),
-        }),
-      }).catch((err) => console.warn('Order API sync notice:', err));
+      // 6. InstaPay / Vodafone Cash stay in Live Verification Waiting Screen until SMS matches!
+      if ((paymentMethod === 'instapay' || paymentMethod === 'vodafone_cash') && !isInstantlyVerified) {
+        router.push(isArabic ? `/ar/orders/verify/${orderNumber}` : `/orders/verify/${orderNumber}`);
+        return;
+      }
 
-      // 7. Route to success page with live tracking link
+      // 7. Verified or COD -> Success page
       router.push(isArabic ? `/ar/orders/success?number=${orderNumber}` : `/orders/success?number=${orderNumber}`);
-    } catch (err: any) {
-      console.error('Order creation error:', err);
-      const fallbackNumber = `LV-${Math.floor(100000 + Math.random() * 900000)}`;
-      clearCart();
-      router.push(isArabic ? `/ar/orders/success?number=${fallbackNumber}` : `/orders/success?number=${fallbackNumber}`);
+    } catch {
+      setSubmitError(
+        isArabic
+          ? 'حدث خطأ أثناء الاتصال بالخادم لتأكيد الطلب. يرجى المحاولة مجدداً.'
+          : 'Network error while verifying your order. Please try again.'
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -245,13 +426,13 @@ export default function CheckoutPage() {
 
   if (items.length === 0) {
     return (
-      <div className="min-h-screen bg-[#FDFBF7] dark:bg-[#0D0A08] text-[#14110F] dark:text-[#FDFBF7] pt-36 pb-24 flex flex-col items-center justify-center px-4 text-center transition-colors duration-200">
-        <h1 className="font-display text-2xl uppercase tracking-widest text-[#14110F] dark:text-[#FDFBF7]">
+      <div className="min-h-screen bg-[#FBF6EE] dark:bg-[#17040A] text-[#14110F] dark:text-[#FBF6EE] pt-36 pb-24 flex flex-col items-center justify-center px-4 text-center transition-colors duration-200">
+        <h1 className="font-display text-2xl uppercase tracking-widest text-[#14110F] dark:text-[#FBF6EE]">
           {isArabic ? 'حقيبة التسوق فارغة' : 'Your bag is empty'}
         </h1>
         <button
           onClick={() => router.push(isArabic ? '/ar/shop' : '/shop')}
-          className="mt-6 px-8 py-3 rounded-full bg-[#14110F] dark:bg-[#6B1D2F] text-[#FDFBF7] font-display text-xs uppercase tracking-widest cursor-pointer hover:bg-[#6B1D2F] dark:hover:bg-[#8A1D2E] transition-colors"
+          className="mt-6 px-8 py-3 rounded-full bg-[#14110F] dark:bg-[#6B0F26] text-[#FBF6EE] font-display text-xs uppercase tracking-widest cursor-pointer hover:bg-[#6B0F26] dark:hover:bg-[#8B1835] transition-colors"
         >
           {isArabic ? 'العودة إلى المتجر' : 'Return to Shop'}
         </button>
@@ -260,16 +441,16 @@ export default function CheckoutPage() {
   }
 
   return (
-    <div className="relative min-h-screen bg-[#FDFBF7] dark:bg-[#0D0A08] text-[#14110F] dark:text-[#FDFBF7] pt-32 pb-24 transition-colors duration-200">
+    <div className="relative min-h-screen bg-[#FBF6EE] dark:bg-[#17040A] text-[#14110F] dark:text-[#FBF6EE] pt-32 pb-24 transition-colors duration-200">
       <BotanicalPattern opacity={0.04} />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         {/* Title & Progress Header */}
         <div className="text-center max-w-xl mx-auto mb-8 space-y-2">
           <span className="font-display text-xs tracking-widest3 uppercase text-[#B08D57]">
-            {isArabic ? 'دار العطور الفاخرة — القاهرة · باريس' : 'Maison de Parfum — Le Caire · Paris'}
+            {isArabic ? 'دار الأناقة والفخامة — القاهرة · باريس' : 'Maison de Luxe — Le Caire · Paris'}
           </span>
-          <h1 className="font-display text-3xl sm:text-4xl uppercase tracking-widest text-[#14110F] dark:text-[#FDFBF7]">
+          <h1 className="font-display text-3xl sm:text-4xl uppercase tracking-widest text-[#14110F] dark:text-[#FBF6EE]">
             {isArabic ? 'إتمام الطلب الآمن' : 'Secure Checkout'}
           </h1>
         </div>
@@ -279,14 +460,14 @@ export default function CheckoutPage() {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start mt-8">
           {/* Main Form Steps Column */}
-          <div className="lg:col-span-7 bg-[#F1EADA]/50 dark:bg-[#161210] p-6 sm:p-10 rounded-3xl border border-[#B08D57]/30 shadow-sm space-y-8">
+          <div className="lg:col-span-7 bg-[#F2E6D5]/50 dark:bg-[#260711] p-6 sm:p-10 rounded-3xl border border-[#B08D57]/30 shadow-sm space-y-8">
             {/* ======================================================== */}
             {/* STEP 1: Contact & Shipping                                */}
             {/* ======================================================== */}
             {currentStep === 1 && (
               <div className="space-y-6">
                 <div className="border-b border-[#B08D57]/30 pb-4">
-                  <h2 className="font-display text-lg uppercase tracking-wider text-[#14110F] dark:text-[#FDFBF7]">
+                  <h2 className="font-display text-lg uppercase tracking-wider text-[#14110F] dark:text-[#FBF6EE]">
                     {isArabic ? '١. بيانات التواصل وعنوان الاستلام' : '1. Patron Contact & Egyptian Delivery Address'}
                   </h2>
                   <p className="font-body text-xs text-[#3A332D]/70 dark:text-[#DFCA9B]/80 mt-1">
@@ -299,7 +480,7 @@ export default function CheckoutPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {/* Full Name */}
                   <div className="sm:col-span-2 space-y-1.5">
-                    <label className="block font-display text-xs uppercase tracking-wider text-[#14110F] dark:text-[#FDFBF7]">
+                    <label className="block font-display text-xs uppercase tracking-wider text-[#14110F] dark:text-[#FBF6EE]">
                       {isArabic ? 'الاسم بالكامل *' : 'Full Name *'}
                     </label>
                     <input
@@ -307,7 +488,7 @@ export default function CheckoutPage() {
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       placeholder={isArabic ? 'مثال: مكاريوس بطرس' : 'e.g. Makarious Boutros'}
-                      className={`w-full p-3.5 rounded-xl bg-[#FDFBF7] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7] border font-body text-xs focus:outline-none focus:border-[#6B1D2F] dark:focus:border-[#B08D57] ${
+                      className={`w-full p-3.5 rounded-xl bg-[#FBF6EE] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE] border font-body text-xs focus:outline-none focus:border-[#6B0F26] dark:focus:border-[#B08D57] ${
                         errors.fullName ? 'border-red-500' : 'border-[#B08D57]/40'
                       }`}
                     />
@@ -316,7 +497,7 @@ export default function CheckoutPage() {
 
                   {/* Phone */}
                   <div className="space-y-1.5">
-                    <label className="block font-display text-xs uppercase tracking-wider text-[#14110F] dark:text-[#FDFBF7]">
+                    <label className="block font-display text-xs uppercase tracking-wider text-[#14110F] dark:text-[#FBF6EE]">
                       {isArabic ? 'رقم الموبايل المصري *' : 'Egyptian Mobile Number *'}
                     </label>
                     <input
@@ -325,7 +506,7 @@ export default function CheckoutPage() {
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="01210593766"
                       dir="ltr"
-                      className={`w-full p-3.5 rounded-xl bg-[#FDFBF7] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7] border font-body text-xs focus:outline-none focus:border-[#6B1D2F] dark:focus:border-[#B08D57] ${
+                      className={`w-full p-3.5 rounded-xl bg-[#FBF6EE] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE] border font-body text-xs focus:outline-none focus:border-[#6B0F26] dark:focus:border-[#B08D57] ${
                         errors.phone ? 'border-red-500' : 'border-[#B08D57]/40'
                       }`}
                     />
@@ -334,7 +515,7 @@ export default function CheckoutPage() {
 
                   {/* Email */}
                   <div className="space-y-1.5">
-                    <label className="block font-display text-xs uppercase tracking-wider text-[#14110F] dark:text-[#FDFBF7]">
+                    <label className="block font-display text-xs uppercase tracking-wider text-[#14110F] dark:text-[#FBF6EE]">
                       {isArabic ? 'البريد الإلكتروني (اختياري)' : 'Email Address (Optional)'}
                     </label>
                     <input
@@ -343,43 +524,90 @@ export default function CheckoutPage() {
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="name@lvenus.com"
                       dir="ltr"
-                      className="w-full p-3.5 rounded-xl bg-[#FDFBF7] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7] border border-[#B08D57]/40 font-body text-xs focus:outline-none focus:border-[#6B1D2F] dark:focus:border-[#B08D57]"
+                      className="w-full p-3.5 rounded-xl bg-[#FBF6EE] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE] border border-[#B08D57]/40 font-body text-xs focus:outline-none focus:border-[#6B0F26] dark:focus:border-[#B08D57]"
                     />
                   </div>
 
                   {/* Governorate */}
-                  <div className="sm:col-span-2">
+                  <div className="sm:col-span-2 space-y-2">
                     <GovernorateSelect
                       value={selectedGov.value}
-                      onChange={(gov) => setSelectedGov(gov)}
+                      onChange={(gov) => {
+                        setSelectedGov(gov);
+                        const cityGov = detectGovernorateFromText(city);
+                        if (cityGov && cityGov.value !== gov.value) {
+                          setCity('');
+                        }
+                        setErrors((prev) => {
+                          const next = { ...prev };
+                          delete next.governorate;
+                          return next;
+                        });
+                      }}
                       isArabic={isArabic}
+                      error={errors.governorate}
                     />
+
+                    {/* Smart Mismatch Auto-Fix Banner */}
+                    {addressMismatch.hasMismatch && addressMismatch.detectedGov && (
+                      <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+                        <div className="flex items-start gap-2 text-amber-800 dark:text-amber-200">
+                          <AlertTriangle size={15} className="shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+                          <span>
+                            {isArabic
+                              ? `تنبيه ذكي: ${addressMismatch.source === 'city' ? 'الحي' : 'العنوان'} يشير إلى محافظة "${addressMismatch.detectedGov.name_ar}" وليس "${selectedGov.name_ar}".`
+                              : `Smart Check: Your ${addressMismatch.source === 'city' ? 'district' : 'address'} belongs to ${addressMismatch.detectedGov.name_en}, not ${selectedGov.name_en}.`}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (addressMismatch.detectedGov) {
+                              setSelectedGov(addressMismatch.detectedGov);
+                              setErrors((prev) => {
+                                const next = { ...prev };
+                                delete next.governorate;
+                                return next;
+                              });
+                            }
+                          }}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#6B0F26] hover:bg-[#8B1835] text-white text-[11px] font-medium shrink-0 cursor-pointer transition-colors"
+                        >
+                          <Sparkles size={12} />
+                          <span>
+                            {isArabic
+                              ? `تصحيح تلقائي إلى ${addressMismatch.detectedGov.name_ar} (${addressMismatch.detectedGov.fee} ج.م)`
+                              : `Switch to ${addressMismatch.detectedGov.name_en} (${addressMismatch.detectedGov.fee} EGP)`}
+                          </span>
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                   {/* City / District */}
                   <div className="space-y-1.5">
-                    <label className="block font-display text-xs uppercase tracking-wider text-[#14110F] dark:text-[#FDFBF7]">
+                    <label className="block font-display text-xs uppercase tracking-wider text-[#14110F] dark:text-[#FBF6EE]">
                       {isArabic ? 'المدينة / الحي' : 'City / District'}
                     </label>
                     <input
                       type="text"
                       value={city}
                       onChange={(e) => setCity(e.target.value)}
-                      placeholder={isArabic ? 'مثال: الزمالك / التجمع الخامس' : 'e.g. Zamalek / New Cairo'}
-                      className="w-full p-3.5 rounded-xl bg-[#FDFBF7] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7] border border-[#B08D57]/40 font-body text-xs focus:outline-none focus:border-[#6B1D2F] dark:focus:border-[#B08D57]"
+                      placeholder={getDistrictPlaceholder(selectedGov.value, isArabic)}
+                      className="w-full p-3.5 rounded-xl bg-[#FBF6EE] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE] border border-[#B08D57]/40 font-body text-xs focus:outline-none focus:border-[#6B0F26] dark:focus:border-[#B08D57]"
                     />
                   </div>
 
                   {/* Street Address */}
                   <div className="sm:col-span-2 space-y-2">
                     {/* Map & GPS Auto-Locate Option */}
-                    <div className="p-3.5 rounded-2xl bg-[#F1EADA]/70 dark:bg-[#1C1613] border border-[#B08D57]/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-sm">
+                    <div className="p-3.5 rounded-2xl bg-[#F2E6D5]/70 dark:bg-[#1C1613] border border-[#B08D57]/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-sm">
                       <div className="flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded-full bg-[#6B1D2F] text-white flex items-center justify-center shrink-0 shadow-sm">
+                        <div className="w-8 h-8 rounded-full bg-[#6B0F26] text-white flex items-center justify-center shrink-0 shadow-sm">
                           <MapPin size={15} />
                         </div>
                         <div>
-                          <span className="text-xs font-semibold text-[#14110F] dark:text-[#FDFBF7] block">
+                          <span className="text-xs font-semibold text-[#14110F] dark:text-[#FBF6EE] block">
                             تحديد موقع الاستلام على الخريطة (GPS)
                           </span>
                           <span className="text-[11px] text-[#8C6E3D] dark:text-[#DFCA9B]/80 block">
@@ -395,7 +623,7 @@ export default function CheckoutPage() {
                           type="button"
                           onClick={handleGetLocation}
                           disabled={isLocating}
-                          className="w-full sm:w-auto px-4 py-2 rounded-full bg-[#6B1D2F] hover:bg-[#8A1D2E] text-white text-xs font-medium transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm disabled:opacity-50"
+                          className="w-full sm:w-auto px-4 py-2 rounded-full bg-[#6B0F26] hover:bg-[#8B1835] text-white text-xs font-medium transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm disabled:opacity-50"
                         >
                           <Navigation size={13} className={isLocating ? 'animate-spin' : ''} />
                           <span>{isLocating ? 'جاري تحديد موقعك...' : locationSuccess ? 'تحديث موقعي' : 'حدد موقعي على الخريطة'}</span>
@@ -417,7 +645,7 @@ export default function CheckoutPage() {
                     </div>
 
                     <div className="flex items-center justify-between">
-                      <label className="block font-display text-xs uppercase tracking-wider text-[#14110F] dark:text-[#FDFBF7]">
+                      <label className="block font-display text-xs uppercase tracking-wider text-[#14110F] dark:text-[#FBF6EE]">
                         {isArabic ? 'العنوان بالتفصيل ورقم العقار *' : 'Detailed Street Address & Building *'}
                       </label>
                       <span className="text-[10px] text-[#8C6E3D] dark:text-[#DFCA9B]/70">
@@ -429,7 +657,7 @@ export default function CheckoutPage() {
                       value={streetAddress}
                       onChange={(e) => setStreetAddress(e.target.value)}
                       placeholder={isArabic ? 'اسم الشارع، رقم العمارة، الدور، الشقة...' : 'Building, Street, Floor, Apartment number...'}
-                      className={`w-full p-3.5 rounded-xl bg-[#FDFBF7] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7] border font-body text-xs focus:outline-none focus:border-[#6B1D2F] dark:focus:border-[#B08D57] ${
+                      className={`w-full p-3.5 rounded-xl bg-[#FBF6EE] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE] border font-body text-xs focus:outline-none focus:border-[#6B0F26] dark:focus:border-[#B08D57] ${
                         errors.streetAddress ? 'border-red-500' : 'border-[#B08D57]/40'
                       }`}
                     />
@@ -440,7 +668,7 @@ export default function CheckoutPage() {
 
                   {/* Special Courier Notes */}
                   <div className="sm:col-span-2 space-y-1.5">
-                    <label className="block font-display text-xs uppercase tracking-wider text-[#14110F] dark:text-[#FDFBF7]">
+                    <label className="block font-display text-xs uppercase tracking-wider text-[#14110F] dark:text-[#FBF6EE]">
                       {isArabic ? 'ملاحظات إضافية لمندوب التوصيل (اختياري)' : 'Delivery Instructions for Courier (Optional)'}
                     </label>
                     <textarea
@@ -448,7 +676,7 @@ export default function CheckoutPage() {
                       value={orderNotes}
                       onChange={(e) => setOrderNotes(e.target.value)}
                       placeholder={isArabic ? 'علامة مميزة، موعد مناسب للاتصال، أو أي تعليمات...' : 'Any landmark, preferred calling time, or instructions...'}
-                      className="w-full p-3 rounded-xl bg-[#FDFBF7] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7] border border-[#B08D57]/40 font-body text-xs focus:outline-none focus:border-[#6B1D2F] dark:focus:border-[#B08D57]"
+                      className="w-full p-3 rounded-xl bg-[#FBF6EE] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE] border border-[#B08D57]/40 font-body text-xs focus:outline-none focus:border-[#6B0F26] dark:focus:border-[#B08D57]"
                     />
                   </div>
                 </div>
@@ -457,7 +685,7 @@ export default function CheckoutPage() {
                   <button
                     type="button"
                     onClick={handleNextStep}
-                    className="px-8 py-4 rounded-full bg-[#14110F] dark:bg-[#6B1D2F] hover:bg-[#6B1D2F] dark:hover:bg-[#8A1D2E] text-[#FDFBF7] font-display text-xs uppercase tracking-widest3 flex items-center gap-2 transition-colors shadow-md cursor-pointer"
+                    className="px-8 py-4 rounded-full bg-[#14110F] dark:bg-[#6B0F26] hover:bg-[#6B0F26] dark:hover:bg-[#8B1835] text-[#FBF6EE] font-display text-xs uppercase tracking-widest3 flex items-center gap-2 transition-colors shadow-md cursor-pointer"
                   >
                     <span>{isArabic ? 'المتابعة لاختيار الدفع' : 'Continue to Payment'}</span>
                     <ArrowRight size={14} className={isArabic ? 'rotate-180' : ''} />
@@ -472,7 +700,7 @@ export default function CheckoutPage() {
             {currentStep === 2 && (
               <div className="space-y-6">
                 <div className="border-b border-[#B08D57]/30 pb-4">
-                  <h2 className="font-display text-lg uppercase tracking-wider text-[#14110F] dark:text-[#FDFBF7]">
+                  <h2 className="font-display text-lg uppercase tracking-wider text-[#14110F] dark:text-[#FBF6EE]">
                     {isArabic ? '٢. اختيار وسيلة الدفع الآمنة' : '2. Select Payment Sanctuary'}
                   </h2>
                   <p className="font-body text-xs text-[#3A332D]/70 dark:text-[#DFCA9B]/80 mt-1">
@@ -484,15 +712,33 @@ export default function CheckoutPage() {
 
                 <PaymentMethodSelector
                   method={paymentMethod}
-                  onChange={(m) => setPaymentMethod(m)}
+                  onChange={(m) => {
+                    setPaymentMethod(m);
+                    setErrors((prev) => {
+                      const next = { ...prev };
+                      delete next.paymentProof;
+                      return next;
+                    });
+                  }}
+                  expectedTotal={orderTotal}
+                  proof={transferProof}
+                  onProofChange={(p) => {
+                    setTransferProof(p);
+                    setErrors((prev) => {
+                      const next = { ...prev };
+                      delete next.paymentProof;
+                      return next;
+                    });
+                  }}
                   isArabic={isArabic}
+                  error={errors.paymentProof}
                 />
 
                 <div className="pt-4 flex items-center justify-between">
                   <button
                     type="button"
                     onClick={handlePrevStep}
-                    className="px-6 py-3.5 rounded-full border border-[#14110F]/30 dark:border-[#B08D57]/40 text-[#14110F] dark:text-[#FDFBF7] hover:text-[#6B1D2F] dark:hover:text-[#DFCA9B] font-display text-xs uppercase tracking-wider flex items-center gap-2 cursor-pointer transition-colors"
+                    className="px-6 py-3.5 rounded-full border border-[#14110F]/30 dark:border-[#B08D57]/40 text-[#14110F] dark:text-[#FBF6EE] hover:text-[#6B0F26] dark:hover:text-[#DFCA9B] font-display text-xs uppercase tracking-wider flex items-center gap-2 cursor-pointer transition-colors"
                   >
                     <ArrowLeft size={14} className={isArabic ? 'rotate-180' : ''} />
                     <span>{isArabic ? 'العودة لبيانات الشحن' : 'Back to Shipping'}</span>
@@ -501,7 +747,7 @@ export default function CheckoutPage() {
                   <button
                     type="button"
                     onClick={handleNextStep}
-                    className="px-8 py-4 rounded-full bg-[#14110F] dark:bg-[#6B1D2F] hover:bg-[#6B1D2F] dark:hover:bg-[#8A1D2E] text-[#FDFBF7] font-display text-xs uppercase tracking-widest3 flex items-center gap-2 transition-colors shadow-md cursor-pointer font-medium"
+                    className="px-8 py-4 rounded-full bg-[#14110F] dark:bg-[#6B0F26] hover:bg-[#6B0F26] dark:hover:bg-[#8B1835] text-[#FBF6EE] font-display text-xs uppercase tracking-widest3 flex items-center gap-2 transition-colors shadow-md cursor-pointer font-medium"
                   >
                     <span>{isArabic ? 'مراجعة الطلب' : 'Review Order'}</span>
                     <ArrowRight size={14} className={isArabic ? 'rotate-180' : ''} />
@@ -516,7 +762,7 @@ export default function CheckoutPage() {
             {currentStep === 3 && (
               <div className="space-y-6">
                 <div className="border-b border-[#B08D57]/30 pb-4">
-                  <h2 className="font-display text-lg uppercase tracking-wider text-[#14110F] dark:text-[#FDFBF7]">
+                  <h2 className="font-display text-lg uppercase tracking-wider text-[#14110F] dark:text-[#FBF6EE]">
                     {isArabic ? '٣. المراجعة النهائية وتأكيد الطلب' : '3. Final Review & Confirmation'}
                   </h2>
                   <p className="font-body text-xs text-[#3A332D]/70 dark:text-[#DFCA9B]/80 mt-1">
@@ -527,24 +773,24 @@ export default function CheckoutPage() {
                 </div>
 
                 {/* Review Summary Grid */}
-                <div className="p-5 rounded-2xl bg-[#FDFBF7] dark:bg-[#1C1613] border border-[#B08D57]/30 space-y-3 text-xs">
+                <div className="p-5 rounded-2xl bg-[#FBF6EE] dark:bg-[#1C1613] border border-[#B08D57]/30 space-y-3 text-xs">
                   <div className="flex justify-between border-b border-[#B08D57]/20 pb-2">
                     <span className="font-display uppercase tracking-wider text-[#8C6E3D] dark:text-[#DFCA9B]">
                       {isArabic ? 'اسم العميل' : 'Patron'}
                     </span>
-                    <span className="font-bold text-[#14110F] dark:text-[#FDFBF7]">{fullName}</span>
+                    <span className="font-bold text-[#14110F] dark:text-[#FBF6EE]">{fullName}</span>
                   </div>
                   <div className="flex justify-between border-b border-[#B08D57]/20 pb-2">
                     <span className="font-display uppercase tracking-wider text-[#8C6E3D] dark:text-[#DFCA9B]">
                       {isArabic ? 'رقم الموبايل' : 'Delivery Mobile'}
                     </span>
-                    <span dir="ltr" className="ltr-isolate text-[#14110F] dark:text-[#FDFBF7]">{phone}</span>
+                    <span dir="ltr" className="ltr-isolate text-[#14110F] dark:text-[#FBF6EE]">{phone}</span>
                   </div>
                   <div className="flex justify-between border-b border-[#B08D57]/20 pb-2">
                     <span className="font-display uppercase tracking-wider text-[#8C6E3D] dark:text-[#DFCA9B]">
                       {isArabic ? 'المحافظة والمدينة' : 'Governorate & City'}
                     </span>
-                    <span className="text-[#14110F] dark:text-[#FDFBF7]">
+                    <span className="text-[#14110F] dark:text-[#FBF6EE]">
                       {isArabic
                         ? `${selectedGov.name_ar}${city ? ` (${city})` : ''}`
                         : `${selectedGov.name_en} (${city || selectedGov.name_en})`}
@@ -554,7 +800,7 @@ export default function CheckoutPage() {
                     <span className="font-display uppercase tracking-wider text-[#8C6E3D] dark:text-[#DFCA9B]">
                       {isArabic ? 'العنوان بالتفصيل' : 'Address'}
                     </span>
-                    <span className="text-[#14110F] dark:text-[#FDFBF7] max-w-xs text-end truncate">
+                    <span className="text-[#14110F] dark:text-[#FBF6EE] max-w-xs text-end truncate">
                       {streetAddress}
                     </span>
                   </div>
@@ -562,7 +808,7 @@ export default function CheckoutPage() {
                     <span className="font-display uppercase tracking-wider text-[#8C6E3D] dark:text-[#DFCA9B]">
                       {isArabic ? 'وسيلة الدفع' : 'Payment Method'}
                     </span>
-                    <span className="font-semibold uppercase tracking-wider text-[#6B1D2F] dark:text-[#DFCA9B]">
+                    <span className="font-semibold uppercase tracking-wider text-[#6B0F26] dark:text-[#DFCA9B]">
                       {paymentMethod === 'cod'
                         ? isArabic ? 'الدفع عند الاستلام (مصر)' : 'Cash on Delivery (Egypt)'
                         : paymentMethod === 'instapay'
@@ -585,7 +831,7 @@ export default function CheckoutPage() {
                     type="button"
                     onClick={handlePrevStep}
                     disabled={isSubmitting}
-                    className="px-6 py-3.5 rounded-full border border-[#14110F]/30 dark:border-[#B08D57]/40 text-[#14110F] dark:text-[#FDFBF7] hover:text-[#6B1D2F] dark:hover:text-[#DFCA9B] font-display text-xs uppercase tracking-wider flex items-center gap-2 cursor-pointer transition-colors"
+                    className="px-6 py-3.5 rounded-full border border-[#14110F]/30 dark:border-[#B08D57]/40 text-[#14110F] dark:text-[#FBF6EE] hover:text-[#6B0F26] dark:hover:text-[#DFCA9B] font-display text-xs uppercase tracking-wider flex items-center gap-2 cursor-pointer transition-colors"
                   >
                     <ArrowLeft size={14} className={isArabic ? 'rotate-180' : ''} />
                     <span>{isArabic ? 'رجوع' : 'Back'}</span>
@@ -595,7 +841,7 @@ export default function CheckoutPage() {
                     type="button"
                     onClick={handlePlaceOrder}
                     disabled={isSubmitting}
-                    className="px-10 py-4.5 rounded-full bg-[#14110F] dark:bg-[#6B1D2F] hover:bg-[#6B1D2F] dark:hover:bg-[#8A1D2E] text-[#FDFBF7] font-display text-xs uppercase tracking-widest3 flex items-center gap-3 transition-all duration-400 shadow-xl disabled:opacity-50 border border-[#B08D57]/40 cursor-pointer font-medium"
+                    className="px-10 py-4.5 rounded-full bg-[#14110F] dark:bg-[#6B0F26] hover:bg-[#6B0F26] dark:hover:bg-[#8B1835] text-[#FBF6EE] font-display text-xs uppercase tracking-widest3 flex items-center gap-3 transition-all duration-400 shadow-xl disabled:opacity-50 border border-[#B08D57]/40 cursor-pointer font-medium"
                   >
                     {isSubmitting ? (
                       <span>{isArabic ? 'جاري تسجيل وختم الطلب...' : 'Sealing Order...'}</span>

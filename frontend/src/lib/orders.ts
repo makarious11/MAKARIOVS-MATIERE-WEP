@@ -27,7 +27,11 @@ export interface MaisonOrder {
   map_coords?: { lat: number; lng: number };
   total: number;
   payment: string;
-  status: 'Processing' | 'Shipped' | 'Delivered' | 'Cancelled';
+  paymentStatus?: 'pending' | 'pending_verification' | 'pending_gateway' | 'paid_verified' | 'rejected';
+  paymentRef?: string;
+  paymentSenderPhone?: string;
+  paymentVerifiedAt?: string;
+  status: 'Pending Payment' | 'Processing' | 'Shipped' | 'Delivered' | 'Cancelled';
   date: string;
   is_new?: boolean;
 }

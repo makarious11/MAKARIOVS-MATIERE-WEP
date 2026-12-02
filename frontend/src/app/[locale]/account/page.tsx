@@ -244,7 +244,7 @@ export default function AccountPage() {
   // ============================================================
   if (!patron) {
     return (
-      <div className="relative min-h-screen bg-[#FDFBF7] dark:bg-[#0D0A08] text-[#14110F] dark:text-[#FDFBF7] pt-32 pb-24 transition-colors duration-300">
+      <div className="relative min-h-screen bg-[#FBF6EE] dark:bg-[#17040A] text-[#14110F] dark:text-[#FBF6EE] pt-32 pb-24 transition-colors duration-300">
         <BotanicalPattern opacity={0.04} />
 
         <div className="max-w-xl mx-auto px-4 sm:px-6 relative z-10 space-y-8">
@@ -256,7 +256,7 @@ export default function AccountPage() {
             <span className="font-display text-xs tracking-widest3 uppercase text-[#B08D57] block">
               {isArabic ? 'محراب عملاء دار لوفينوس' : 'Maison L’VENUS Patron Sanctuary'}
             </span>
-            <h1 className="font-display text-2xl sm:text-4xl uppercase tracking-wider text-[#14110F] dark:text-[#FDFBF7]">
+            <h1 className="font-display text-2xl sm:text-4xl uppercase tracking-wider text-[#14110F] dark:text-[#FBF6EE]">
               {isArabic ? 'بوابة العضوية والشحنات' : 'Patron Account Access'}
             </h1>
             <p className="font-body text-xs sm:text-sm text-[#3A332D]/75 dark:text-[#DFCA9B]/80 max-w-sm mx-auto leading-relaxed">
@@ -267,9 +267,9 @@ export default function AccountPage() {
           </div>
 
           {/* Auth Card */}
-          <div className="p-6 sm:p-10 rounded-3xl bg-[#F1EADA]/60 dark:bg-[#161210] border border-[#B08D57]/40 shadow-xl space-y-6">
+          <div className="p-6 sm:p-10 rounded-3xl bg-[#F2E6D5]/60 dark:bg-[#260711] border border-[#B08D57]/40 shadow-xl space-y-6">
             {/* Mode Switcher */}
-            <div className="flex rounded-full bg-[#FDFBF7] dark:bg-[#1C1613] p-1 border border-[#B08D57]/30">
+            <div className="flex rounded-full bg-[#FBF6EE] dark:bg-[#1C1613] p-1 border border-[#B08D57]/30">
               <button
                 type="button"
                 onClick={() => {
@@ -278,8 +278,8 @@ export default function AccountPage() {
                 }}
                 className={`flex-1 py-2.5 rounded-full font-display text-xs uppercase tracking-wider transition-all cursor-pointer ${
                   authMode === 'login'
-                    ? 'bg-[#14110F] dark:bg-[#6B1D2F] text-[#FDFBF7] shadow-sm font-semibold'
-                    : 'text-[#14110F]/60 dark:text-[#FDFBF7]/60 hover:text-[#14110F] dark:hover:text-[#FDFBF7]'
+                    ? 'bg-[#14110F] dark:bg-[#6B0F26] text-[#FBF6EE] shadow-sm font-semibold'
+                    : 'text-[#14110F]/60 dark:text-[#FBF6EE]/60 hover:text-[#14110F] dark:hover:text-[#FBF6EE]'
                 }`}
               >
                 {isArabic ? 'دخول العميل' : 'Sign In'}
@@ -292,8 +292,8 @@ export default function AccountPage() {
                 }}
                 className={`flex-1 py-2.5 rounded-full font-display text-xs uppercase tracking-wider transition-all cursor-pointer ${
                   authMode === 'register'
-                    ? 'bg-[#14110F] dark:bg-[#6B1D2F] text-[#FDFBF7] shadow-sm font-semibold'
-                    : 'text-[#14110F]/60 dark:text-[#FDFBF7]/60 hover:text-[#14110F] dark:hover:text-[#FDFBF7]'
+                    ? 'bg-[#14110F] dark:bg-[#6B0F26] text-[#FBF6EE] shadow-sm font-semibold'
+                    : 'text-[#14110F]/60 dark:text-[#FBF6EE]/60 hover:text-[#14110F] dark:hover:text-[#FBF6EE]'
                 }`}
               >
                 {isArabic ? 'عضوية جديدة' : 'New Member'}
@@ -306,8 +306,8 @@ export default function AccountPage() {
                 }}
                 className={`flex-1 py-2.5 rounded-full font-display text-xs uppercase tracking-wider transition-all cursor-pointer ${
                   authMode === 'track'
-                    ? 'bg-[#14110F] dark:bg-[#6B1D2F] text-[#FDFBF7] shadow-sm font-semibold'
-                    : 'text-[#14110F]/60 dark:text-[#FDFBF7]/60 hover:text-[#14110F] dark:hover:text-[#FDFBF7]'
+                    ? 'bg-[#14110F] dark:bg-[#6B0F26] text-[#FBF6EE] shadow-sm font-semibold'
+                    : 'text-[#14110F]/60 dark:text-[#FBF6EE]/60 hover:text-[#14110F] dark:hover:text-[#FBF6EE]'
                 }`}
               >
                 {isArabic ? 'تتبع سريع' : 'Quick Track'}
@@ -325,7 +325,7 @@ export default function AccountPage() {
                         setAuthMode('login');
                         setAuthError('');
                       }}
-                      className="inline-block px-4 py-2 rounded-full bg-[#14110F] dark:bg-[#6B1D2F] text-white text-[11px] font-display uppercase tracking-wider cursor-pointer hover:bg-[#6B1D2F] shadow-sm transition-colors"
+                      className="inline-block px-4 py-2 rounded-full bg-[#14110F] dark:bg-[#6B0F26] text-white text-[11px] font-display uppercase tracking-wider cursor-pointer hover:bg-[#6B0F26] shadow-sm transition-colors"
                     >
                       {isArabic ? 'الانتقال لتسجيل الدخول برقمك' : 'Sign In With This Number'}
                     </button>
@@ -338,7 +338,7 @@ export default function AccountPage() {
             {authMode === 'login' && (
               <form onSubmit={handleLoginSubmit} className="space-y-4">
                 <div className="space-y-1.5">
-                  <label className="block font-display text-xs uppercase tracking-wider text-[#14110F] dark:text-[#FDFBF7]">
+                  <label className="block font-display text-xs uppercase tracking-wider text-[#14110F] dark:text-[#FBF6EE]">
                     {isArabic ? 'رقم الموبايل المصري (أو البريد)' : 'Egyptian Mobile Number or Email'}
                   </label>
                   <div className="relative">
@@ -349,14 +349,14 @@ export default function AccountPage() {
                       value={loginIdentifier}
                       onChange={(e) => setLoginIdentifier(e.target.value)}
                       placeholder={isArabic ? '01210593766 أو name@lvenus.com' : '01210593766 or name@lvenus.com'}
-                      className="w-full p-3.5 rounded-xl bg-[#FDFBF7] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7] border border-[#B08D57]/40 text-xs font-body focus:outline-none focus:border-[#6B1D2F] dark:focus:border-[#B08D57]"
+                      className="w-full p-3.5 rounded-xl bg-[#FBF6EE] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE] border border-[#B08D57]/40 text-xs font-body focus:outline-none focus:border-[#6B0F26] dark:focus:border-[#B08D57]"
                     />
                   </div>
                 </div>
 
                 {needsActivation && (
                   <div className="space-y-1.5">
-                    <label className="block font-display text-xs uppercase tracking-wider text-[#6B1D2F] dark:text-[#DFCA9B]">
+                    <label className="block font-display text-xs uppercase tracking-wider text-[#6B0F26] dark:text-[#DFCA9B]">
                       {isArabic ? 'رقم أحد طلباتك السابقة للتحقق (مثال: LV-xxxxxx)' : 'Previous Order Reference to Verify Account'}
                     </label>
                     <input
@@ -365,13 +365,13 @@ export default function AccountPage() {
                       value={activationOrderRef}
                       onChange={(e) => setActivationOrderRef(e.target.value)}
                       placeholder="LV-XXXXXX"
-                      className="w-full p-3.5 rounded-xl bg-[#FDFBF7] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7] border border-[#B08D57]/60 text-xs font-mono uppercase focus:outline-none focus:border-[#6B1D2F]"
+                      className="w-full p-3.5 rounded-xl bg-[#FBF6EE] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE] border border-[#B08D57]/60 text-xs font-mono uppercase focus:outline-none focus:border-[#6B0F26]"
                     />
                   </div>
                 )}
 
                 <div className="space-y-1.5">
-                  <label className="block font-display text-xs uppercase tracking-wider text-[#14110F] dark:text-[#FDFBF7]">
+                  <label className="block font-display text-xs uppercase tracking-wider text-[#14110F] dark:text-[#FBF6EE]">
                     {needsActivation
                       ? isArabic ? 'اختر كلمة سر جديدة لحماية حسابك *' : 'Set a New Security PIN (min 4 chars) *'
                       : isArabic ? 'كلمة السر / رمز الحماية *' : 'Security PIN / Password *'}
@@ -383,7 +383,7 @@ export default function AccountPage() {
                     value={loginPin}
                     onChange={(e) => setLoginPin(e.target.value)}
                     placeholder="••••••"
-                    className="w-full p-3.5 rounded-xl bg-[#FDFBF7] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7] border border-[#B08D57]/40 text-xs font-body focus:outline-none focus:border-[#6B1D2F] dark:focus:border-[#B08D57]"
+                    className="w-full p-3.5 rounded-xl bg-[#FBF6EE] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE] border border-[#B08D57]/40 text-xs font-body focus:outline-none focus:border-[#6B0F26] dark:focus:border-[#B08D57]"
                   />
                   <p className="text-[11px] text-[#8C6E3D] dark:text-[#DFCA9B]/70">
                     {isArabic
@@ -395,7 +395,7 @@ export default function AccountPage() {
                 <button
                   type="submit"
                   disabled={authLoading}
-                  className="w-full py-4 rounded-full bg-[#14110F] dark:bg-[#6B1D2F] hover:bg-[#6B1D2F] dark:hover:bg-[#8A1D2E] disabled:opacity-50 text-[#FDFBF7] font-display text-xs uppercase tracking-widest3 transition-all duration-300 shadow-md border border-[#B08D57]/30 cursor-pointer font-medium flex items-center justify-center gap-2"
+                  className="w-full py-4 rounded-full bg-[#14110F] dark:bg-[#6B0F26] hover:bg-[#6B0F26] dark:hover:bg-[#8B1835] disabled:opacity-50 text-[#FBF6EE] font-display text-xs uppercase tracking-widest3 transition-all duration-300 shadow-md border border-[#B08D57]/30 cursor-pointer font-medium flex items-center justify-center gap-2"
                 >
                   <UserCheck size={14} />
                   <span>{authLoading ? (isArabic ? 'جاري الدخول...' : 'Signing In...') : (isArabic ? 'فتح محراب العميل' : 'Open Patron Sanctum')}</span>
@@ -407,7 +407,7 @@ export default function AccountPage() {
             {authMode === 'register' && (
               <form onSubmit={handleRegisterSubmit} className="space-y-3.5">
                 <div className="space-y-1">
-                  <label className="block font-display text-xs uppercase tracking-wider text-[#14110F] dark:text-[#FDFBF7]">
+                  <label className="block font-display text-xs uppercase tracking-wider text-[#14110F] dark:text-[#FBF6EE]">
                     {isArabic ? 'الاسم بالكامل *' : 'Full Name *'}
                   </label>
                   <input
@@ -416,13 +416,13 @@ export default function AccountPage() {
                     value={regName}
                     onChange={(e) => setRegName(e.target.value)}
                     placeholder={isArabic ? 'مثال: مكاريوس بطرس' : 'e.g. Makarious Boutros'}
-                    className="w-full p-3 rounded-xl bg-[#FDFBF7] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7] border border-[#B08D57]/40 text-xs font-body focus:outline-none focus:border-[#6B1D2F] dark:focus:border-[#B08D57]"
+                    className="w-full p-3 rounded-xl bg-[#FBF6EE] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE] border border-[#B08D57]/40 text-xs font-body focus:outline-none focus:border-[#6B0F26] dark:focus:border-[#B08D57]"
                   />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1">
-                    <label className="block font-display text-xs uppercase tracking-wider text-[#14110F] dark:text-[#FDFBF7]">
+                    <label className="block font-display text-xs uppercase tracking-wider text-[#14110F] dark:text-[#FBF6EE]">
                       {isArabic ? 'رقم الموبايل *' : 'Mobile Number *'}
                     </label>
                     <input
@@ -431,12 +431,12 @@ export default function AccountPage() {
                       value={regPhone}
                       onChange={(e) => setRegPhone(e.target.value)}
                       placeholder="01012345678"
-                      className="w-full p-3 rounded-xl bg-[#FDFBF7] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7] border border-[#B08D57]/40 text-xs font-body focus:outline-none focus:border-[#6B1D2F] dark:focus:border-[#B08D57]"
+                      className="w-full p-3 rounded-xl bg-[#FBF6EE] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE] border border-[#B08D57]/40 text-xs font-body focus:outline-none focus:border-[#6B0F26] dark:focus:border-[#B08D57]"
                     />
                   </div>
 
                   <div className="space-y-1">
-                    <label className="block font-display text-xs uppercase tracking-wider text-[#14110F] dark:text-[#FDFBF7]">
+                    <label className="block font-display text-xs uppercase tracking-wider text-[#14110F] dark:text-[#FBF6EE]">
                       {isArabic ? 'كلمة السر / رمز الحماية *' : 'Security PIN / Password *'}
                     </label>
                     <input
@@ -446,14 +446,14 @@ export default function AccountPage() {
                       value={regPin}
                       onChange={(e) => setRegPin(e.target.value)}
                       placeholder={isArabic ? '4 أحرف أو أرقام على الأقل' : 'Min 4 characters'}
-                      className="w-full p-3 rounded-xl bg-[#FDFBF7] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7] border border-[#B08D57]/40 text-xs font-body focus:outline-none focus:border-[#6B1D2F] dark:focus:border-[#B08D57]"
+                      className="w-full p-3 rounded-xl bg-[#FBF6EE] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE] border border-[#B08D57]/40 text-xs font-body focus:outline-none focus:border-[#6B0F26] dark:focus:border-[#B08D57]"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1">
-                    <label className="block font-display text-xs uppercase tracking-wider text-[#14110F] dark:text-[#FDFBF7]">
+                    <label className="block font-display text-xs uppercase tracking-wider text-[#14110F] dark:text-[#FBF6EE]">
                       {isArabic ? 'البريد (اختياري)' : 'Email (Optional)'}
                     </label>
                     <input
@@ -462,12 +462,12 @@ export default function AccountPage() {
                       onChange={(e) => setRegEmail(e.target.value)}
                       placeholder="name@lvenus.com"
                       dir="ltr"
-                      className="w-full p-3 rounded-xl bg-[#FDFBF7] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7] border border-[#B08D57]/40 text-xs font-body focus:outline-none focus:border-[#6B1D2F] dark:focus:border-[#B08D57]"
+                      className="w-full p-3 rounded-xl bg-[#FBF6EE] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE] border border-[#B08D57]/40 text-xs font-body focus:outline-none focus:border-[#6B0F26] dark:focus:border-[#B08D57]"
                     />
                   </div>
 
                   <div className="space-y-1">
-                    <label className="block font-display text-xs uppercase tracking-wider text-[#14110F] dark:text-[#FDFBF7]">
+                    <label className="block font-display text-xs uppercase tracking-wider text-[#14110F] dark:text-[#FBF6EE]">
                       {isArabic ? 'المدينة / المنطقة' : 'City / District'}
                     </label>
                     <input
@@ -475,13 +475,13 @@ export default function AccountPage() {
                       value={regCity}
                       onChange={(e) => setRegCity(e.target.value)}
                       placeholder={isArabic ? 'الزمالك / التجمع' : 'Zamalek / New Cairo'}
-                      className="w-full p-3 rounded-xl bg-[#FDFBF7] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7] border border-[#B08D57]/40 text-xs font-body focus:outline-none focus:border-[#6B1D2F] dark:focus:border-[#B08D57]"
+                      className="w-full p-3 rounded-xl bg-[#FBF6EE] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE] border border-[#B08D57]/40 text-xs font-body focus:outline-none focus:border-[#6B0F26] dark:focus:border-[#B08D57]"
                     />
                   </div>
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block font-display text-xs uppercase tracking-wider text-[#14110F] dark:text-[#FDFBF7]">
+                  <label className="block font-display text-xs uppercase tracking-wider text-[#14110F] dark:text-[#FBF6EE]">
                     {isArabic ? 'العنوان بالتفصيل' : 'Street Address'}
                   </label>
                   <input
@@ -489,14 +489,14 @@ export default function AccountPage() {
                     value={regAddress}
                     onChange={(e) => setRegAddress(e.target.value)}
                     placeholder={isArabic ? 'رقم المبنى والشارع والشقة' : 'Building, street, apt...'}
-                    className="w-full p-3 rounded-xl bg-[#FDFBF7] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7] border border-[#B08D57]/40 text-xs font-body focus:outline-none focus:border-[#6B1D2F] dark:focus:border-[#B08D57]"
+                    className="w-full p-3 rounded-xl bg-[#FBF6EE] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE] border border-[#B08D57]/40 text-xs font-body focus:outline-none focus:border-[#6B0F26] dark:focus:border-[#B08D57]"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={authLoading}
-                  className="w-full py-4 rounded-full bg-[#14110F] dark:bg-[#6B1D2F] hover:bg-[#6B1D2F] dark:hover:bg-[#8A1D2E] disabled:opacity-50 text-[#FDFBF7] font-display text-xs uppercase tracking-widest3 transition-all duration-300 shadow-md border border-[#B08D57]/30 cursor-pointer font-medium mt-2"
+                  className="w-full py-4 rounded-full bg-[#14110F] dark:bg-[#6B0F26] hover:bg-[#6B0F26] dark:hover:bg-[#8B1835] disabled:opacity-50 text-[#FBF6EE] font-display text-xs uppercase tracking-widest3 transition-all duration-300 shadow-md border border-[#B08D57]/30 cursor-pointer font-medium mt-2"
                 >
                   {authLoading
                     ? isArabic ? 'جاري تسجيل العضوية...' : 'Creating Account...'
@@ -509,7 +509,7 @@ export default function AccountPage() {
             {authMode === 'track' && (
               <form onSubmit={handleQuickTrackSubmit} className="space-y-4">
                 <div className="space-y-1.5">
-                  <label className="block font-display text-xs uppercase tracking-wider text-[#14110F] dark:text-[#FDFBF7]">
+                  <label className="block font-display text-xs uppercase tracking-wider text-[#14110F] dark:text-[#FBF6EE]">
                     {isArabic ? 'رقم الشحنة / كود الطلب' : 'Official Order Reference Number'}
                   </label>
                   <input
@@ -518,7 +518,7 @@ export default function AccountPage() {
                     value={quickTrackNumber}
                     onChange={(e) => setQuickTrackNumber(e.target.value)}
                     placeholder="e.g. LV-777140"
-                    className="w-full p-3.5 rounded-xl bg-[#FDFBF7] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7] border border-[#B08D57]/40 text-xs font-mono uppercase tracking-widest focus:outline-none focus:border-[#6B1D2F] dark:focus:border-[#B08D57]"
+                    className="w-full p-3.5 rounded-xl bg-[#FBF6EE] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE] border border-[#B08D57]/40 text-xs font-mono uppercase tracking-widest focus:outline-none focus:border-[#6B0F26] dark:focus:border-[#B08D57]"
                   />
                   <p className="text-[11px] text-[#8C6E3D] dark:text-[#DFCA9B]/70">
                     {isArabic ? 'متاح لأي عميل لمتابعة شحنته دون الحاجة لتسجيل الدخول.' : 'Direct dispatch tracking without logging in.'}
@@ -527,7 +527,7 @@ export default function AccountPage() {
 
                 <button
                   type="submit"
-                  className="w-full py-4 rounded-full bg-[#14110F] dark:bg-[#6B1D2F] hover:bg-[#6B1D2F] dark:hover:bg-[#8A1D2E] text-[#FDFBF7] font-display text-xs uppercase tracking-widest3 transition-all duration-300 shadow-md border border-[#B08D57]/30 cursor-pointer font-medium flex items-center justify-center gap-2"
+                  className="w-full py-4 rounded-full bg-[#14110F] dark:bg-[#6B0F26] hover:bg-[#6B0F26] dark:hover:bg-[#8B1835] text-[#FBF6EE] font-display text-xs uppercase tracking-widest3 transition-all duration-300 shadow-md border border-[#B08D57]/30 cursor-pointer font-medium flex items-center justify-center gap-2"
                 >
                   <Search size={14} />
                   <span>{isArabic ? 'تتبع مسار الشحنة الآن' : 'Track Consignment Now'}</span>
@@ -546,19 +546,19 @@ export default function AccountPage() {
   const patronInitial = (patron.name || 'P').charAt(0).toUpperCase();
 
   return (
-    <div className="relative min-h-screen bg-[#FDFBF7] dark:bg-[#0D0A08] text-[#14110F] dark:text-[#FDFBF7] pt-32 pb-24 transition-colors duration-300">
+    <div className="relative min-h-screen bg-[#FBF6EE] dark:bg-[#17040A] text-[#14110F] dark:text-[#FBF6EE] pt-32 pb-24 transition-colors duration-300">
       <BotanicalPattern opacity={0.04} />
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 space-y-10">
         {/* Header Profile Bar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-[#B08D57]/30 pb-6 gap-4">
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-full bg-[#14110F] dark:bg-[#6B1D2F] text-[#FDFBF7] flex items-center justify-center font-display text-xl border border-[#B08D57]/40 shadow-md font-bold">
+            <div className="w-14 h-14 rounded-full bg-[#14110F] dark:bg-[#6B0F26] text-[#FBF6EE] flex items-center justify-center font-display text-xl border border-[#B08D57]/40 shadow-md font-bold">
               {patronInitial}
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="font-display text-2xl sm:text-3xl uppercase tracking-wider text-[#14110F] dark:text-[#FDFBF7]">
+                <h1 className="font-display text-2xl sm:text-3xl uppercase tracking-wider text-[#14110F] dark:text-[#FBF6EE]">
                   {patron.name}
                 </h1>
                 <span className="px-2.5 py-0.5 rounded-full text-[10px] tracking-widest uppercase bg-[#B08D57]/20 text-[#8C6E3D] dark:text-[#DFCA9B] font-semibold border border-[#B08D57]/40">
@@ -605,8 +605,8 @@ export default function AccountPage() {
                 onClick={() => setActiveTab(tab.id as any)}
                 className={`flex items-center gap-2 px-5 py-2.5 rounded-full font-display text-xs uppercase tracking-wider transition-all duration-300 cursor-pointer ${
                   isActive
-                    ? 'bg-[#14110F] dark:bg-[#6B1D2F] text-[#FDFBF7] shadow-md border border-[#B08D57]/40 font-medium'
-                    : 'bg-[#F1EADA]/60 dark:bg-[#161210] text-[#14110F] dark:text-[#FDFBF7] border border-[#B08D57]/30 hover:bg-[#F1EADA] dark:hover:bg-[#1C1613]'
+                    ? 'bg-[#14110F] dark:bg-[#6B0F26] text-[#FBF6EE] shadow-md border border-[#B08D57]/40 font-medium'
+                    : 'bg-[#F2E6D5]/60 dark:bg-[#260711] text-[#14110F] dark:text-[#FBF6EE] border border-[#B08D57]/30 hover:bg-[#F2E6D5] dark:hover:bg-[#1C1613]'
                 }`}
               >
                 <Icon size={14} />
@@ -622,7 +622,7 @@ export default function AccountPage() {
         {activeTab === 'orders' && (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="font-display text-sm uppercase tracking-widest text-[#14110F] dark:text-[#FDFBF7]">
+              <h2 className="font-display text-sm uppercase tracking-widest text-[#14110F] dark:text-[#FBF6EE]">
                 {isArabic
                   ? `شحنات العطور المحجوزة لحسابك (${patronOrders.length})`
                   : `Your Personal Consignments (${patronOrders.length})`}
@@ -630,16 +630,16 @@ export default function AccountPage() {
 
               <Link
                 href={isArabic ? '/ar/shop' : '/shop'}
-                className="text-xs font-display uppercase tracking-wider text-[#6B1D2F] dark:text-[#DFCA9B] hover:underline"
+                className="text-xs font-display uppercase tracking-wider text-[#6B0F26] dark:text-[#DFCA9B] hover:underline"
               >
                 {isArabic ? '+ طلب عطر جديد' : '+ Commission New Flacon'}
               </Link>
             </div>
 
             {patronOrders.length === 0 ? (
-              <div className="p-12 rounded-3xl bg-[#F1EADA]/50 dark:bg-[#161210] border border-[#B08D57]/30 text-center space-y-4">
+              <div className="p-12 rounded-3xl bg-[#F2E6D5]/50 dark:bg-[#260711] border border-[#B08D57]/30 text-center space-y-4">
                 <Package size={36} className="mx-auto text-[#B08D57]" />
-                <h3 className="font-display text-lg uppercase tracking-wider text-[#14110F] dark:text-[#FDFBF7]">
+                <h3 className="font-display text-lg uppercase tracking-wider text-[#14110F] dark:text-[#FBF6EE]">
                   {isArabic ? 'لا توجد شحنات مسجلة لهذا الحساب حتى الآن' : 'No Consignments Yet'}
                 </h3>
                 <p className="font-body text-xs text-[#3A332D]/70 dark:text-[#DFCA9B]/80 max-w-sm mx-auto leading-relaxed">
@@ -649,7 +649,7 @@ export default function AccountPage() {
                 </p>
                 <Link
                   href={isArabic ? '/ar/shop' : '/shop'}
-                  className="inline-block mt-2 px-6 py-2.5 rounded-full bg-[#14110F] dark:bg-[#6B1D2F] text-[#FDFBF7] font-display text-xs uppercase tracking-widest hover:bg-[#6B1D2F] dark:hover:bg-[#8A1D2E] transition-colors cursor-pointer"
+                  className="inline-block mt-2 px-6 py-2.5 rounded-full bg-[#14110F] dark:bg-[#6B0F26] text-[#FBF6EE] font-display text-xs uppercase tracking-widest hover:bg-[#6B0F26] dark:hover:bg-[#8B1835] transition-colors cursor-pointer"
                 >
                   {isArabic ? 'استكشف التشكيلة' : 'Explore Collection'}
                 </Link>
@@ -659,11 +659,11 @@ export default function AccountPage() {
                 {patronOrders.map((ord) => (
                   <div
                     key={ord.id}
-                    className="p-6 rounded-3xl bg-[#F1EADA]/60 dark:bg-[#161210] border border-[#B08D57]/35 dark:border-[#B08D57]/40 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors"
+                    className="p-6 rounded-3xl bg-[#F2E6D5]/60 dark:bg-[#260711] border border-[#B08D57]/35 dark:border-[#B08D57]/40 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors"
                   >
                     <div className="space-y-1">
                       <div className="flex items-center gap-3">
-                        <span className="font-display text-base font-bold uppercase tracking-wider text-[#14110F] dark:text-[#FDFBF7]">
+                        <span className="font-display text-base font-bold uppercase tracking-wider text-[#14110F] dark:text-[#FBF6EE]">
                           {isArabic ? `طلب رقم ${ord.id}` : `Order ${ord.id}`}
                         </span>
                         <span
@@ -687,12 +687,12 @@ export default function AccountPage() {
                     </div>
 
                     <div className="flex items-center gap-4">
-                      <span className="font-display text-base font-bold text-[#14110F] dark:text-[#FDFBF7]">
+                      <span className="font-display text-base font-bold text-[#14110F] dark:text-[#FBF6EE]">
                         {new Intl.NumberFormat('en-US').format(ord.total)} EGP
                       </span>
                       <Link
                         href={isArabic ? `/ar/orders/${ord.id}` : `/orders/${ord.id}`}
-                        className="px-5 py-2.5 rounded-full bg-[#14110F] dark:bg-[#6B1D2F] hover:bg-[#6B1D2F] dark:hover:bg-[#8A1D2E] text-[#FDFBF7] font-display text-xs uppercase tracking-wider flex items-center gap-1.5 transition-colors shadow-sm cursor-pointer border border-[#B08D57]/30"
+                        className="px-5 py-2.5 rounded-full bg-[#14110F] dark:bg-[#6B0F26] hover:bg-[#6B0F26] dark:hover:bg-[#8B1835] text-[#FBF6EE] font-display text-xs uppercase tracking-wider flex items-center gap-1.5 transition-colors shadow-sm cursor-pointer border border-[#B08D57]/30"
                       >
                         <span>{isArabic ? 'تتبع الشحنة' : 'Track'}</span>
                         <ArrowRight size={12} className={isArabic ? 'rotate-180' : ''} />
@@ -709,9 +709,9 @@ export default function AccountPage() {
         {/* TAB 2: WISHLIST                                              */}
         {/* ============================================================ */}
         {activeTab === 'wishlist' && (
-          <div className="p-12 rounded-3xl bg-[#F1EADA]/50 dark:bg-[#161210] border border-[#B08D57]/30 text-center space-y-4">
-            <Heart size={36} className="mx-auto text-[#6B1D2F] dark:text-[#DFCA9B]" />
-            <h3 className="font-display text-lg uppercase tracking-wider text-[#14110F] dark:text-[#FDFBF7]">
+          <div className="p-12 rounded-3xl bg-[#F2E6D5]/50 dark:bg-[#260711] border border-[#B08D57]/30 text-center space-y-4">
+            <Heart size={36} className="mx-auto text-[#6B0F26] dark:text-[#DFCA9B]" />
+            <h3 className="font-display text-lg uppercase tracking-wider text-[#14110F] dark:text-[#FBF6EE]">
               {isArabic ? 'مكتبتك العطرية الخاصة' : 'Curate Your Personal Scent Library'}
             </h3>
             <p className="font-body text-xs text-[#3A332D]/70 dark:text-[#DFCA9B]/80 max-w-sm mx-auto leading-relaxed">
@@ -721,7 +721,7 @@ export default function AccountPage() {
             </p>
             <Link
               href={isArabic ? '/ar/shop' : '/shop'}
-              className="inline-block mt-2 px-6 py-2.5 rounded-full bg-[#14110F] dark:bg-[#6B1D2F] text-[#FDFBF7] font-display text-xs uppercase tracking-widest hover:bg-[#6B1D2F] dark:hover:bg-[#8A1D2E] transition-colors cursor-pointer"
+              className="inline-block mt-2 px-6 py-2.5 rounded-full bg-[#14110F] dark:bg-[#6B0F26] text-[#FBF6EE] font-display text-xs uppercase tracking-widest hover:bg-[#6B0F26] dark:hover:bg-[#8B1835] transition-colors cursor-pointer"
             >
               {isArabic ? 'استكشف التشكيلة' : 'Explore Collection'}
             </Link>
@@ -733,11 +733,11 @@ export default function AccountPage() {
         {/* ============================================================ */}
         {activeTab === 'addresses' && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="p-6 rounded-2xl bg-[#F1EADA]/60 dark:bg-[#161210] border border-[#B08D57]/40 space-y-3">
+            <div className="p-6 rounded-2xl bg-[#F2E6D5]/60 dark:bg-[#260711] border border-[#B08D57]/40 space-y-3">
               <span className="font-display text-[10px] uppercase tracking-widest text-[#B08D57] block font-semibold">
                 {isArabic ? 'عنوان التوصيل المعتمد لحسابك' : 'Primary Delivery Sanctuary (Egypt)'}
               </span>
-              <h4 className="font-display text-sm uppercase tracking-wider text-[#14110F] dark:text-[#FDFBF7] font-bold">
+              <h4 className="font-display text-sm uppercase tracking-wider text-[#14110F] dark:text-[#FBF6EE] font-bold">
                 {patron.name}
               </h4>
               <p className="font-body text-xs text-[#3A332D] dark:text-[#DFCA9B]/85 leading-relaxed">

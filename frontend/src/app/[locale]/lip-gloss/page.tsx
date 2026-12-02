@@ -25,6 +25,7 @@ import {
   ShadeConfig,
 } from '@/components/lipgloss/LipGloss3DBottle';
 import {
+  CANONICAL_PERFUMES,
   getPerfumeBySlug,
   getStoredCatalog,
   PerfumeData,
@@ -72,40 +73,66 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // Sync with catalog products
-  const [catalogProducts, setCatalogProducts] = useState<PerfumeData[]>([]);
+  // Sync with catalog products (start with deterministic SSR catalog to prevent hydration mismatch)
+  const [catalogProducts, setCatalogProducts] = useState<PerfumeData[]>(CANONICAL_PERFUMES);
   useEffect(() => {
     const sync = () => {
       const all = getStoredCatalog();
       setCatalogProducts(all);
     };
     sync();
+
+    fetch('/api/v1/products')
+      .then((res) => res.json())
+      .then((json) => {
+        if (json?.data && Array.isArray(json.data) && json.data.length > 0) {
+          setCatalogProducts(json.data);
+          try {
+            localStorage.setItem('lvenus_custom_catalog', JSON.stringify(json.data));
+          } catch {}
+        }
+      })
+      .catch(() => {});
+
     window.addEventListener('lv_catalog_updated', sync);
-    return () => window.removeEventListener('lv_catalog_updated', sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener('lv_catalog_updated', sync);
+      window.removeEventListener('storage', sync);
+    };
   }, []);
 
   const activeCatalogProduct =
     catalogProducts.find((p) => p.slug === activeShade.slug) ||
-    getPerfumeBySlug(activeShade.slug) ||
     catalogProducts.find((p) => p.slug === 'elixir-levres-satine');
 
   const trioProduct =
-    catalogProducts.find((p) => p.slug === 'elixir-levres-satine') ||
-    getPerfumeBySlug('elixir-levres-satine');
+    catalogProducts.find((p) => p.slug === 'elixir-levres-satine');
+
+  const getProductTotalStock = (prod?: PerfumeData | null): number => {
+    if (!prod?.variants || prod.variants.length === 0) return 0;
+    return prod.variants.reduce((sum, v) => sum + (v.stock || 0), 0);
+  };
+
+  const activeShadeOutOfStock = getProductTotalStock(activeCatalogProduct) <= 0;
+  const trioOutOfStock = getProductTotalStock(trioProduct) <= 0;
 
   // Add individual shade to cart
   const handleAddToCart = (shade: ShadeConfig, isTrio = false) => {
-    const targetProd = isTrio ? trioProduct : activeCatalogProduct;
+    const targetProd = isTrio
+      ? trioProduct
+      : catalogProducts.find((p) => p.slug === shade.slug) ||
+        getPerfumeBySlug(shade.slug) ||
+        activeCatalogProduct;
     if (!targetProd) return;
 
-    const variant = targetProd.variants?.[0] || {
-      id: isTrio ? 703 : 711,
-      size_ml: isTrio ? 15 : 5,
-      price: isTrio ? 1850 : 750,
-      stock: 40,
-      sku: isTrio ? 'LV-LIP-TRIO' : `LV-${shade.id}`,
-      is_default: true,
-    };
+    const variant =
+      targetProd.variants?.find((v) => v.stock > 0) ||
+      targetProd.variants?.[0];
+
+    if (!variant || (variant.stock ?? 0) <= 0) {
+      return;
+    }
 
     const cartItem: any = {
       id: targetProd.id,
@@ -166,7 +193,7 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
   return (
     <div
       dir={isArabic ? 'rtl' : 'ltr'}
-      className="min-h-screen bg-[#FCF8F5] dark:bg-[#120D0F] text-[#24171A] dark:text-[#FDFBF7] transition-colors duration-500 overflow-x-hidden selection:bg-[#B67583]/20"
+      className="min-h-screen bg-[#FCF8F5] dark:bg-[#120D0F] text-[#24171A] dark:text-[#FBF6EE] transition-colors duration-500 overflow-x-hidden selection:bg-[#B67583]/20"
     >
       {/* ──────────────────────────────────────────────────────────
           1. IMMERSIVE HAUTE COSMÉTIQUE HERO WITH 3D INTERACTIVE BOTTLE
@@ -206,7 +233,7 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
               transition={{ duration: 0.7, delay: 0.1 }}
               className="space-y-3"
             >
-              <h1 className="font-display text-3xl sm:text-5xl lg:text-6xl font-light tracking-wide uppercase leading-tight text-[#2B171D] dark:text-[#FDFBF7]">
+              <h1 className="font-display text-3xl sm:text-5xl lg:text-6xl font-light tracking-wide uppercase leading-tight text-[#2B171D] dark:text-[#FBF6EE]">
                 {isArabic ? (
                   <>
                     مجموعة الظلال{' '}
@@ -282,7 +309,7 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
             {/* Pricing & 1-Click Purchase */}
             <div className="pt-4 flex flex-wrap items-center justify-center lg:justify-start gap-4">
               <div className="flex items-baseline gap-2">
-                <span className="font-display text-3xl font-semibold text-[#2B171D] dark:text-[#FDFBF7]">
+                <span className="font-display text-3xl font-semibold text-[#2B171D] dark:text-[#FBF6EE]">
                   <Price amount={750} />
                 </span>
                 <span className="text-xs text-stone-400 line-through">
@@ -292,13 +319,20 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
 
               <button
                 type="button"
+                disabled={activeShadeOutOfStock}
                 onClick={() => handleAddToCart(activeShade)}
-                className="px-8 py-3.5 rounded-full font-display text-xs uppercase tracking-[0.25em] text-white shadow-xl hover:shadow-2xl hover:scale-105 transition-all flex items-center gap-3 cursor-pointer"
-                style={{ backgroundColor: activeShade.hex }}
+                className={`px-8 py-3.5 rounded-full font-display text-xs uppercase tracking-[0.25em] text-white shadow-xl transition-all flex items-center gap-3 ${
+                  activeShadeOutOfStock
+                    ? 'opacity-60 cursor-not-allowed bg-stone-600'
+                    : 'hover:shadow-2xl hover:scale-105 cursor-pointer'
+                }`}
+                style={activeShadeOutOfStock ? undefined : { backgroundColor: activeShade.hex }}
               >
                 <ShoppingBag size={16} />
                 <span>
-                  {isArabic
+                  {activeShadeOutOfStock
+                    ? (isArabic ? 'نفذت الكمية' : 'Out of Stock')
+                    : isArabic
                     ? `إضافة درجة ${activeShade.name_ar} للحقيبة`
                     : `Add ${activeShade.name_en} To Bag`}
                 </span>
@@ -328,7 +362,7 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
             <span className="font-display text-xs tracking-[0.3em] uppercase text-[#B08D57]">
               {isArabic ? 'الطيف اللوني الملكي' : 'The Haute Color Spectrum'}
             </span>
-            <h2 className="font-display text-2xl sm:text-4xl uppercase tracking-widest text-[#2B171D] dark:text-[#FDFBF7]">
+            <h2 className="font-display text-2xl sm:text-4xl uppercase tracking-widest text-[#2B171D] dark:text-[#FBF6EE]">
               {isArabic ? 'ثلاث درجات استثنائية تناسب كل إطلالة' : 'Three Signature Shades'}
             </h2>
             <p className="font-script text-base sm:text-lg text-[#8C4A5A] dark:text-[#DFCA9B] italic">
@@ -373,7 +407,7 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
 
                     {/* Shade Details */}
                     <div>
-                      <h3 className="font-display text-lg font-semibold tracking-wide text-[#2B171D] dark:text-[#FDFBF7]">
+                      <h3 className="font-display text-lg font-semibold tracking-wide text-[#2B171D] dark:text-[#FBF6EE]">
                         {isArabic ? s.name_ar : s.name_en}
                       </h3>
                       <p className="font-script text-sm text-[#8C4A5A] dark:text-[#DFCA9B] italic">
@@ -395,21 +429,34 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
 
                   {/* Quick Acquire Button */}
                   <div className="pt-6 mt-4 border-t border-[#B08D57]/15 flex items-center justify-between gap-3">
-                    <span className="font-display text-lg font-semibold text-[#2B171D] dark:text-[#FDFBF7]">
+                    <span className="font-display text-lg font-semibold text-[#2B171D] dark:text-[#FBF6EE]">
                       <Price amount={750} />
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveShadeId(s.id);
-                        handleAddToCart(s);
-                      }}
-                      className="px-5 py-2.5 rounded-full text-xs font-display tracking-widest uppercase text-white shadow-md hover:scale-105 transition-all flex items-center gap-1.5 cursor-pointer"
-                      style={{ backgroundColor: s.hex }}
-                    >
-                      <ShoppingBag size={13} />
-                      <span>{isArabic ? 'اقتناء' : 'Acquire'}</span>
-                    </button>
+                    {(() => {
+                      const shadeProd = catalogProducts.find((p) => p.slug === s.slug);
+                      const shadeOut = getProductTotalStock(shadeProd) <= 0;
+                      return (
+                        <button
+                          type="button"
+                          disabled={shadeOut}
+                          onClick={() => {
+                            setActiveShadeId(s.id);
+                            handleAddToCart(s);
+                          }}
+                          className={`px-5 py-2.5 rounded-full text-xs font-display tracking-widest uppercase text-white shadow-md transition-all flex items-center gap-1.5 ${
+                            shadeOut ? 'bg-stone-600 opacity-70 cursor-not-allowed' : 'hover:scale-105 cursor-pointer'
+                          }`}
+                          style={shadeOut ? undefined : { backgroundColor: s.hex }}
+                        >
+                          <ShoppingBag size={13} />
+                          <span>
+                            {shadeOut
+                              ? (isArabic ? 'نفذت الكمية' : 'Out of Stock')
+                              : (isArabic ? 'اقتناء' : 'Acquire')}
+                          </span>
+                        </button>
+                      );
+                    })()}
                   </div>
                 </motion.div>
               );
@@ -423,7 +470,7 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
                 <span className="inline-block px-4 py-1.5 rounded-full bg-[#B67583]/20 border border-[#B67583]/40 text-xs font-display tracking-widest uppercase text-[#8C4A5A] dark:text-[#DFCA9B]">
                   {isArabic ? 'عرض المجموعة الثلاثية الحصري' : 'The Complete Collector’s Trio'}
                 </span>
-                <h3 className="font-display text-2xl sm:text-4xl uppercase tracking-wider text-[#2B171D] dark:text-[#FDFBF7]">
+                <h3 className="font-display text-2xl sm:text-4xl uppercase tracking-wider text-[#2B171D] dark:text-[#FBF6EE]">
                   {isArabic ? 'طقم الشفاه الكامل — الدرجات الثلاث في صندوق واحد' : 'The Complete Shade Wardrobe'}
                 </h3>
                 <p className="text-sm font-body text-stone-700 dark:text-stone-300 leading-relaxed max-w-xl">
@@ -451,11 +498,20 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
 
                   <button
                     type="button"
+                    disabled={trioOutOfStock}
                     onClick={() => handleAddToCart(activeShade, true)}
-                    className="px-8 py-3.5 rounded-full bg-[#2B171D] dark:bg-[#FDFBF7] text-[#FDFBF7] dark:text-[#2B171D] font-display text-xs uppercase tracking-[0.25em] shadow-xl hover:bg-[#8C4A5A] dark:hover:bg-[#E8A5B2] transition-colors flex items-center gap-2 cursor-pointer"
+                    className={`px-8 py-3.5 rounded-full font-display text-xs uppercase tracking-[0.25em] shadow-xl transition-colors flex items-center gap-2 ${
+                      trioOutOfStock
+                        ? 'bg-stone-600 text-white opacity-70 cursor-not-allowed'
+                        : 'bg-[#2B171D] dark:bg-[#FBF6EE] text-[#FBF6EE] dark:text-[#2B171D] hover:bg-[#8C4A5A] dark:hover:bg-[#E8A5B2] cursor-pointer'
+                    }`}
                   >
                     <ShoppingBag size={15} />
-                    <span>{isArabic ? 'اقتناء المجموعة الثلاثية' : 'Acquire The Trio Set'}</span>
+                    <span>
+                      {trioOutOfStock
+                        ? (isArabic ? 'نفذت الكمية' : 'Out of Stock')
+                        : (isArabic ? 'اقتناء المجموعة الثلاثية' : 'Acquire The Trio Set')}
+                    </span>
                   </button>
                 </div>
               </div>
@@ -496,7 +552,7 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
             <span className="font-display text-xs tracking-[0.3em] uppercase text-[#B08D57]">
               {isArabic ? 'نقاء الصبغة وانعكاس الضوء' : 'Pigment Purity & Light Reflection'}
             </span>
-            <h2 className="font-display text-3xl sm:text-4xl uppercase tracking-widest text-[#2B171D] dark:text-[#FDFBF7]">
+            <h2 className="font-display text-3xl sm:text-4xl uppercase tracking-widest text-[#2B171D] dark:text-[#FBF6EE]">
               {isArabic ? 'لون شفاف متألق لا يثقل الشفاه' : 'Cushion Radiance on Every Skin Tone'}
             </h2>
             <p className="font-body text-sm sm:text-base text-stone-600 dark:text-stone-300 leading-relaxed">
@@ -511,7 +567,7 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
                   1
                 </span>
                 <div>
-                  <h4 className="text-xs font-display font-semibold uppercase text-[#2B171D] dark:text-[#FDFBF7]">
+                  <h4 className="text-xs font-display font-semibold uppercase text-[#2B171D] dark:text-[#FBF6EE]">
                     {isArabic ? '٠١ نود خوخي دافئ (Nude Peach)' : '01 Nude Peach — Warm Honey Glow'}
                   </h4>
                   <p className="text-xs text-stone-500">
@@ -525,7 +581,7 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
                   2
                 </span>
                 <div>
-                  <h4 className="text-xs font-display font-semibold uppercase text-[#2B171D] dark:text-[#FDFBF7]">
+                  <h4 className="text-xs font-display font-semibold uppercase text-[#2B171D] dark:text-[#FBF6EE]">
                     {isArabic ? '٠٢ وردي كوتور (Dusty Rose)' : '02 Dusty Rose — The Iconic Parisian Mauve'}
                   </h4>
                   <p className="text-xs text-stone-500">
@@ -539,7 +595,7 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
                   3
                 </span>
                 <div>
-                  <h4 className="text-xs font-display font-semibold uppercase text-[#2B171D] dark:text-[#FDFBF7]">
+                  <h4 className="text-xs font-display font-semibold uppercase text-[#2B171D] dark:text-[#FBF6EE]">
                     {isArabic ? '٠٣ توتي ملكي (Deep Berry)' : '03 Deep Berry — Sovereign Velvet Depth'}
                   </h4>
                   <p className="text-xs text-stone-500">
@@ -561,7 +617,7 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
             <span className="font-display text-xs tracking-[0.3em] uppercase text-[#B08D57]">
               {isArabic ? 'الخيمياء النباتية الصافية' : 'Botanical Alchemy'}
             </span>
-            <h2 className="font-display text-2xl sm:text-3xl uppercase tracking-widest text-[#2B171D] dark:text-[#FDFBF7]">
+            <h2 className="font-display text-2xl sm:text-3xl uppercase tracking-widest text-[#2B171D] dark:text-[#FBF6EE]">
               {isArabic ? 'أربعة مكونات نقية لعناية خلوية فائقة' : 'Cellular Radiance Actives'}
             </h2>
           </div>
@@ -569,7 +625,7 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             <div className="p-6 rounded-2xl bg-white/80 dark:bg-stone-900/60 border border-[#B08D57]/20 space-y-3">
               <Droplets className="text-[#B67583]" size={24} />
-              <h4 className="font-display text-sm font-semibold uppercase text-[#2B171D] dark:text-[#FDFBF7]">
+              <h4 className="font-display text-sm font-semibold uppercase text-[#2B171D] dark:text-[#FBF6EE]">
                 {isArabic ? 'الورد الدمشقي السكندري' : 'Damask Rose Absolute'}
               </h4>
               <p className="text-xs font-body text-stone-600 dark:text-stone-300 leading-relaxed">
@@ -581,7 +637,7 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
 
             <div className="p-6 rounded-2xl bg-white/80 dark:bg-stone-900/60 border border-[#B08D57]/20 space-y-3">
               <Sparkles className="text-[#D49678]" size={24} />
-              <h4 className="font-display text-sm font-semibold uppercase text-[#2B171D] dark:text-[#FDFBF7]">
+              <h4 className="font-display text-sm font-semibold uppercase text-[#2B171D] dark:text-[#FBF6EE]">
                 {isArabic ? 'زيت بذور بلح الصحراء' : 'Desert Date Seed Nectar'}
               </h4>
               <p className="text-xs font-body text-stone-600 dark:text-stone-300 leading-relaxed">
@@ -593,7 +649,7 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
 
             <div className="p-6 rounded-2xl bg-white/80 dark:bg-stone-900/60 border border-[#B08D57]/20 space-y-3">
               <Layers className="text-[#8C4A5A]" size={24} />
-              <h4 className="font-display text-sm font-semibold uppercase text-[#2B171D] dark:text-[#FDFBF7]">
+              <h4 className="font-display text-sm font-semibold uppercase text-[#2B171D] dark:text-[#FBF6EE]">
                 {isArabic ? 'حمض الهيالورونيك النباتي' : 'Botanical Hyaluronic Acid'}
               </h4>
               <p className="text-xs font-body text-stone-600 dark:text-stone-300 leading-relaxed">
@@ -605,7 +661,7 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
 
             <div className="p-6 rounded-2xl bg-white/80 dark:bg-stone-900/60 border border-[#B08D57]/20 space-y-3">
               <ShieldCheck className="text-[#B08D57]" size={24} />
-              <h4 className="font-display text-sm font-semibold uppercase text-[#2B171D] dark:text-[#FDFBF7]">
+              <h4 className="font-display text-sm font-semibold uppercase text-[#2B171D] dark:text-[#FBF6EE]">
                 {isArabic ? 'سكوالين الحرير وفيتامين E' : 'Silk Squalane & Vitamin E'}
               </h4>
               <p className="text-xs font-body text-stone-600 dark:text-stone-300 leading-relaxed">
@@ -628,7 +684,7 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
               <span className="font-display text-xs tracking-[0.3em] uppercase text-[#B08D57]">
                 {isArabic ? 'آراء عملاء الدار' : 'Atelier Correspondence'}
               </span>
-              <h2 className="font-display text-2xl uppercase tracking-widest text-[#2B171D] dark:text-[#FDFBF7]">
+              <h2 className="font-display text-2xl uppercase tracking-widest text-[#2B171D] dark:text-[#FBF6EE]">
                 {isArabic ? 'انطباعات وتجارب حقيقية' : 'Patron Impressions'}
               </h2>
             </div>
@@ -638,7 +694,7 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="p-6 rounded-2xl bg-white/70 dark:bg-stone-900/60 border border-[#B08D57]/20 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="font-display text-xs uppercase font-bold text-[#2B171D] dark:text-[#FDFBF7]">
+                <span className="font-display text-xs uppercase font-bold text-[#2B171D] dark:text-[#FBF6EE]">
                   سارة المنشاوي
                 </span>
                 <StarRating rating={5} />
@@ -651,7 +707,7 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
 
             <div className="p-6 rounded-2xl bg-white/70 dark:bg-stone-900/60 border border-[#B08D57]/20 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="font-display text-xs uppercase font-bold text-[#2B171D] dark:text-[#FDFBF7]">
+                <span className="font-display text-xs uppercase font-bold text-[#2B171D] dark:text-[#FBF6EE]">
                   ياسمين خليل
                 </span>
                 <StarRating rating={5} />
@@ -665,7 +721,7 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
 
           {/* Add Review Form */}
           <div className="p-6 sm:p-8 rounded-3xl bg-white/80 dark:bg-stone-900/80 border border-[#B08D57]/30 space-y-4">
-            <h4 className="font-display text-sm uppercase tracking-wider text-[#2B171D] dark:text-[#FDFBF7]">
+            <h4 className="font-display text-sm uppercase tracking-wider text-[#2B171D] dark:text-[#FBF6EE]">
               {isArabic ? 'شاركينا انطباعك عن إكسير شفاه لوفينوس' : 'Record Your Experience'}
             </h4>
 
@@ -733,7 +789,7 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
 
                 <button
                   type="submit"
-                  className="px-6 py-2.5 rounded-full bg-[#2B171D] dark:bg-[#FDFBF7] text-[#FDFBF7] dark:text-[#2B171D] hover:bg-[#8C4A5A] dark:hover:bg-[#E8A5B2] font-display text-xs uppercase tracking-widest transition-colors cursor-pointer"
+                  className="px-6 py-2.5 rounded-full bg-[#2B171D] dark:bg-[#FBF6EE] text-[#FBF6EE] dark:text-[#2B171D] hover:bg-[#8C4A5A] dark:hover:bg-[#E8A5B2] font-display text-xs uppercase tracking-widest transition-colors cursor-pointer"
                 >
                   {isArabic ? 'إرسال التقييم' : 'Submit Review'}
                 </button>
@@ -751,7 +807,7 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
           <span className="font-display text-xs tracking-widest3 uppercase text-[#B08D57]">
             {isArabic ? 'كوتور الشفاه — دار لوفينوس' : 'Maison L’VENUS Haute Cosmétique'}
           </span>
-          <h3 className="font-display text-2xl sm:text-3xl uppercase tracking-widest text-[#2B171D] dark:text-[#FDFBF7]">
+          <h3 className="font-display text-2xl sm:text-3xl uppercase tracking-widest text-[#2B171D] dark:text-[#FBF6EE]">
             {isArabic ? 'استكشفي عطور الدار الملكية' : 'Harmonize With Haute Parfumerie'}
           </h3>
           <p className="font-script text-base text-[#8C4A5A] dark:text-[#DFCA9B] italic">

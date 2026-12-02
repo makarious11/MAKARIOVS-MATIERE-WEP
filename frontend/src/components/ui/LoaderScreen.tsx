@@ -45,7 +45,7 @@ export const LoaderScreen: React.FC = () => {
         className="fixed inset-0 z-[99999] flex items-center justify-center overflow-hidden"
       >
         {/* Full screen warm cream background */}
-        <div className="absolute inset-0 bg-[#FDFBF7]" />
+        <div className="absolute inset-0 bg-[#FBF6EE]" />
 
         {/* Subtle paper grain texture */}
         <div
@@ -61,7 +61,7 @@ export const LoaderScreen: React.FC = () => {
           initial={{ y: 0 }}
           animate={{ y: step === 'reveal' ? '-100%' : 0 }}
           transition={{ duration: 0.65, ease: [0.76, 0, 0.24, 1] }}
-          className="absolute inset-x-0 top-0 h-1/2 bg-[#FDFBF7] origin-top z-20"
+          className="absolute inset-x-0 top-0 h-1/2 bg-[#FBF6EE] origin-top z-20"
         >
           <div className="absolute bottom-0 inset-x-0 h-[1px] bg-gradient-to-r from-transparent via-[#B08D57]/60 to-transparent" />
         </motion.div>
@@ -71,7 +71,7 @@ export const LoaderScreen: React.FC = () => {
           initial={{ y: 0 }}
           animate={{ y: step === 'reveal' ? '100%' : 0 }}
           transition={{ duration: 0.65, ease: [0.76, 0, 0.24, 1] }}
-          className="absolute inset-x-0 bottom-0 h-1/2 bg-[#FDFBF7] origin-bottom z-20"
+          className="absolute inset-x-0 bottom-0 h-1/2 bg-[#FBF6EE] origin-bottom z-20"
         >
           <div className="absolute top-0 inset-x-0 h-[1px] bg-gradient-to-r from-transparent via-[#B08D57]/60 to-transparent" />
         </motion.div>
@@ -147,7 +147,7 @@ export const LoaderScreen: React.FC = () => {
                   transition={{ type: 'spring', stiffness: 650, damping: 22 }}
                   className="absolute inset-0 flex items-center justify-center pointer-events-none"
                 >
-                  <div className="relative w-28 h-28 rounded-full bg-[#6B1D2F] shadow-[0_12px_36px_rgba(107,29,47,0.65)] flex items-center justify-center border-2 border-[#942940]">
+                  <div className="relative w-28 h-28 rounded-full bg-[#6B0F26] shadow-[0_12px_36px_rgba(107,29,47,0.65)] flex items-center justify-center border-2 border-[#942940]">
                     {/* Inner gold/crimson ridge ring */}
                     <div className="absolute inset-1.5 rounded-full border border-[#B08D57]/30" />
                     {/* Venus classical logo relief embossed */}
@@ -179,10 +179,10 @@ export const LoaderScreen: React.FC = () => {
               className="text-xs italic text-[#B08D57] tracking-wider"
               style={{ fontFamily: "'Pinyon Script', cursive, serif" }}
             >
-              Extrait de Parfum — Crafted by Makarious
+              Haute Couture, Beauty & Parfums — Crafted by Makarious
             </span>
             <span className="text-[9px] uppercase tracking-[0.25em] text-[#3A332D]/70 font-sans mt-0.5">
-              MAISON DE PARFUM — LE CAIRE · PARIS
+              MAISON DE LUXE — LE CAIRE · PARIS
             </span>
           </motion.div>
 

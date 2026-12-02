@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Script from 'next/script';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, getLocale } from 'next-intl/server';
 import { fontVariables } from '@/lib/fonts';
@@ -15,27 +16,29 @@ import { LoaderScreen } from '@/components/ui/LoaderScreen';
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
   title: {
-    default: "L’VENUS — Maison de Parfum | Le Caire · Paris",
+    default: 'L’VENUS',
     template: `%s — L’VENUS`,
   },
   description:
-    'Extrait de Parfum — Crafted by Makarious. Discover four rare fragrances rooted in Egyptian botanical alchemy and Parisian elegance.',
+    'L’VENUS — Crafted by Makarious. A luxury Maison uniting haute couture, accessories, beauty, and rare fragrances rooted in Egyptian heritage and Parisian elegance.',
   keywords: [
+    'L’VENUS',
+    'luxury fashion',
+    'haute couture',
+    'beauty',
     'perfume',
-    'luxury perfume',
-    'niche fragrance',
-    'Extrait de Parfum',
+    'accessories',
     'Cairo',
     'Paris',
-    'L’VENUS',
-    'عطور نيش',
-    'عطور فاخرة',
     'لوفينوس',
+    'أزياء فاخرة',
+    'تجميل',
+    'عطور فاخرة',
     'مكاريوس',
   ],
   openGraph: {
     type: 'website',
-    siteName: "L’VENUS",
+    siteName: 'L’VENUS',
     locale: 'en_US',
     alternateLocale: 'ar_EG',
     images: [
@@ -43,7 +46,7 @@ export const metadata: Metadata = {
         url: '/images/products/packaging-mockup.jpg',
         width: 1200,
         height: 630,
-        alt: "L’VENUS Luxury Extrait de Parfum",
+        alt: 'L’VENUS Luxury Maison',
       },
     ],
   },
@@ -82,7 +85,11 @@ export default async function RootLayout({
           href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cairo:wght@300;400;500;600;700&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Noto+Naskh+Arabic:wght@400;500;600;700&family=Pinyon+Script&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap"
           rel="stylesheet"
         />
-        <script
+      </head>
+      <body className="bg-[#FDFBF7] dark:bg-[#0D0A08] text-[#14110F] dark:text-[#FDFBF7] antialiased selection:bg-[#6B1D2F] selection:text-[#FDFBF7] min-h-screen flex flex-col justify-between transition-colors duration-200">
+        <Script
+          id="lv-theme-init"
+          strategy="beforeInteractive"
           dangerouslySetInnerHTML={{
             __html: `
               try {
@@ -96,8 +103,6 @@ export default async function RootLayout({
             `,
           }}
         />
-      </head>
-      <body className="bg-[#FDFBF7] dark:bg-[#0D0A08] text-[#14110F] dark:text-[#FDFBF7] antialiased selection:bg-[#6B1D2F] selection:text-[#FDFBF7] min-h-screen flex flex-col justify-between transition-colors duration-200">
         <NextIntlClientProvider messages={messages} locale={locale}>
           <Providers>
             <GrainOverlay />

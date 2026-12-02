@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React from 'react';
 import { motion } from 'framer-motion';
@@ -34,8 +34,8 @@ export const WaxSeal: React.FC<WaxSealProps> = ({
       >
         <defs>
           <radialGradient id="waxGradVenus" cx="38%" cy="32%" r="68%">
-            <stop offset="0%" stopColor="#8A1D2E" />
-            <stop offset="55%" stopColor="#6B1D2F" />
+            <stop offset="0%" stopColor="#8B1835" />
+            <stop offset="55%" stopColor="#6B0F26" />
             <stop offset="100%" stopColor="#4A0E1C" />
           </radialGradient>
         </defs>

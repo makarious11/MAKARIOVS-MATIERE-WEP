@@ -244,22 +244,31 @@ export async function POST(request: Request) {
           );
         }
       } else {
-        // Legacy / guest-checkout patron without PIN yet: require verifying an order number OR setting a new PIN with matching order ref
+        // Legacy / guest-checkout patron without PIN yet: require verifying an existing Order Reference
         const patronOrders = getOrdersForSinglePatron(found);
         const orderRefInput = sanitizeText(body.orderRef, 30).toUpperCase();
 
-        if (patronOrders.length > 0) {
-          const hasMatchingOrder = patronOrders.some((o) => o.id.toUpperCase() === orderRefInput);
-          if (!hasMatchingOrder) {
-            return NextResponse.json(
-              {
-                needsActivation: true,
-                message: 'Please verify your Order Reference (e.g. LV-xxxxxx) and set a Security PIN to activate account access.',
-                message_ar: 'لتأمين حسابك قبل الدخول، أدخل رقم أحد طلباتك السابقة (مثال: LV-xxxxxx) مع كلمة سر جديدة.',
-              },
-              { status: 401 }
-            );
-          }
+        if (patronOrders.length === 0) {
+          return NextResponse.json(
+            {
+              needsActivation: true,
+              message: 'Account has no verified order history for PIN activation. Please contact concierge or register with a new account.',
+              message_ar: 'لا يمكن تفعيل الحساب برقم الهاتف فقط بدون رقم طلب سابق موثق. يرجى التواصل مع خدمة العملاء.',
+            },
+            { status: 403 }
+          );
+        }
+
+        const hasMatchingOrder = patronOrders.some((o) => o.id.toUpperCase() === orderRefInput);
+        if (!hasMatchingOrder) {
+          return NextResponse.json(
+            {
+              needsActivation: true,
+              message: 'Please verify your Order Reference (e.g. LV-xxxxxxxx) and set a Security PIN to activate account access.',
+              message_ar: 'لتأمين حسابك قبل الدخول، أدخل رقم أحد طلباتك السابقة (مثال: LV-xxxxxxxx) مع كلمة سر جديدة.',
+            },
+            { status: 401 }
+          );
         }
 
         if (!pin || pin.length < 4) {

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React from 'react';
 import Image from 'next/image';
@@ -28,9 +28,9 @@ export const OrderSummary: React.FC<OrderSummaryProps> = ({
   isArabic = false,
 }) => {
   return (
-    <div className="p-6 sm:p-8 rounded-3xl ios-glass dark:ios-glass-dark bg-[#FDFBF7]/90 dark:bg-[#161210] border border-white/60 dark:border-[#B08D57]/30 shadow-xl space-y-6">
+    <div className="p-6 sm:p-8 rounded-3xl ios-glass dark:ios-glass-dark bg-[#FBF6EE]/90 dark:bg-[#260711] border border-white/60 dark:border-[#B08D57]/30 shadow-xl space-y-6">
       <div className="flex items-center justify-between border-b border-[#B08D57]/30 pb-4">
-        <h3 className="font-display text-base uppercase tracking-widest text-[#14110F] dark:text-[#FDFBF7]">
+        <h3 className="font-display text-base uppercase tracking-widest text-[#14110F] dark:text-[#FBF6EE]">
           {isArabic ? 'ملخص الطلب الملكي' : 'Order Summary'}
         </h3>
         <WaxSeal size={28} />
@@ -50,7 +50,7 @@ export const OrderSummary: React.FC<OrderSummaryProps> = ({
               />
             </div>
             <div className="flex-1 min-w-0">
-              <h4 className="font-display text-xs uppercase tracking-wider text-[#14110F] dark:text-[#FDFBF7] truncate">
+              <h4 className="font-display text-xs uppercase tracking-wider text-[#14110F] dark:text-[#FBF6EE] truncate">
                 {isArabic ? item.product.name_ar : item.product.name_en}
               </h4>
               <p className="font-body text-[11px] text-[#8C6E3D] dark:text-[#DFCA9B]/80">
@@ -59,7 +59,7 @@ export const OrderSummary: React.FC<OrderSummaryProps> = ({
                 </span>
               </p>
             </div>
-            <span className="font-display text-xs font-semibold text-[#14110F] dark:text-[#FDFBF7]">
+            <span className="font-display text-xs font-semibold text-[#14110F] dark:text-[#FBF6EE]">
               <Price amount={item.variant.price * item.quantity} />
             </span>
           </div>
@@ -86,7 +86,7 @@ export const OrderSummary: React.FC<OrderSummaryProps> = ({
         )}
 
         {discount > 0 && (
-          <div className="flex justify-between text-[#6B1D2F] dark:text-[#DFCA9B] font-semibold">
+          <div className="flex justify-between text-[#6B0F26] dark:text-[#DFCA9B] font-semibold">
             <span>
               {isArabic ? 'الخصم' : 'Discount'}{' '}
               {coupon && `(${coupon.code})`}
@@ -95,9 +95,9 @@ export const OrderSummary: React.FC<OrderSummaryProps> = ({
           </div>
         )}
 
-        <div className="flex justify-between items-baseline text-base font-bold text-[#14110F] dark:text-[#FDFBF7] pt-3 border-t border-[#B08D57]/30">
+        <div className="flex justify-between items-baseline text-base font-bold text-[#14110F] dark:text-[#FBF6EE] pt-3 border-t border-[#B08D57]/30">
           <span className="uppercase tracking-widest">{isArabic ? 'الإجمالي' : 'Total'}</span>
-          <Price amount={total} className="text-lg text-[#6B1D2F] dark:text-[#DFCA9B]" />
+          <Price amount={total} className="text-lg text-[#6B0F26] dark:text-[#DFCA9B]" />
         </div>
       </div>
     </div>

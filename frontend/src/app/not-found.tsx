@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -18,7 +18,7 @@ export default function NotFoundPage() {
 
   return (
     <div
-      className="min-h-screen bg-[#FDFBF7] dark:bg-[#0D0A08] text-[#14110F] dark:text-[#FDFBF7] flex flex-col items-center justify-center px-4 text-center select-none pt-24 pb-20 relative overflow-hidden transition-colors duration-300"
+      className="min-h-screen bg-[#FBF6EE] dark:bg-[#17040A] text-[#14110F] dark:text-[#FBF6EE] flex flex-col items-center justify-center px-4 text-center select-none pt-24 pb-20 relative overflow-hidden transition-colors duration-300"
       dir={isArabic ? 'rtl' : 'ltr'}
     >
       <BotanicalPattern opacity={0.06} />
@@ -37,8 +37,8 @@ export default function NotFoundPage() {
             >
               <defs>
                 <radialGradient id="crackedWaxGradVenus" cx="38%" cy="32%" r="68%">
-                  <stop offset="0%" stopColor="#8A1D2E" />
-                  <stop offset="55%" stopColor="#6B1D2F" />
+                  <stop offset="0%" stopColor="#8B1835" />
+                  <stop offset="55%" stopColor="#6B0F26" />
                   <stop offset="100%" stopColor="#4A0E1C" />
                 </radialGradient>
               </defs>
@@ -56,7 +56,7 @@ export default function NotFoundPage() {
               {/* THE DRAMATIC FRACTURE CRACK THROUGH WAX */}
               <path
                 d="M14 26 L34 46 L48 42 L52 56 L68 62 L88 78"
-                stroke="#FDFBF7"
+                stroke="#FBF6EE"
                 strokeWidth="2.5"
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -64,7 +64,7 @@ export default function NotFoundPage() {
               />
               <path
                 d="M48 42 L42 32 M52 56 L62 52"
-                stroke="#FDFBF7"
+                stroke="#FBF6EE"
                 strokeWidth="1.5"
                 strokeLinecap="round"
               />
@@ -86,13 +86,13 @@ export default function NotFoundPage() {
             {isArabic ? 'خطأ ٤٠٤ — أثر العطر مفقود' : '404 Error — Scent Untraceable'}
           </span>
           <h1
-            className="text-3xl sm:text-4xl uppercase tracking-widest text-[#14110F] dark:text-[#FDFBF7]"
+            className="text-3xl sm:text-4xl uppercase tracking-widest text-[#14110F] dark:text-[#FBF6EE]"
             style={{ fontFamily: isArabic ? "'Noto Naskh Arabic', serif" : 'var(--font-display)' }}
           >
             {isArabic ? 'تِهْت في أروقة دار لوفينوس' : 'Lost in the Maison'}
           </h1>
           <p
-            className="text-2xl text-[#6B1D2F] dark:text-[#DFCA9B] italic"
+            className="text-2xl text-[#6B0F26] dark:text-[#DFCA9B] italic"
             style={{ fontFamily: isArabic ? "'Amiri', serif" : "'Pinyon Script', cursive" }}
           >
             {isArabic ? 'تبخرت هذه الوصفة في طيات الذاكرة' : 'This vial has vanished into memory'}
@@ -110,7 +110,7 @@ export default function NotFoundPage() {
         <div className="pt-4">
           <Link
             href={isArabic ? '/ar/shop' : '/shop'}
-            className="inline-flex items-center gap-2 px-8 py-3.5 rounded-full bg-[#14110F] hover:bg-[#6B1D2F] text-[#FDFBF7] font-display text-xs uppercase tracking-[0.25em] transition-all duration-400 shadow-lg group border border-[#B08D57]/30"
+            className="inline-flex items-center gap-2 px-8 py-3.5 rounded-full bg-[#14110F] hover:bg-[#6B0F26] text-[#FBF6EE] font-display text-xs uppercase tracking-[0.25em] transition-all duration-400 shadow-lg group border border-[#B08D57]/30"
           >
             <span>{isArabic ? 'العودة إلى المجموعة' : 'Return to the Collection'}</span>
             <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />

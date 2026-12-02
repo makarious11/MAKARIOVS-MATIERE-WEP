@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React from 'react';
 import { motion } from 'framer-motion';
@@ -23,7 +23,7 @@ export const NotesPyramid: React.FC<NotesPyramidProps> = ({
       subtitle: isArabic ? 'الانطباع الأول المنعش (١٥ إلى ٣٠ دقيقة)' : '15–30 minutes of luminous botanical radiance',
       icon: Sparkles,
       notes: topNotes,
-      bg: 'bg-[#FDFBF7] dark:bg-[#161210]',
+      bg: 'bg-[#FBF6EE] dark:bg-[#260711]',
       border: 'border-[#B08D57]/30',
       badgeBg: 'bg-[#B08D57]/15 dark:bg-[#B08D57]/20 text-[#8C6E3D] dark:text-[#DFCA9B]',
     },
@@ -32,9 +32,9 @@ export const NotesPyramid: React.FC<NotesPyramidProps> = ({
       subtitle: isArabic ? 'الروح العطرية الأساسية (٢ إلى ٦ ساعات)' : '2–6 hours of profound floral and resinous depth',
       icon: Heart,
       notes: heartNotes,
-      bg: 'bg-[#F1EADA]/60 dark:bg-[#1A1412]',
+      bg: 'bg-[#F2E6D5]/60 dark:bg-[#1A1412]',
       border: 'border-[#B08D57]/40',
-      badgeBg: 'bg-[#6B1D2F]/15 dark:bg-[#6B1D2F]/30 text-[#6B1D2F] dark:text-[#DFCA9B]',
+      badgeBg: 'bg-[#6B0F26]/15 dark:bg-[#6B0F26]/30 text-[#6B0F26] dark:text-[#DFCA9B]',
     },
     {
       title: isArabic ? 'قاعدة العطر (الأثر الخالد)' : 'Base Notes (The Foundation)',
@@ -43,7 +43,7 @@ export const NotesPyramid: React.FC<NotesPyramidProps> = ({
       notes: baseNotes,
       bg: 'bg-[#14110F] dark:bg-[#0A0706]',
       border: 'border-[#B08D57]/50',
-      textColor: 'text-[#FDFBF7]',
+      textColor: 'text-[#FBF6EE]',
       badgeBg: 'bg-[#B08D57]/20 text-[#B08D57]',
     },
   ];
@@ -51,7 +51,7 @@ export const NotesPyramid: React.FC<NotesPyramidProps> = ({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <span className="font-display text-xs tracking-widest uppercase text-[#14110F] dark:text-[#FDFBF7]">
+        <span className="font-display text-xs tracking-widest uppercase text-[#14110F] dark:text-[#FBF6EE]">
           {isArabic ? 'هرم النفحات الخيميائية' : 'Olfactory Pyramid'}
         </span>
         <span className="font-body text-xs text-[#8C6E3D] dark:text-[#DFCA9B]/80 italic">
@@ -75,10 +75,10 @@ export const NotesPyramid: React.FC<NotesPyramidProps> = ({
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Icon size={14} className={isDark ? 'text-[#B08D57]' : 'text-[#6B1D2F] dark:text-[#DFCA9B]'} />
+                  <Icon size={14} className={isDark ? 'text-[#B08D57]' : 'text-[#6B0F26] dark:text-[#DFCA9B]'} />
                   <span
                     className={`font-display text-xs uppercase tracking-wider font-semibold ${
-                      isDark ? 'text-[#FDFBF7]' : 'text-[#14110F] dark:text-[#FDFBF7]'
+                      isDark ? 'text-[#FBF6EE]' : 'text-[#14110F] dark:text-[#FBF6EE]'
                     }`}
                   >
                     {layer.title}
@@ -86,7 +86,7 @@ export const NotesPyramid: React.FC<NotesPyramidProps> = ({
                 </div>
                 <span
                   className={`text-[11px] ${
-                    isDark ? 'text-[#FDFBF7]/60' : 'text-[#3A332D]/70 dark:text-[#DFCA9B]/70'
+                    isDark ? 'text-[#FBF6EE]/60' : 'text-[#3A332D]/70 dark:text-[#DFCA9B]/70'
                   } hidden sm:block`}
                   style={{ fontFamily: isArabic ? "'Amiri', serif" : 'var(--font-body)' }}
                 >

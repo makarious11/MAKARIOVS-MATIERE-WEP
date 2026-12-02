@@ -65,7 +65,7 @@ export const ReviewsMarquee: React.FC<ReviewsMarqueeProps> = ({ isArabic = false
     <section className="relative bg-[#FDFBF7] dark:bg-[#0D0A08] py-20 sm:py-28 overflow-hidden border-b border-[#B08D57]/20 transition-colors duration-300">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-12 text-center">
         <span className="font-display text-xs tracking-[0.3em] uppercase text-[#B08D57] block mb-2">
-          {isArabic ? 'شهادات عشاق العطور' : 'Connoisseurs & Patronage'}
+          {isArabic ? 'شهادات عملاء الدار' : 'Connoisseurs & Patronage'}
         </span>
         <h2
           className="text-3xl sm:text-5xl uppercase text-[#14110F] dark:text-[#FDFBF7]"
@@ -76,15 +76,16 @@ export const ReviewsMarquee: React.FC<ReviewsMarqueeProps> = ({ isArabic = false
       </div>
 
       {/* Infinite Scrolling Track */}
-      <div className="relative w-full overflow-hidden">
+      <div className="relative w-full overflow-hidden" dir="ltr">
         {/* Left & Right Edge Blur Gradients */}
         <div className="absolute top-0 bottom-0 left-0 w-24 bg-gradient-to-r from-[#FDFBF7] dark:from-[#0D0A08] to-transparent z-10 pointer-events-none" />
         <div className="absolute top-0 bottom-0 right-0 w-24 bg-gradient-to-l from-[#FDFBF7] dark:from-[#0D0A08] to-transparent z-10 pointer-events-none" />
 
-        <div className="flex gap-6 w-max animate-[marquee_45s_linear_infinite] hover:[animation-play-state:paused]">
+        <div className="flex gap-6 w-max animate-marquee hover:[animation-play-state:paused]">
           {[...testimonials, ...testimonials].map((t, idx) => (
             <div
               key={`${t.name}-${idx}`}
+              dir={isArabic ? 'rtl' : 'ltr'}
               className="w-80 sm:w-96 p-7 rounded-2xl bg-[#F1EADA] dark:bg-[#161210] border border-[#B08D57]/30 shadow-sm flex flex-col justify-between space-y-4 shrink-0"
             >
               <div className="flex items-center gap-1 text-[#B08D57]">
@@ -94,7 +95,7 @@ export const ReviewsMarquee: React.FC<ReviewsMarqueeProps> = ({ isArabic = false
               </div>
 
               <p
-                className="text-sm text-[#14110F] dark:text-[#FDFBF7] leading-relaxed italic"
+                className="text-sm text-[#14110F] dark:text-[#FBF6EE] leading-relaxed italic"
                 style={{ fontFamily: isArabic ? "'Amiri', serif" : "'EB Garamond', Georgia, serif" }}
               >
                 “{isArabic ? t.quote_ar : t.quote_en}”
@@ -102,14 +103,14 @@ export const ReviewsMarquee: React.FC<ReviewsMarqueeProps> = ({ isArabic = false
 
               <div className="pt-3 border-t border-[#B08D57]/20 flex items-center justify-between text-xs">
                 <div>
-                  <span className="font-display uppercase tracking-wider text-[#14110F] dark:text-[#FDFBF7] font-semibold block">
+                  <span className="font-display uppercase tracking-wider text-[#14110F] dark:text-[#FBF6EE] font-semibold block">
                     {isArabic ? t.name_ar : t.name}
                   </span>
                   <span className="text-[11px] text-[#3A332D]/70 dark:text-[#DFCA9B]/70">
                     {isArabic ? t.city_ar : t.city}
                   </span>
                 </div>
-                <span className="text-[10px] font-display uppercase tracking-widest text-[#B08D57] bg-[#FDFBF7] dark:bg-[#1E1714] px-2.5 py-1 rounded-full border border-[#B08D57]/30">
+                <span className="text-[10px] font-display uppercase tracking-widest text-[#B08D57] bg-[#FBF6EE] dark:bg-[#1E1714] px-2.5 py-1 rounded-full border border-[#B08D57]/30">
                   {isArabic ? t.perfume_ar : t.perfume}
                 </span>
               </div>

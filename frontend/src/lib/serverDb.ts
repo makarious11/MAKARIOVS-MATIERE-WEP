@@ -1,15 +1,14 @@
 // ============================================================
-// L'VENUS — Persistent Server Database (JSON Storage Engine)
-// "MAISON DE PARFUM — LE CAIRE · PARIS"
-// Guarantees persistence across server restarts, reboots & devices.
+// L'VENUS — Persistent Server Database (SQLite WAL ACID Engine)
+// Indexed relational queries, atomic transactions & JSON fallback.
 // ============================================================
 
 import fs from 'fs';
-import os from 'os';
 import path from 'path';
 import { CANONICAL_PERFUMES, MAISON_CATEGORIES, PerfumeData, MaisonCategory } from './catalog';
 import { PatronProfile } from './patronAuth';
 import { MaisonOrder } from './orders';
+import { getSqlDb, resolveDataDir, runSqlTransaction } from './sqlDatabase';
 
 const SERVER_SEED_PATRONS: PatronProfile[] = [
   {
@@ -34,121 +33,36 @@ const SERVER_SEED_PATRONS: PatronProfile[] = [
   },
 ];
 
-const dbGlobal = globalThis as unknown as {
-  __LV_DB_CACHE__?: Record<string, unknown>;
-};
+const CATALOG_FILE = () => path.join(resolveDataDir(), 'catalog.json');
+const CATEGORIES_FILE = () => path.join(resolveDataDir(), 'categories.json');
+const ORDERS_FILE = () => path.join(resolveDataDir(), 'orders.json');
+const PATRONS_FILE = () => path.join(resolveDataDir(), 'patrons.json');
+const REVIEWS_FILE = () => path.join(resolveDataDir(), 'reviews.json');
+const COUPONS_FILE = () => path.join(resolveDataDir(), 'coupons.json');
+const CONTACTS_FILE = () => path.join(resolveDataDir(), 'contacts.json');
+const NEWSLETTER_FILE = () => path.join(resolveDataDir(), 'newsletter.json');
 
-function isServerlessReadOnly(): boolean {
-  return Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
-}
-
-function getSeedDataDir(): string | null {
-  try {
-    const direct = path.join(process.cwd(), 'data');
-    if (fs.existsSync(direct)) return direct;
-    const nested = path.join(process.cwd(), 'frontend', 'data');
-    if (fs.existsSync(nested)) return nested;
-  } catch {
-    // Ignore
-  }
-  return null;
-}
-
-function getDataDir(): string {
-  // On Vercel / Serverless, deployment filesystem is read-only — write runtime updates to /tmp
-  if (isServerlessReadOnly()) {
-    const tmpDir = path.join(os.tmpdir(), 'lvenus-data');
-    try {
-      if (!fs.existsSync(tmpDir)) fs.mkdirSync(tmpDir, { recursive: true });
-    } catch {
-      // Fallback safely to memory cache if mkdir fails
-    }
-    return tmpDir;
-  }
-
-  try {
-    if (fs.existsSync(path.join(process.cwd(), 'src'))) {
-      const d = path.join(process.cwd(), 'data');
-      if (!fs.existsSync(d)) fs.mkdirSync(d, { recursive: true });
-      return d;
-    }
-    const dInFrontend = path.join(process.cwd(), 'frontend', 'data');
-    if (fs.existsSync(path.join(process.cwd(), 'frontend'))) {
-      if (!fs.existsSync(dInFrontend)) fs.mkdirSync(dInFrontend, { recursive: true });
-      return dInFrontend;
-    }
-    const rootD = path.join(process.cwd(), 'data');
-    if (!fs.existsSync(rootD)) fs.mkdirSync(rootD, { recursive: true });
-    return rootD;
-  } catch {
-    const tmpDir = path.join(os.tmpdir(), 'lvenus-data');
-    try {
-      if (!fs.existsSync(tmpDir)) fs.mkdirSync(tmpDir, { recursive: true });
-    } catch {}
-    return tmpDir;
-  }
-}
-
-const CATALOG_FILE = () => path.join(getDataDir(), 'catalog.json');
-const CATEGORIES_FILE = () => path.join(getDataDir(), 'categories.json');
-const ORDERS_FILE = () => path.join(getDataDir(), 'orders.json');
-const PATRONS_FILE = () => path.join(getDataDir(), 'patrons.json');
-const REVIEWS_FILE = () => path.join(getDataDir(), 'reviews.json');
-const COUPONS_FILE = () => path.join(getDataDir(), 'coupons.json');
-const CONTACTS_FILE = () => path.join(getDataDir(), 'contacts.json');
-const NEWSLETTER_FILE = () => path.join(getDataDir(), 'newsletter.json');
-
-// --- Helper Functions ---
 function readJsonFile<T>(filePath: string, fallback: T): T {
-  const key = path.basename(filePath);
-  if (!dbGlobal.__LV_DB_CACHE__) dbGlobal.__LV_DB_CACHE__ = {};
-
-  if (dbGlobal.__LV_DB_CACHE__[key] !== undefined) {
-    return dbGlobal.__LV_DB_CACHE__[key] as T;
-  }
-
   try {
-    if (fs.existsSync(filePath)) {
-      const raw = fs.readFileSync(filePath, 'utf8');
-      const parsed = JSON.parse(raw);
-      if (parsed !== null && parsed !== undefined) {
-        dbGlobal.__LV_DB_CACHE__[key] = parsed;
-        return parsed as T;
-      }
+    if (!fs.existsSync(filePath)) {
+      fs.writeFileSync(filePath, JSON.stringify(fallback, null, 2), 'utf8');
+      return fallback;
     }
-
-    // In serverless/Vercel read-only environments, read bundled seed JSON from repo data/ if present
-    const seedDir = getSeedDataDir();
-    if (seedDir) {
-      const seedFile = path.join(seedDir, key);
-      if (seedFile !== filePath && fs.existsSync(seedFile)) {
-        const rawSeed = fs.readFileSync(seedFile, 'utf8');
-        const parsedSeed = JSON.parse(rawSeed);
-        if (parsedSeed !== null && parsedSeed !== undefined) {
-          dbGlobal.__LV_DB_CACHE__[key] = parsedSeed;
-          return parsedSeed as T;
-        }
-      }
-    }
-
-    dbGlobal.__LV_DB_CACHE__[key] = fallback;
-    writeJsonFile(filePath, fallback);
-    return fallback;
-  } catch (err) {
-    console.error(`Error reading ${filePath}:`, err);
+    const raw = fs.readFileSync(filePath, 'utf8');
+    const parsed = JSON.parse(raw);
+    return parsed !== null && parsed !== undefined ? parsed : fallback;
+  } catch {
     return fallback;
   }
 }
 
 function writeJsonFile<T>(filePath: string, data: T): void {
-  const key = path.basename(filePath);
-  if (!dbGlobal.__LV_DB_CACHE__) dbGlobal.__LV_DB_CACHE__ = {};
-  dbGlobal.__LV_DB_CACHE__[key] = data;
-
   try {
     const dir = path.dirname(filePath);
     if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf8');
+    const tmpPath = `${filePath}.${process.pid}.${Date.now()}.tmp`;
+    fs.writeFileSync(tmpPath, JSON.stringify(data, null, 2), 'utf8');
+    fs.renameSync(tmpPath, filePath);
   } catch (err) {
     console.error(`Error writing ${filePath}:`, err);
   }
@@ -158,33 +72,87 @@ function writeJsonFile<T>(filePath: string, data: T): void {
 // 1. Catalog & Products Persistence
 // ==========================================
 export function getServerCatalog(): PerfumeData[] {
-  return readJsonFile<PerfumeData[]>(CATALOG_FILE(), CANONICAL_PERFUMES);
+  const db = getSqlDb();
+  if (!db) return readJsonFile<PerfumeData[]>(CATALOG_FILE(), CANONICAL_PERFUMES);
+
+  let rows = db.prepare('SELECT data_json FROM products ORDER BY id ASC').all();
+  if (rows.length === 0) {
+    const seededMeta = db.prepare("SELECT value FROM db_meta WHERE key = 'seeded_catalog'").get();
+    if (!seededMeta) {
+      const now = new Date().toISOString();
+      runSqlTransaction((tx) => {
+        const stmt = tx.prepare(
+          'INSERT OR REPLACE INTO products (id, slug, category_slug, is_hidden, featured_on_home, data_json, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
+        );
+        for (const p of CANONICAL_PERFUMES) {
+          stmt.run(
+            p.id,
+            p.slug,
+            p.category_slug || 'parfums',
+            p.is_hidden === true ? 1 : 0,
+            p.featured_on_home !== false ? 1 : 0,
+            JSON.stringify(p),
+            now
+          );
+        }
+        tx.prepare("INSERT OR REPLACE INTO db_meta (key, value) VALUES ('seeded_catalog', '1')").run();
+      });
+      rows = db.prepare('SELECT data_json FROM products ORDER BY id ASC').all();
+    }
+  }
+  return rows.map((r) => JSON.parse(r.data_json) as PerfumeData);
 }
 
 export function saveServerProduct(product: PerfumeData): PerfumeData[] {
-  const current = getServerCatalog();
-  const idx = current.findIndex((p) => p.id === product.id || p.slug === product.slug);
-  let updated: PerfumeData[];
-  if (idx >= 0) {
-    updated = [...current];
-    updated[idx] = product;
-  } else {
-    updated = [product, ...current];
+  const db = getSqlDb();
+  if (!db) {
+    const current = readJsonFile<PerfumeData[]>(CATALOG_FILE(), CANONICAL_PERFUMES);
+    const idx = current.findIndex((p) => p.id === product.id || p.slug === product.slug);
+    const updated = idx >= 0 ? current.map((p, i) => (i === idx ? product : p)) : [product, ...current];
+    writeJsonFile(CATALOG_FILE(), updated);
+    return updated;
   }
-  writeJsonFile(CATALOG_FILE(), updated);
-  return updated;
+
+  getServerCatalog(); // Ensure initial seed ran
+  const now = new Date().toISOString();
+  runSqlTransaction((tx) => {
+    const existing = tx.prepare('SELECT id FROM products WHERE id = ? OR slug = ?').get(product.id, product.slug);
+    const targetId = existing ? Number(existing.id) : product.id;
+    const normalized = { ...product, id: targetId };
+    tx.prepare(
+      'INSERT OR REPLACE INTO products (id, slug, category_slug, is_hidden, featured_on_home, data_json, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
+    ).run(
+      targetId,
+      normalized.slug,
+      normalized.category_slug || 'parfums',
+      normalized.is_hidden === true ? 1 : 0,
+      normalized.featured_on_home !== false ? 1 : 0,
+      JSON.stringify(normalized),
+      now
+    );
+  });
+  return getServerCatalog();
 }
 
 export function deleteServerProduct(id: number): PerfumeData[] {
-  const current = getServerCatalog();
-  const updated = current.filter((p) => p.id !== id);
-  writeJsonFile(CATALOG_FILE(), updated);
-  return updated;
+  const db = getSqlDb();
+  if (!db) {
+    const updated = readJsonFile<PerfumeData[]>(CATALOG_FILE(), CANONICAL_PERFUMES).filter((p) => p.id !== id);
+    writeJsonFile(CATALOG_FILE(), updated);
+    return updated;
+  }
+  db.prepare('DELETE FROM products WHERE id = ?').run(id);
+  return getServerCatalog();
 }
 
 export function getServerProductBySlug(slug: string): PerfumeData | undefined {
-  const catalog = getServerCatalog();
-  return catalog.find((p) => p.slug === slug);
+  const db = getSqlDb();
+  if (!db) {
+    return getServerCatalog().find((p) => p.slug === slug);
+  }
+  getServerCatalog();
+  const row = db.prepare('SELECT data_json FROM products WHERE slug = ?').get(slug);
+  return row ? (JSON.parse(row.data_json) as PerfumeData) : undefined;
 }
 
 // ==========================================
@@ -202,24 +170,26 @@ export interface ServerReview {
 }
 
 export function getServerReviews(productSlug?: string): ServerReview[] {
-  const all = readJsonFile<ServerReview[]>(REVIEWS_FILE(), []);
-  if (productSlug) {
-    return all.filter((r) => r.product_slug === productSlug);
+  const db = getSqlDb();
+  if (!db) {
+    const all = readJsonFile<ServerReview[]>(REVIEWS_FILE(), []);
+    return productSlug ? all.filter((r) => r.product_slug === productSlug) : all;
   }
-  return all;
+  const rows = productSlug
+    ? db.prepare('SELECT data_json FROM reviews WHERE product_slug = ? ORDER BY id DESC').all(productSlug)
+    : db.prepare('SELECT data_json FROM reviews ORDER BY id DESC').all();
+  return rows.map((r) => JSON.parse(r.data_json) as ServerReview);
 }
 
 export function addServerReview(
   slug: string,
   review: { name: string; rating: number; body_ar: string; body_en: string; product_id?: number | string }
 ): { product: PerfumeData | null; review: ServerReview } {
-  const catalog = getServerCatalog();
-  const prodIdx = catalog.findIndex((p) => p.slug === slug || (review.product_id && p.id === review.product_id));
-  
+  const db = getSqlDb();
   const newRev: ServerReview = {
     id: Date.now(),
     product_slug: slug,
-    product_id: review.product_id || (prodIdx >= 0 ? catalog[prodIdx].id : undefined),
+    product_id: review.product_id,
     name: review.name.trim(),
     rating: Math.min(5, Math.max(1, Number(review.rating) || 5)),
     date: new Date().toISOString().split('T')[0],
@@ -227,75 +197,248 @@ export function addServerReview(
     body_ar: review.body_ar.trim(),
   };
 
-  // 1. Save to reviews.json
-  const allReviews = getServerReviews();
-  allReviews.unshift(newRev);
-  writeJsonFile(REVIEWS_FILE(), allReviews);
-
-  // 2. Attach to product in catalog.json
-  let updatedProduct: PerfumeData | null = null;
-  if (prodIdx >= 0) {
-    const prod = catalog[prodIdx];
-    prod.reviews = [newRev, ...(prod.reviews || [])];
-    catalog[prodIdx] = prod;
-    writeJsonFile(CATALOG_FILE(), catalog);
-    updatedProduct = prod;
+  if (!db) {
+    const catalog = readJsonFile<PerfumeData[]>(CATALOG_FILE(), CANONICAL_PERFUMES);
+    const prodIdx = catalog.findIndex((p) => p.slug === slug || (review.product_id && p.id === review.product_id));
+    if (!newRev.product_id && prodIdx >= 0) newRev.product_id = catalog[prodIdx].id;
+    const allReviews = readJsonFile<ServerReview[]>(REVIEWS_FILE(), []);
+    writeJsonFile(REVIEWS_FILE(), [newRev, ...allReviews]);
+    let updatedProduct: PerfumeData | null = null;
+    if (prodIdx >= 0) {
+      catalog[prodIdx].reviews = [newRev, ...(catalog[prodIdx].reviews || [])];
+      writeJsonFile(CATALOG_FILE(), catalog);
+      updatedProduct = catalog[prodIdx];
+    }
+    return { product: updatedProduct, review: newRev };
   }
+
+  let updatedProduct: PerfumeData | null = null;
+  runSqlTransaction((tx) => {
+    const prodRow = tx.prepare('SELECT id, data_json FROM products WHERE slug = ?').get(slug);
+    if (prodRow) {
+      const prod = JSON.parse(prodRow.data_json) as PerfumeData;
+      newRev.product_id = prod.id;
+      prod.reviews = [newRev, ...(prod.reviews || [])];
+      tx.prepare('UPDATE products SET data_json = ?, updated_at = ? WHERE id = ?').run(
+        JSON.stringify(prod),
+        new Date().toISOString(),
+        prod.id
+      );
+      updatedProduct = prod;
+    }
+    tx.prepare('INSERT INTO reviews (id, product_slug, rating, created_at, data_json) VALUES (?, ?, ?, ?, ?)').run(
+      newRev.id,
+      slug,
+      newRev.rating,
+      newRev.date,
+      JSON.stringify(newRev)
+    );
+  });
 
   return { product: updatedProduct, review: newRev };
 }
 
 export function deleteServerReview(slug: string, reviewId: number): PerfumeData | null {
-  // 1. Remove from reviews.json
-  const allReviews = getServerReviews().filter((r) => r.id !== reviewId);
-  writeJsonFile(REVIEWS_FILE(), allReviews);
-
-  // 2. Remove from product in catalog.json
-  const catalog = getServerCatalog();
-  const prodIdx = catalog.findIndex((p) => p.slug === slug);
-  if (prodIdx >= 0) {
-    const prod = catalog[prodIdx];
-    prod.reviews = (prod.reviews || []).filter((r) => r.id !== reviewId);
-    catalog[prodIdx] = prod;
-    writeJsonFile(CATALOG_FILE(), catalog);
-    return prod;
+  const db = getSqlDb();
+  if (!db) {
+    const allReviews = readJsonFile<ServerReview[]>(REVIEWS_FILE(), []).filter((r) => r.id !== reviewId);
+    writeJsonFile(REVIEWS_FILE(), allReviews);
+    const catalog = readJsonFile<PerfumeData[]>(CATALOG_FILE(), CANONICAL_PERFUMES);
+    const prodIdx = catalog.findIndex((p) => p.slug === slug);
+    if (prodIdx >= 0) {
+      catalog[prodIdx].reviews = (catalog[prodIdx].reviews || []).filter((r) => r.id !== reviewId);
+      writeJsonFile(CATALOG_FILE(), catalog);
+      return catalog[prodIdx];
+    }
+    return null;
   }
-  return null;
+
+  let updatedProduct: PerfumeData | null = null;
+  runSqlTransaction((tx) => {
+    tx.prepare('DELETE FROM reviews WHERE id = ?').run(reviewId);
+    const prodRow = tx.prepare('SELECT id, data_json FROM products WHERE slug = ?').get(slug);
+    if (prodRow) {
+      const prod = JSON.parse(prodRow.data_json) as PerfumeData;
+      prod.reviews = (prod.reviews || []).filter((r) => r.id !== reviewId);
+      tx.prepare('UPDATE products SET data_json = ?, updated_at = ? WHERE id = ?').run(
+        JSON.stringify(prod),
+        new Date().toISOString(),
+        prod.id
+      );
+      updatedProduct = prod;
+    }
+  });
+  return updatedProduct;
 }
 
 // ==========================================
-// 3. Orders Persistence
+// 3. Orders Persistence (Indexed ACID Table)
 // ==========================================
 export function getServerOrders(): MaisonOrder[] {
-  return readJsonFile<MaisonOrder[]>(ORDERS_FILE(), []);
+  const db = getSqlDb();
+  if (!db) return readJsonFile<MaisonOrder[]>(ORDERS_FILE(), []);
+  const rows = db.prepare('SELECT data_json FROM orders ORDER BY created_seq DESC').all();
+  return rows.map((r) => JSON.parse(r.data_json) as MaisonOrder);
 }
 
 export function saveServerOrder(order: MaisonOrder): MaisonOrder[] {
-  const current = getServerOrders();
-  const idx = current.findIndex((o) => o.id === order.id);
-  let updated: MaisonOrder[];
-  if (idx >= 0) {
-    updated = [...current];
-    updated[idx] = order;
-  } else {
-    updated = [order, ...current];
+  const db = getSqlDb();
+  if (!db) {
+    const current = readJsonFile<MaisonOrder[]>(ORDERS_FILE(), []);
+    const idx = current.findIndex((o) => o.id === order.id);
+    const updated = idx >= 0 ? current.map((o, i) => (i === idx ? order : o)) : [order, ...current];
+    writeJsonFile(ORDERS_FILE(), updated);
+    return updated;
   }
-  writeJsonFile(ORDERS_FILE(), updated);
-  return updated;
+
+  runSqlTransaction((tx) => {
+    const existing = tx.prepare('SELECT created_seq FROM orders WHERE id = ?').get(order.id);
+    const seq = existing ? Number(existing.created_seq) : Date.now();
+    tx.prepare(
+      'INSERT OR REPLACE INTO orders (id, phone, status, payment_method, payment_status, payment_ref, total, order_date, created_seq, data_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+    ).run(
+      order.id,
+      order.phone || '',
+      order.status || 'Processing',
+      order.payment || 'COD',
+      order.paymentStatus || 'pending',
+      order.paymentRef || null,
+      Number(order.total) || 0,
+      order.date || '',
+      seq,
+      JSON.stringify(order)
+    );
+  });
+
+  return getServerOrders();
 }
 
 export function updateServerOrderStatus(orderId: string, status: MaisonOrder['status']): MaisonOrder[] {
-  const current = getServerOrders();
-  const updated = current.map((o) => (o.id === orderId ? { ...o, status } : o));
-  writeJsonFile(ORDERS_FILE(), updated);
-  return updated;
+  const db = getSqlDb();
+  if (!db) {
+    const current = readJsonFile<MaisonOrder[]>(ORDERS_FILE(), []);
+    const updated = current.map((o) => (o.id === orderId ? { ...o, status } : o));
+    writeJsonFile(ORDERS_FILE(), updated);
+    return updated;
+  }
+
+  runSqlTransaction((tx) => {
+    const row = tx.prepare('SELECT data_json FROM orders WHERE id = ?').get(orderId);
+    if (row) {
+      const ord = JSON.parse(row.data_json) as MaisonOrder;
+      ord.status = status;
+      tx.prepare('UPDATE orders SET status = ?, data_json = ? WHERE id = ?').run(
+        status,
+        JSON.stringify(ord),
+        orderId
+      );
+    }
+  });
+  return getServerOrders();
+}
+
+export function updateServerOrderPayment(
+  orderId: string,
+  patch: Partial<Pick<MaisonOrder, 'status' | 'paymentStatus' | 'paymentRef' | 'paymentSenderPhone' | 'paymentVerifiedAt'>>
+): MaisonOrder | null {
+  const db = getSqlDb();
+  if (!db) {
+    const current = readJsonFile<MaisonOrder[]>(ORDERS_FILE(), []);
+    let updatedOrder: MaisonOrder | null = null;
+    const updated = current.map((o) => {
+      if (o.id === orderId) {
+        updatedOrder = { ...o, ...patch };
+        return updatedOrder;
+      }
+      return o;
+    });
+    if (updatedOrder) writeJsonFile(ORDERS_FILE(), updated);
+    return updatedOrder;
+  }
+
+  let result: MaisonOrder | null = null;
+  runSqlTransaction((tx) => {
+    const row = tx.prepare('SELECT data_json FROM orders WHERE id = ?').get(orderId);
+    if (row) {
+      const ord = { ...(JSON.parse(row.data_json) as MaisonOrder), ...patch };
+      tx.prepare(
+        'UPDATE orders SET status = ?, payment_status = ?, payment_ref = ?, data_json = ? WHERE id = ?'
+      ).run(
+        ord.status,
+        ord.paymentStatus || 'pending',
+        ord.paymentRef || null,
+        JSON.stringify(ord),
+        orderId
+      );
+      result = ord;
+    }
+  });
+  return result;
+}
+
+/**
+ * Atomically deducts stock inside an IMMEDIATE SQLite transaction.
+ * Prevents race-condition overselling under high concurrency.
+ */
+export function decrementServerStock(
+  items: Array<{ product_id: number; product_slug: string; variant_id: number; quantity: number }>
+): void {
+  const db = getSqlDb();
+  if (!db) {
+    const catalog = readJsonFile<PerfumeData[]>(CATALOG_FILE(), CANONICAL_PERFUMES);
+    let changed = false;
+    const updated = catalog.map((prod) => {
+      const matchingLines = items.filter((i) => i.product_id === prod.id || i.product_slug === prod.slug);
+      if (matchingLines.length === 0) return prod;
+      const updatedVariants = (prod.variants || []).map((v) => {
+        const line = matchingLines.find((i) => i.variant_id === v.id);
+        if (!line) return v;
+        changed = true;
+        return { ...v, stock: Math.max(0, (v.stock ?? 0) - line.quantity) };
+      });
+      return { ...prod, variants: updatedVariants };
+    });
+    if (changed) writeJsonFile(CATALOG_FILE(), updated);
+    return;
+  }
+
+  const now = new Date().toISOString();
+  runSqlTransaction((tx) => {
+    const rows = tx.prepare('SELECT id, slug, data_json FROM products').all();
+    for (const row of rows) {
+      const prod = JSON.parse(row.data_json) as PerfumeData;
+      const matchingLines = items.filter((i) => i.product_id === prod.id || i.product_slug === prod.slug);
+      if (matchingLines.length === 0) continue;
+
+      let prodChanged = false;
+      const updatedVariants = (prod.variants || []).map((v) => {
+        const line = matchingLines.find((i) => i.variant_id === v.id);
+        if (!line) return v;
+        prodChanged = true;
+        return { ...v, stock: Math.max(0, (v.stock ?? 0) - line.quantity) };
+      });
+
+      if (prodChanged) {
+        prod.variants = updatedVariants;
+        tx.prepare('UPDATE products SET data_json = ?, updated_at = ? WHERE id = ?').run(
+          JSON.stringify(prod),
+          now,
+          prod.id
+        );
+      }
+    }
+  });
 }
 
 export function deleteServerOrder(orderId: string): MaisonOrder[] {
-  const current = getServerOrders();
-  const updated = current.filter((o) => o.id !== orderId);
-  writeJsonFile(ORDERS_FILE(), updated);
-  return updated;
+  const db = getSqlDb();
+  if (!db) {
+    const updated = readJsonFile<MaisonOrder[]>(ORDERS_FILE(), []).filter((o) => o.id !== orderId);
+    writeJsonFile(ORDERS_FILE(), updated);
+    return updated;
+  }
+  db.prepare('DELETE FROM orders WHERE id = ?').run(orderId);
+  return getServerOrders();
 }
 
 // ==========================================
@@ -306,65 +449,160 @@ export type ServerPatronRecord = PatronProfile & {
 };
 
 export function getServerPatrons(): ServerPatronRecord[] {
-  return readJsonFile<ServerPatronRecord[]>(PATRONS_FILE(), SERVER_SEED_PATRONS);
+  const db = getSqlDb();
+  if (!db) return readJsonFile<ServerPatronRecord[]>(PATRONS_FILE(), SERVER_SEED_PATRONS);
+
+  let rows = db.prepare('SELECT data_json FROM patrons ORDER BY updated_seq DESC').all();
+  if (rows.length === 0) {
+    const seededMeta = db.prepare("SELECT value FROM db_meta WHERE key = 'seeded_patrons'").get();
+    if (!seededMeta) {
+      runSqlTransaction((tx) => {
+        const stmt = tx.prepare(
+          'INSERT OR REPLACE INTO patrons (id, norm_phone, email_lower, data_json, updated_seq) VALUES (?, ?, ?, ?, ?)'
+        );
+        SERVER_SEED_PATRONS.forEach((p, idx) => {
+          stmt.run(
+            p.id,
+            String(p.phone || '').replace(/\D/g, ''),
+            String(p.email || '').trim().toLowerCase(),
+            JSON.stringify(p),
+            Date.now() - idx
+          );
+        });
+        tx.prepare("INSERT OR REPLACE INTO db_meta (key, value) VALUES ('seeded_patrons', '1')").run();
+      });
+      rows = db.prepare('SELECT data_json FROM patrons ORDER BY updated_seq DESC').all();
+    }
+  }
+  return rows.map((r) => JSON.parse(r.data_json) as ServerPatronRecord);
 }
 
 export function saveServerPatron(profile: ServerPatronRecord): ServerPatronRecord[] {
-  const current = getServerPatrons();
+  const db = getSqlDb();
   const normPhone = (profile.phone || '').replace(/\D/g, '');
-  const idx = current.findIndex(
-    (p) =>
-      (normPhone && (p.phone || '').replace(/\D/g, '') === normPhone) ||
-      (profile.email && p.email && profile.email.toLowerCase() === p.email.toLowerCase())
-  );
+  const emailLower = (profile.email || '').trim().toLowerCase();
 
-  let updated: ServerPatronRecord[];
-  if (idx >= 0) {
-    updated = [...current];
-    const existingHash = updated[idx].passwordHash;
-    updated[idx] = {
-      ...updated[idx],
-      ...profile,
-      // Never wipe an existing passwordHash when checkout updates shipping details
-      passwordHash: profile.passwordHash || existingHash,
-    };
-  } else {
-    updated = [profile, ...current];
+  if (!db) {
+    const current = readJsonFile<ServerPatronRecord[]>(PATRONS_FILE(), SERVER_SEED_PATRONS);
+    const idx = current.findIndex(
+      (p) =>
+        (normPhone && (p.phone || '').replace(/\D/g, '') === normPhone) ||
+        (emailLower && p.email && emailLower === p.email.toLowerCase())
+    );
+    let updated: ServerPatronRecord[];
+    if (idx >= 0) {
+      updated = [...current];
+      updated[idx] = {
+        ...updated[idx],
+        ...profile,
+        passwordHash: profile.passwordHash || updated[idx].passwordHash,
+      };
+    } else {
+      updated = [profile, ...current];
+    }
+    writeJsonFile(PATRONS_FILE(), updated);
+    return updated;
   }
-  writeJsonFile(PATRONS_FILE(), updated);
-  return updated;
+
+  getServerPatrons();
+  runSqlTransaction((tx) => {
+    const existingRow =
+      (normPhone && tx.prepare('SELECT id, data_json FROM patrons WHERE norm_phone = ?').get(normPhone)) ||
+      (emailLower && tx.prepare('SELECT id, data_json FROM patrons WHERE email_lower = ?').get(emailLower));
+
+    if (existingRow) {
+      const existing = JSON.parse(existingRow.data_json) as ServerPatronRecord;
+      const merged: ServerPatronRecord = {
+        ...existing,
+        ...profile,
+        id: existing.id,
+        passwordHash: profile.passwordHash || existing.passwordHash,
+      };
+      tx.prepare(
+        'UPDATE patrons SET norm_phone = ?, email_lower = ?, data_json = ?, updated_seq = ? WHERE id = ?'
+      ).run(
+        (merged.phone || '').replace(/\D/g, ''),
+        (merged.email || '').trim().toLowerCase(),
+        JSON.stringify(merged),
+        Date.now(),
+        existing.id
+      );
+    } else {
+      tx.prepare(
+        'INSERT OR REPLACE INTO patrons (id, norm_phone, email_lower, data_json, updated_seq) VALUES (?, ?, ?, ?, ?)'
+      ).run(profile.id, normPhone, emailLower, JSON.stringify(profile), Date.now());
+    }
+  });
+
+  return getServerPatrons();
 }
 
 // ==========================================
 // 5. Categories Persistence
 // ==========================================
 export function getServerCategories(): MaisonCategory[] {
-  return readJsonFile<MaisonCategory[]>(CATEGORIES_FILE(), MAISON_CATEGORIES);
+  const db = getSqlDb();
+  if (!db) return readJsonFile<MaisonCategory[]>(CATEGORIES_FILE(), MAISON_CATEGORIES);
+
+  let rows = db.prepare('SELECT data_json FROM categories ORDER BY sort_order ASC').all();
+  if (rows.length === 0) {
+    const seededMeta = db.prepare("SELECT value FROM db_meta WHERE key = 'seeded_categories'").get();
+    if (!seededMeta) {
+      const now = new Date().toISOString();
+      runSqlTransaction((tx) => {
+        const stmt = tx.prepare(
+          'INSERT OR REPLACE INTO categories (slug, id, sort_order, is_active, data_json, updated_at) VALUES (?, ?, ?, ?, ?, ?)'
+        );
+        for (const c of MAISON_CATEGORIES) {
+          stmt.run(c.slug, c.id, c.sort_order, c.is_active !== false ? 1 : 0, JSON.stringify(c), now);
+        }
+        tx.prepare("INSERT OR REPLACE INTO db_meta (key, value) VALUES ('seeded_categories', '1')").run();
+      });
+      rows = db.prepare('SELECT data_json FROM categories ORDER BY sort_order ASC').all();
+    }
+  }
+  return rows.map((r) => JSON.parse(r.data_json) as MaisonCategory);
 }
 
 export function saveServerCategory(cat: MaisonCategory): MaisonCategory[] {
-  const current = getServerCategories();
-  const idx = current.findIndex((c) => c.id === cat.id || c.slug === cat.slug);
-  let updated: MaisonCategory[];
-  if (idx >= 0) {
-    updated = [...current];
-    updated[idx] = cat;
-  } else {
-    updated = [...current, cat];
+  const db = getSqlDb();
+  if (!db) {
+    const current = readJsonFile<MaisonCategory[]>(CATEGORIES_FILE(), MAISON_CATEGORIES);
+    const idx = current.findIndex((c) => c.id === cat.id || c.slug === cat.slug);
+    const updated = idx >= 0 ? current.map((c, i) => (i === idx ? cat : c)) : [...current, cat];
+    writeJsonFile(CATEGORIES_FILE(), updated);
+    return updated;
   }
-  writeJsonFile(CATEGORIES_FILE(), updated);
-  return updated;
+
+  getServerCategories();
+  db.prepare(
+    'INSERT OR REPLACE INTO categories (slug, id, sort_order, is_active, data_json, updated_at) VALUES (?, ?, ?, ?, ?, ?)'
+  ).run(
+    cat.slug,
+    cat.id,
+    cat.sort_order || 1,
+    cat.is_active !== false ? 1 : 0,
+    JSON.stringify(cat),
+    new Date().toISOString()
+  );
+  return getServerCategories();
 }
 
 export function deleteServerCategory(slug: string): MaisonCategory[] {
-  const current = getServerCategories();
-  const updated = current.filter((c) => c.slug !== slug && c.id !== slug);
-  writeJsonFile(CATEGORIES_FILE(), updated);
-  return updated;
+  const db = getSqlDb();
+  if (!db) {
+    const updated = readJsonFile<MaisonCategory[]>(CATEGORIES_FILE(), MAISON_CATEGORIES).filter(
+      (c) => c.slug !== slug && c.id !== slug
+    );
+    writeJsonFile(CATEGORIES_FILE(), updated);
+    return updated;
+  }
+  db.prepare('DELETE FROM categories WHERE slug = ? OR id = ?').run(slug, slug);
+  return getServerCategories();
 }
 
 // ==========================================
-// 5. Coupons & Promo Codes Persistence
+// 6. Coupons & Promo Codes Persistence
 // ==========================================
 export interface ServerCoupon {
   id: number;
@@ -431,66 +669,157 @@ export const INITIAL_COUPONS: ServerCoupon[] = [
 ];
 
 export function getServerCoupons(): ServerCoupon[] {
-  return readJsonFile<ServerCoupon[]>(COUPONS_FILE(), INITIAL_COUPONS);
+  const db = getSqlDb();
+  if (!db) return readJsonFile<ServerCoupon[]>(COUPONS_FILE(), INITIAL_COUPONS);
+
+  let rows = db.prepare('SELECT data_json FROM coupons ORDER BY id DESC').all();
+  if (rows.length === 0) {
+    const seededMeta = db.prepare("SELECT value FROM db_meta WHERE key = 'seeded_coupons'").get();
+    if (!seededMeta) {
+      runSqlTransaction((tx) => {
+        const stmt = tx.prepare(
+          'INSERT OR REPLACE INTO coupons (id, code, is_active, used_count, data_json) VALUES (?, ?, ?, ?, ?)'
+        );
+        for (const c of INITIAL_COUPONS) {
+          stmt.run(c.id, c.code, c.is_active ? 1 : 0, c.used_count, JSON.stringify(c));
+        }
+        tx.prepare("INSERT OR REPLACE INTO db_meta (key, value) VALUES ('seeded_coupons', '1')").run();
+      });
+      rows = db.prepare('SELECT data_json FROM coupons ORDER BY id DESC').all();
+    }
+  }
+  return rows.map((r) => JSON.parse(r.data_json) as ServerCoupon);
 }
 
 export function saveServerCoupon(coupon: Partial<ServerCoupon> & { code: string }): ServerCoupon[] {
-  const current = getServerCoupons();
+  const db = getSqlDb();
   const upperCode = coupon.code.trim().toUpperCase();
-  const existingIdx = current.findIndex(
-    (c) => (coupon.id && c.id === coupon.id) || c.code.toUpperCase() === upperCode
-  );
 
-  let updated: ServerCoupon[];
-  if (existingIdx >= 0) {
-    updated = [...current];
-    updated[existingIdx] = {
-      ...updated[existingIdx],
-      ...coupon,
-      code: upperCode,
-      value: Number(coupon.value) || 10,
-      min_order: Number(coupon.min_order) || 0,
-      is_active: coupon.is_active !== false,
-    };
-  } else {
-    const newCoupon: ServerCoupon = {
-      id: coupon.id || Date.now(),
-      code: upperCode,
-      type: coupon.type || 'percent',
-      value: Number(coupon.value) || 10,
-      min_order: Number(coupon.min_order) || 0,
-      max_uses: coupon.max_uses ? Number(coupon.max_uses) : null,
-      used_count: Number(coupon.used_count) || 0,
-      is_active: coupon.is_active !== false,
-      description: coupon.description || '',
-      created_at: new Date().toISOString().split('T')[0],
-    };
-    updated = [newCoupon, ...current];
+  if (!db) {
+    const current = readJsonFile<ServerCoupon[]>(COUPONS_FILE(), INITIAL_COUPONS);
+    const existingIdx = current.findIndex(
+      (c) => (coupon.id && c.id === coupon.id) || c.code.toUpperCase() === upperCode
+    );
+    let updated: ServerCoupon[];
+    if (existingIdx >= 0) {
+      updated = [...current];
+      updated[existingIdx] = {
+        ...updated[existingIdx],
+        ...coupon,
+        code: upperCode,
+        value: Number(coupon.value) || 10,
+        min_order: Number(coupon.min_order) || 0,
+        is_active: coupon.is_active !== false,
+      };
+    } else {
+      const newCoupon: ServerCoupon = {
+        id: coupon.id || Date.now(),
+        code: upperCode,
+        type: coupon.type || 'percent',
+        value: Number(coupon.value) || 10,
+        min_order: Number(coupon.min_order) || 0,
+        max_uses: coupon.max_uses ? Number(coupon.max_uses) : null,
+        used_count: Number(coupon.used_count) || 0,
+        is_active: coupon.is_active !== false,
+        description: coupon.description || '',
+        created_at: new Date().toISOString().split('T')[0],
+      };
+      updated = [newCoupon, ...current];
+    }
+    writeJsonFile(COUPONS_FILE(), updated);
+    return updated;
   }
 
-  writeJsonFile(COUPONS_FILE(), updated);
-  return updated;
+  getServerCoupons();
+  runSqlTransaction((tx) => {
+    const existingRow =
+      (coupon.id && tx.prepare('SELECT id, data_json FROM coupons WHERE id = ?').get(coupon.id)) ||
+      tx.prepare('SELECT id, data_json FROM coupons WHERE code = ?').get(upperCode);
+
+    if (existingRow) {
+      const prev = JSON.parse(existingRow.data_json) as ServerCoupon;
+      const merged: ServerCoupon = {
+        ...prev,
+        ...coupon,
+        id: prev.id,
+        code: upperCode,
+        value: Number(coupon.value) || 10,
+        min_order: Number(coupon.min_order) || 0,
+        is_active: coupon.is_active !== false,
+      };
+      tx.prepare('UPDATE coupons SET code = ?, is_active = ?, used_count = ?, data_json = ? WHERE id = ?').run(
+        merged.code,
+        merged.is_active ? 1 : 0,
+        merged.used_count,
+        JSON.stringify(merged),
+        merged.id
+      );
+    } else {
+      const newCoupon: ServerCoupon = {
+        id: coupon.id || Date.now(),
+        code: upperCode,
+        type: coupon.type || 'percent',
+        value: Number(coupon.value) || 10,
+        min_order: Number(coupon.min_order) || 0,
+        max_uses: coupon.max_uses ? Number(coupon.max_uses) : null,
+        used_count: Number(coupon.used_count) || 0,
+        is_active: coupon.is_active !== false,
+        description: coupon.description || '',
+        created_at: new Date().toISOString().split('T')[0],
+      };
+      tx.prepare('INSERT INTO coupons (id, code, is_active, used_count, data_json) VALUES (?, ?, ?, ?, ?)').run(
+        newCoupon.id,
+        newCoupon.code,
+        newCoupon.is_active ? 1 : 0,
+        newCoupon.used_count,
+        JSON.stringify(newCoupon)
+      );
+    }
+  });
+
+  return getServerCoupons();
 }
 
 export function deleteServerCoupon(id: number): ServerCoupon[] {
-  const current = getServerCoupons();
-  const updated = current.filter((c) => c.id !== id);
-  writeJsonFile(COUPONS_FILE(), updated);
-  return updated;
+  const db = getSqlDb();
+  if (!db) {
+    const updated = readJsonFile<ServerCoupon[]>(COUPONS_FILE(), INITIAL_COUPONS).filter((c) => c.id !== id);
+    writeJsonFile(COUPONS_FILE(), updated);
+    return updated;
+  }
+  db.prepare('DELETE FROM coupons WHERE id = ?').run(id);
+  return getServerCoupons();
 }
 
 export function incrementServerCouponUsage(code: string): void {
-  const current = getServerCoupons();
+  const db = getSqlDb();
   const upper = code.trim().toUpperCase();
-  const idx = current.findIndex((c) => c.code.toUpperCase() === upper);
-  if (idx >= 0) {
-    current[idx].used_count = (current[idx].used_count || 0) + 1;
-    writeJsonFile(COUPONS_FILE(), current);
+  if (!db) {
+    const current = readJsonFile<ServerCoupon[]>(COUPONS_FILE(), INITIAL_COUPONS);
+    const idx = current.findIndex((c) => c.code.toUpperCase() === upper);
+    if (idx >= 0) {
+      current[idx].used_count = (current[idx].used_count || 0) + 1;
+      writeJsonFile(COUPONS_FILE(), current);
+    }
+    return;
   }
+
+  runSqlTransaction((tx) => {
+    const row = tx.prepare('SELECT id, data_json FROM coupons WHERE code = ?').get(upper);
+    if (row) {
+      const c = JSON.parse(row.data_json) as ServerCoupon;
+      c.used_count = (c.used_count || 0) + 1;
+      tx.prepare('UPDATE coupons SET used_count = ?, data_json = ? WHERE id = ?').run(
+        c.used_count,
+        JSON.stringify(c),
+        c.id
+      );
+    }
+  });
 }
 
 // ==========================================
-// 6. Contact & Newsletter Submissions
+// 7. Contact & Newsletter Submissions
 // ==========================================
 export interface ContactRecord {
   id: string;
@@ -504,24 +833,45 @@ export interface ContactRecord {
 }
 
 export function saveServerContact(entry: Omit<ContactRecord, 'id' | 'createdAt'>): ContactRecord {
-  const current = readJsonFile<ContactRecord[]>(CONTACTS_FILE(), []);
   const rec: ContactRecord = {
     id: `msg_${Date.now()}`,
     ...entry,
     createdAt: new Date().toISOString(),
   };
-  writeJsonFile(CONTACTS_FILE(), [rec, ...current].slice(0, 500));
+
+  const db = getSqlDb();
+  if (!db) {
+    const current = readJsonFile<ContactRecord[]>(CONTACTS_FILE(), []);
+    writeJsonFile(CONTACTS_FILE(), [rec, ...current].slice(0, 500));
+    return rec;
+  }
+
+  db.prepare('INSERT INTO contacts (id, email, created_at, data_json) VALUES (?, ?, ?, ?)').run(
+    rec.id,
+    rec.email,
+    rec.createdAt,
+    JSON.stringify(rec)
+  );
   return rec;
 }
 
 export function saveServerNewsletter(email: string, ip: string): void {
-  const current = readJsonFile<Array<{ email: string; ip: string; createdAt: string }>>(NEWSLETTER_FILE(), []);
   const cleanEmail = email.trim().toLowerCase();
-  if (!current.some((s) => s.email.toLowerCase() === cleanEmail)) {
-    writeJsonFile(
-      NEWSLETTER_FILE(),
-      [{ email: cleanEmail, ip, createdAt: new Date().toISOString() }, ...current].slice(0, 2000)
-    );
+  const db = getSqlDb();
+  if (!db) {
+    const current = readJsonFile<Array<{ email: string; ip: string; createdAt: string }>>(NEWSLETTER_FILE(), []);
+    if (!current.some((s) => s.email.toLowerCase() === cleanEmail)) {
+      writeJsonFile(
+        NEWSLETTER_FILE(),
+        [{ email: cleanEmail, ip, createdAt: new Date().toISOString() }, ...current].slice(0, 2000)
+      );
+    }
+    return;
   }
-}
 
+  db.prepare('INSERT OR IGNORE INTO newsletter (email, ip, created_at) VALUES (?, ?, ?)').run(
+    cleanEmail,
+    ip,
+    new Date().toISOString()
+  );
+}

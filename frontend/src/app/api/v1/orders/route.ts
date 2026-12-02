@@ -1,4 +1,6 @@
+import crypto from 'crypto';
 import { NextResponse } from 'next/server';
+import { withSentinel } from '@/lib/sentinel';
 import {
   getServerCatalog,
   getServerCoupons,
@@ -25,13 +27,24 @@ import {
   requireAdmin,
   sanitizeText,
 } from '@/lib/security';
+import {
+  appendFinancialAudit,
+  checkIdempotencyKey,
+  checkReplayViolation,
+  getPaymentClaimByOrder,
+  normalizeTxRef,
+  recordIdempotencyKey,
+  registerPaymentClaim,
+  type OcrExtractedPayload,
+  type PaymentChannel,
+} from '@/lib/paymentVault';
 
 export const dynamic = 'force-dynamic';
 
 const ALLOWED_PAYMENT_METHODS = new Set(['cod', 'card', 'instapay', 'vodafone_cash']);
-const ALLOWED_STATUSES = new Set(['Processing', 'Shipped', 'Delivered', 'Cancelled']);
+const ALLOWED_STATUSES = new Set(['Pending Payment', 'Processing', 'Shipped', 'Delivered', 'Cancelled']);
 
-export async function POST(request: Request) {
+export const POST = withSentinel('/api/v1/orders', 'backend', async (request: Request) => {
   const ip = getClientIp(request);
 
   if (isIpBlocked(ip)) {
@@ -55,6 +68,34 @@ export async function POST(request: Request) {
   }
 
   try {
+    const contentLen = Number(request.headers.get('content-length') || 0);
+    if (contentLen > 65536) {
+      return NextResponse.json({ message: 'Request payload too large' }, { status: 413 });
+    }
+
+    // 1. Idempotency protection (stops double-charge / replay submissions)
+    const idempotencyKey = request.headers.get('idempotency-key');
+    const idemHit = checkIdempotencyKey(idempotencyKey);
+    if (idemHit.exists && idemHit.orderNumber) {
+      const existingOrder = getServerOrders().find((o) => o.id === idemHit.orderNumber);
+      if (existingOrder) {
+        return NextResponse.json({
+          success: true,
+          idempotent: true,
+          message: 'Order already processed safely',
+          data: {
+            order_number: existingOrder.id,
+            pricing: { total: existingOrder.total },
+            payment: {
+              method: existingOrder.payment,
+              status: existingOrder.paymentStatus || 'pending',
+            },
+            status: existingOrder.status,
+          },
+        });
+      }
+    }
+
     const body = await request.json();
 
     const name = sanitizeText(body?.name, 100);
@@ -67,9 +108,8 @@ export async function POST(request: Request) {
     const gift_box = Boolean(body?.gift_box);
     const gift_note = sanitizeText(body?.gift_note, 200);
     const coupon_code = sanitizeText(body?.coupon_code, 32);
-    const payment_method = ALLOWED_PAYMENT_METHODS.has(String(body?.payment_method || 'cod'))
-      ? String(body?.payment_method || 'cod')
-      : 'cod';
+    const rawMethod = String(body?.payment_method || 'cod');
+    const payment_method = (ALLOWED_PAYMENT_METHODS.has(rawMethod) ? rawMethod : 'cod') as PaymentChannel;
 
     // Strict input validation
     if (!name || name.length < 3 || !phone || !governorate || !address || address.length < 5) {
@@ -95,6 +135,112 @@ export async function POST(request: Request) {
       return NextResponse.json({ message: 'Cart must contain between 1 and 25 items' }, { status: 422 });
     }
 
+    // Require zero-storage transfer proof for InstaPay & Vodafone Cash
+    let screenshotHash: string | undefined;
+    let referenceId = '';
+    let senderPhone = '';
+    let ocrPayload: OcrExtractedPayload | undefined;
+
+    if (payment_method === 'instapay' || payment_method === 'vodafone_cash') {
+      const proof = body?.payment_proof;
+      if (!proof || typeof proof !== 'object') {
+        return NextResponse.json(
+          { message: 'Transfer screenshot verification is required for InstaPay and Vodafone Cash orders.' },
+          { status: 422 }
+        );
+      }
+
+      const cleanHash = typeof proof.screenshotHash === 'string' ? proof.screenshotHash.trim().toLowerCase() : '';
+      if (!/^[a-f0-9]{64}$/.test(cleanHash)) {
+        return NextResponse.json(
+          { message: 'Invalid receipt cryptographic hash. Please re-upload your transfer screenshot.' },
+          { status: 422 }
+        );
+      }
+      screenshotHash = cleanHash;
+
+      referenceId = normalizeTxRef(String(proof.referenceId || proof.ocr?.referenceId || ''));
+      senderPhone = sanitizeText(proof.senderPhone || proof.ocr?.senderIdentifier || phone, 40);
+
+      if (referenceId.length < 4 && !isValidEgyptianPhone(senderPhone)) {
+        return NextResponse.json(
+          { message: 'Please provide the transaction reference number or sender phone extracted from your receipt.' },
+          { status: 422 }
+        );
+      }
+
+      if (proof.ocr && typeof proof.ocr === 'object') {
+        const confLevel =
+          proof.ocr.channelConfidence === 'high' ||
+          proof.ocr.channelConfidence === 'medium' ||
+          proof.ocr.channelConfidence === 'low'
+            ? proof.ocr.channelConfidence
+            : undefined;
+        const evidenceArr = Array.isArray(proof.ocr.channelEvidence)
+          ? proof.ocr.channelEvidence
+              .slice(0, 4)
+              .map((tag: unknown) => sanitizeText(String(tag || ''), 48))
+              .filter(Boolean)
+          : undefined;
+
+        ocrPayload = {
+          detectedAmount:
+            typeof proof.ocr.detectedAmount === 'number' && Number.isFinite(proof.ocr.detectedAmount)
+              ? proof.ocr.detectedAmount
+              : null,
+          referenceId: normalizeTxRef(String(proof.ocr.referenceId || '')),
+          senderIdentifier: sanitizeText(proof.ocr.senderIdentifier || '', 64),
+          recipientMatched: Boolean(proof.ocr.recipientMatched),
+          confidence: Math.min(100, Math.max(0, Number(proof.ocr.confidence) || 0)),
+          channelDetected:
+            proof.ocr.channelDetected === 'instapay' || proof.ocr.channelDetected === 'vodafone_cash'
+              ? proof.ocr.channelDetected
+              : 'unknown',
+          channelConfidence: confLevel,
+          channelEvidence: evidenceArr,
+          rawTextLength: Math.max(0, Number(proof.ocr.rawTextLength) || 0),
+          analyzedAt: new Date().toISOString(),
+        };
+      }
+
+      if (
+        ocrPayload?.channelDetected &&
+        ocrPayload.channelDetected !== 'unknown' &&
+        ocrPayload.channelDetected !== payment_method
+      ) {
+        logSecurityEvent({
+          severity: 'warning',
+          event: 'RECEIPT_CHANNEL_MISMATCH',
+          ip,
+          path: 'POST /api/v1/orders',
+          details: `Blocked order: selected ${payment_method} but uploaded receipt detected as ${ocrPayload.channelDetected}`,
+        });
+        return NextResponse.json(
+          {
+            message:
+              ocrPayload.channelDetected === 'instapay'
+                ? 'App mismatch: uploaded screenshot was detected from InstaPay, not Vodafone Cash / Wallet. Please switch to InstaPay or upload the wallet receipt.'
+                : 'App mismatch: uploaded screenshot was detected from Vodafone Cash / Mobile Wallet, not InstaPay. Please switch to Vodafone Cash or upload the InstaPay receipt.',
+            message_ar:
+              ocrPayload.channelDetected === 'instapay'
+                ? 'تعارض في طريقة الدفع: صورة الإيصال تخص تطبيق انستاباي (InstaPay) وليس فودافون كاش. يرجى اختيار انستاباي أو رفع إيصال المحفظة الصحيح.'
+                : 'تعارض في طريقة الدفع: صورة الإيصال تخص محفظة كاش (Vodafone Cash / المحافظ) وليس انستاباي. يرجى اختيار فودافون كاش أو رفع إيصال انستاباي الصحيح.',
+          },
+          { status: 422 }
+        );
+      }
+
+      // Anti-replay: never accept duplicate screenshot hash or duplicate transaction reference
+      const replayCheck = checkReplayViolation({
+        screenshotHash,
+        referenceId,
+        ip,
+      });
+      if (replayCheck.blocked) {
+        return NextResponse.json({ message: replayCheck.reason }, { status: 409 });
+      }
+    }
+
     // Validate optional GPS map coordinates and map URL safely
     let safeCoords: { lat: number; lng: number } | undefined;
     if (body?.map_coords && typeof body.map_coords === 'object') {
@@ -112,7 +258,7 @@ export async function POST(request: Request) {
 
     const catalog = getServerCatalog();
 
-    // Server-side price recalculation (NEVER trust client prices or unverified products)
+    // Server-side price & STOCK recalculation (NEVER trust client prices or allow out-of-stock orders)
     let recalculatedSubtotal = 0;
     const validatedItems: Array<{
       product_id: number;
@@ -154,6 +300,18 @@ export async function POST(request: Request) {
       const rawQty = parseInt(String(item.quantity ?? 1), 10);
       if (!Number.isFinite(rawQty) || rawQty < 1 || rawQty > 50) {
         return NextResponse.json({ message: 'Quantity per item must be between 1 and 50' }, { status: 422 });
+      }
+
+      if ((variant.stock ?? 0) < rawQty) {
+        return NextResponse.json(
+          {
+            message:
+              (variant.stock ?? 0) <= 0
+                ? `"${perfume.name_en}" is currently out of stock.`
+                : `Only ${variant.stock} units left for "${perfume.name_en}".`,
+          },
+          { status: 422 }
+        );
       }
 
       const price = variant.price;
@@ -212,11 +370,42 @@ export async function POST(request: Request) {
 
     const total = Math.max(1, recalculatedSubtotal + shippingFee + giftFee - discount);
 
-    // Always generate or sanitize Order Number safely on server
-    const clientOrderNum = typeof body?.order_number === 'string' ? body.order_number.trim().toUpperCase() : '';
-    const orderNumber = /^LV-[A-Z0-9]{6,10}$/.test(clientOrderNum)
-      ? clientOrderNum
-      : `LV-${Math.floor(100000 + Math.random() * 900000)}`;
+    // Reject obvious OCR amount manipulation if OCR extracted an amount much lower than order total
+    if (
+      (payment_method === 'instapay' || payment_method === 'vodafone_cash') &&
+      ocrPayload?.detectedAmount &&
+      ocrPayload.detectedAmount < total - 5
+    ) {
+      appendFinancialAudit({
+        event: 'AMOUNT_MISMATCH_BLOCKED',
+        orderNumber: 'PENDING',
+        method: payment_method,
+        amount: ocrPayload.detectedAmount,
+        actor: 'customer',
+        ip,
+        details: `OCR detected ${ocrPayload.detectedAmount} EGP which is below required order total ${total} EGP`,
+      });
+      return NextResponse.json(
+        {
+          message: `The receipt amount (${ocrPayload.detectedAmount} EGP) does not match the required total (${total} EGP).`,
+        },
+        { status: 422 }
+      );
+    }
+
+    // Cryptographically random unique 32-bit Order ID generated strictly on server (~4.3B keyspace)
+    const existingIds = new Set(getServerOrders().map((o) => o.id));
+    let orderNumber = '';
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const candidate = `LV-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+      if (!existingIds.has(candidate)) {
+        orderNumber = candidate;
+        break;
+      }
+    }
+    if (!orderNumber) {
+      orderNumber = `LV-${crypto.randomBytes(5).toString('hex').toUpperCase()}`;
+    }
 
     const computedMapUrl =
       safeMapUrl ||
@@ -224,7 +413,134 @@ export async function POST(request: Request) {
         ? `https://www.google.com/maps?q=${safeCoords.lat},${safeCoords.lng}`
         : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address + ', ' + (govData ? govData.name_en : 'Cairo') + ', Egypt')}`);
 
-    const orderRecord: any = {
+    const initialOrderStatus: MaisonOrder['status'] =
+      payment_method === 'cod' ? 'Processing' : 'Pending Payment';
+    const initialPaymentStatus: NonNullable<MaisonOrder['paymentStatus']> =
+      payment_method === 'cod'
+        ? 'pending'
+        : payment_method === 'card'
+        ? 'pending_gateway'
+        : 'pending_verification';
+
+    const maisonOrder: MaisonOrder = {
+      id: orderNumber,
+      customer: name,
+      phone,
+      gov: `${govData ? govData.name_ar : 'القاهرة'} — ${city || address}`,
+      items: validatedItems.map((i) => `${i.name_ar || i.name_en} (${i.size_ml}ml) × ${i.quantity}`).join(', '),
+      items_detail: validatedItems.map((i) => ({
+        product_id: i.product_id,
+        product_slug: i.product_slug,
+        variant_id: i.variant_id,
+        name_en: i.name_en,
+        name_ar: i.name_ar,
+        size_ml: i.size_ml,
+        price: i.price,
+        quantity: i.quantity,
+        image: i.image,
+      })) as any,
+      map_url: computedMapUrl,
+      map_coords: safeCoords,
+      total,
+      payment:
+        payment_method === 'cod'
+          ? 'COD'
+          : payment_method === 'instapay'
+          ? 'InstaPay'
+          : payment_method === 'vodafone_cash'
+          ? 'Vodafone Cash'
+          : 'Paymob Card',
+      paymentStatus: initialPaymentStatus,
+      paymentRef: referenceId || undefined,
+      paymentSenderPhone: senderPhone || undefined,
+      status: initialOrderStatus,
+      date: new Date().toISOString().split('T')[0],
+      is_new: true,
+    };
+
+    // 1. Save order persistently to disk
+    saveServerOrder(maisonOrder);
+
+    // 2. Register payment claim & attempt instant 1-to-1 SMS cross-match (and deduct stock if verified/COD)
+    const claim = registerPaymentClaim({
+      orderNumber,
+      method: payment_method,
+      expectedAmount: total,
+      screenshotHash,
+      referenceId,
+      senderPhone,
+      ocr: ocrPayload,
+      itemsForStock: validatedItems.map((i) => ({
+        product_id: i.product_id,
+        product_slug: i.product_slug,
+        variant_id: i.variant_id,
+        quantity: i.quantity,
+      })),
+      ip,
+    });
+
+    const isInstantlyVerified =
+      claim.verificationStatus === 'verified_matched' ||
+      claim.verificationStatus === 'verified_gateway';
+
+    const finalStatus: MaisonOrder['status'] =
+      payment_method === 'cod' || isInstantlyVerified ? 'Processing' : 'Pending Payment';
+    const finalPaymentStatus: NonNullable<MaisonOrder['paymentStatus']> =
+      payment_method === 'cod'
+        ? 'pending'
+        : isInstantlyVerified
+        ? 'paid_verified'
+        : initialPaymentStatus;
+
+    // 3. Log order creation in tamper-evident financial audit chain
+    appendFinancialAudit({
+      event: 'ORDER_CREATED',
+      orderNumber,
+      method: payment_method,
+      amount: total,
+      actor: 'customer',
+      ip,
+      details: `Order created (${validatedItems.length} items, paymentStatus=${finalPaymentStatus})`,
+    });
+
+    // 4. Record idempotency key
+    recordIdempotencyKey(idempotencyKey, orderNumber);
+
+    // 5. Register/update patron profile cleanly
+    saveServerPatron({
+      id: `patron_${Date.now()}`,
+      name,
+      phone,
+      email: email || undefined,
+      governorate: govData ? govData.name_en : 'Cairo',
+      city: city || '',
+      address,
+      registeredAt: new Date().getFullYear().toString(),
+    });
+
+    // 5b. Non-blocking Telegram Admin notification for new order / pending claim
+    void import('@/lib/sentinel')
+      .then((s) =>
+        s.sendTelegramOwnerMessage(
+          [
+            `🛍️ طلب جديد (${orderNumber})`,
+            `• العميل: ${name} (${govData ? govData.name_ar : 'القاهرة'})`,
+            `• الإجمالي: ${total} ج.م | الدفع: ${payment_method}`,
+            `• الحالة: ${finalStatus}${
+              claim.verificationStatus === 'pending_verification'
+                ? ' ⏳ (بانتظار مراجعة التحويل)'
+                : ''
+            }`,
+          ].join('\n')
+        )
+      )
+      .catch(() => {});
+
+    // 6. Issue signed HttpOnly receipt cookie
+    const existingReceiptCookie = parseCookieHeader(request, ORDER_RECEIPT_COOKIE_NAME);
+    const updatedReceiptToken = createOrderReceiptToken(existingReceiptCookie, orderNumber);
+
+    const orderRecord = {
       order_number: orderNumber,
       customer: {
         name,
@@ -251,56 +567,14 @@ export async function POST(request: Request) {
       },
       payment: {
         method: payment_method,
-        status: payment_method === 'cod' ? 'pending' : 'pending_gateway',
+        status: finalPaymentStatus,
+        verified: isInstantlyVerified,
+        reference: referenceId || null,
       },
-      status: 'confirmed',
+      status: finalStatus,
       created_at: new Date().toISOString(),
       eta_days: govData ? govData.eta_days : '1–2 days',
     };
-
-    const maisonOrder: MaisonOrder = {
-      id: orderNumber,
-      customer: name,
-      phone,
-      gov: `${govData ? govData.name_ar : 'القاهرة'} — ${city || address}`,
-      items: validatedItems.map((i) => `${i.name_ar || i.name_en} (${i.size_ml}ml) × ${i.quantity}`).join(', '),
-      items_detail: validatedItems.map((i) => ({
-        product_id: i.product_id,
-        product_slug: i.product_slug,
-        name_en: i.name_en,
-        name_ar: i.name_ar,
-        size_ml: i.size_ml,
-        price: i.price,
-        quantity: i.quantity,
-        image: i.image,
-      })),
-      map_url: computedMapUrl,
-      map_coords: safeCoords,
-      total,
-      payment: payment_method === 'cod' ? 'COD' : payment_method,
-      status: 'Processing',
-      date: new Date().toISOString().split('T')[0],
-      is_new: true,
-    };
-
-    // 1. Save order persistently to disk
-    saveServerOrder(maisonOrder);
-
-    // 2. Register/update patron profile cleanly
-    saveServerPatron({
-      id: `patron_${Date.now()}`,
-      name,
-      phone,
-      email: email || undefined,
-      governorate: govData ? govData.name_en : 'Cairo',
-      city: city || '',
-      address,
-      registeredAt: new Date().getFullYear().toString(),
-    });
-
-    // 3. Issue signed HttpOnly receipt cookie so buyer can inspect unmasked tracking
-    const existingReceiptCookie = parseCookieHeader(request, ORDER_RECEIPT_COOKIE_NAME);
-    const updatedReceiptToken = createOrderReceiptToken(existingReceiptCookie, orderNumber);
 
     const response = NextResponse.json({
       success: true,
@@ -314,12 +588,9 @@ export async function POST(request: Request) {
     );
     return response;
   } catch (error: any) {
-    return NextResponse.json(
-      { message: 'Error creating order', error: error?.message || String(error) },
-      { status: 500 }
-    );
+    throw error;
   }
-}
+});
 
 // ADMIN ONLY: List all orders (contains PII: phones, addresses, GPS coordinates)
 export async function GET(request: Request) {
@@ -336,7 +607,7 @@ export async function GET(request: Request) {
   }
 }
 
-// ADMIN ONLY: Update order fulfillment status
+// ADMIN ONLY: Update order fulfillment status (enforces payment guard on Pending Payment orders)
 export async function PATCH(request: Request) {
   const denied = requireAdmin(request, 'Update Order Status');
   if (denied) return denied;
@@ -345,6 +616,24 @@ export async function PATCH(request: Request) {
     const { orderId, status } = await request.json();
     if (!orderId || !ALLOWED_STATUSES.has(status)) {
       return NextResponse.json({ message: 'Valid orderId and status are required' }, { status: 422 });
+    }
+
+    const order = getServerOrders().find((o) => o.id === String(orderId));
+    if (order && (status === 'Processing' || status === 'Shipped' || status === 'Delivered')) {
+      const claim = getPaymentClaimByOrder(order.id);
+      if (
+        order.paymentStatus === 'pending_verification' &&
+        claim &&
+        claim.verificationStatus === 'pending_verification'
+      ) {
+        return NextResponse.json(
+          {
+            message:
+              'Cannot move an unverified transfer order to fulfillment. Please verify/approve payment in Payment Vault first.',
+          },
+          { status: 409 }
+        );
+      }
     }
 
     const updated = updateServerOrderStatus(String(orderId), status);

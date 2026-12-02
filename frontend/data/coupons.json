@@ -6,7 +6,7 @@
     "value": 10,
     "min_order": 1000,
     "max_uses": 500,
-    "used_count": 14,
+    "used_count": 15,
     "is_active": true,
     "description": "خصم 10% ترحيبي لرواد الدار الجدد",
     "created_at": "2026-11-01"
@@ -31,7 +31,7 @@
     "min_order": 4000,
     "max_uses": 100,
     "used_count": 22,
-    "is_active": true,
+    "is_active": false,
     "description": "خصم فوري 500 جنيه على طلبات المجموعات والعطور",
     "created_at": "2026-11-15"
   },
@@ -43,7 +43,7 @@
     "min_order": 500,
     "max_uses": 1000,
     "used_count": 5,
-    "is_active": true,
+    "is_active": false,
     "description": "كود امتياز لوفينوس الرسمي",
     "created_at": "2026-11-20"
   }

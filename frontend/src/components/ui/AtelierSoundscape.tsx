@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
 import { motion } from 'framer-motion';
@@ -143,7 +143,7 @@ export const AtelierSoundscape: React.FC = () => {
         onClick={toggleSoundscape}
         whileHover={{ scale: 1.06 }}
         whileTap={{ scale: 0.94 }}
-        className="flex items-center gap-2 px-3 py-2.5 rounded-full shadow-2xl transition-all duration-300 border border-[#B08D57]/40 bg-[#161210]/90 backdrop-blur-md text-[#FDFBF7] hover:border-[#DFCA9B] hover:shadow-[0_8px_30px_rgba(176,141,87,0.3)] cursor-pointer group"
+        className="flex items-center gap-2 px-3 py-2.5 rounded-full shadow-2xl transition-all duration-300 border border-[#B08D57]/40 bg-[#260711]/90 backdrop-blur-md text-[#FBF6EE] hover:border-[#DFCA9B] hover:shadow-[0_8px_30px_rgba(176,141,87,0.3)] cursor-pointer group"
         aria-label={isPlaying ? 'Pause Atelier Soundscape' : 'Play Atelier Soundscape'}
         title={isArabic ? 'موسيقى مشغل العطور المحيطية' : 'Atelier Ambient Soundscape'}
       >

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -45,7 +45,7 @@ export const WhatsAppConcierge: React.FC = () => {
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
             transition={{ type: 'spring', stiffness: 260, damping: 20 }}
-            className="relative flex items-center gap-2 px-3 py-2 rounded-full shadow-xl transition-all duration-200 border border-[#B08D57]/60 bg-[#161210]/95 backdrop-blur-md text-[#FDFBF7] hover:border-[#DFCA9B] hover:shadow-[0_8px_28px_rgba(176,141,87,0.35)] group cursor-pointer"
+            className="relative flex items-center gap-2 px-3 py-2 rounded-full shadow-xl transition-all duration-200 border border-[#B08D57]/60 bg-[#260711]/95 backdrop-blur-md text-[#FBF6EE] hover:border-[#DFCA9B] hover:shadow-[0_8px_28px_rgba(176,141,87,0.35)] group cursor-pointer"
             aria-label={isArabic ? 'المستشار الخاص عبر واتساب' : 'WhatsApp VIP Concierge'}
           >
             {/* Pulsing beacon */}

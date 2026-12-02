@@ -79,7 +79,7 @@ export const Footer: React.FC = () => {
         <div className="flex flex-col md:flex-row items-start md:items-end justify-between border-b border-[#B08D57]/20 pb-16 gap-8">
           <div className="max-w-2xl">
             <span className="font-display text-xs tracking-[0.3em] text-[#B08D57] uppercase block mb-3 font-medium">
-              {isArabic ? 'دار العطور الفاخرة — القاهرة · باريس' : 'MAISON DE PARFUM — LE CAIRE · PARIS'}
+              {isArabic ? 'دار الأناقة والفخامة — القاهرة · باريس' : 'MAISON DE LUXE — LE CAIRE · PARIS'}
             </span>
             <div className="flex items-center gap-4">
               <img
@@ -102,7 +102,7 @@ export const Footer: React.FC = () => {
               className="text-lg sm:text-xl text-[#B08D57] mt-3 italic"
               style={{ fontFamily: isArabic ? "'Amiri', serif" : "'Pinyon Script', cursive" }}
             >
-              {isArabic ? 'خلاصة العطر — بإتقان مكاريوس' : 'Extrait de Parfum — Crafted by Makarious'}
+              {isArabic ? 'أزياء فاخرة، تجميل وعطور — بإتقان مكاريوس' : 'Haute Couture, Beauty & Parfums — Crafted by Makarious'}
             </p>
           </div>
 
@@ -116,15 +116,15 @@ export const Footer: React.FC = () => {
           {/* Col 1: Brand philosophy */}
           <div className="md:col-span-4 space-y-4">
             <h4 className="font-display text-xs tracking-[0.25em] text-[#B08D57] uppercase font-semibold">
-              {isArabic ? 'الفلسفة العطرية' : 'The Philosophy'}
+              {isArabic ? 'فلسفة الدار' : 'The Philosophy'}
             </h4>
             <p
               className="text-sm text-[#FDFBF7]/70 leading-relaxed max-w-sm"
               style={{ fontFamily: isArabic ? "'Amiri', serif" : "'EB Garamond', Georgia, serif" }}
             >
               {isArabic
-                ? 'دار عطور نيش مستقلة تمزج أسرار العطارة الكيميائية المصرية القديمة مع دقة ونقاء صناعة العطور الفرنسية الفاخرة. أربعة إبداعات حصرية تصاغ في دفعات محدودة بتركيز إكستري دو بارفان فائق الثبات.'
-                : 'An independent luxury perfume house bridging ancient Egyptian botanical alchemy with the quiet elegance of haute French perfumery. Four uncompromising Extraits de Parfum, hand-sealed in small artisanal batches.'}
+                ? 'دار فخامة مستقلة تجمع بين الأناقة المصرية الأصيلة ودقة دور الأزياء الباريسية الرفيعة؛ تقدم تشكيلة متكاملة من الأزياء الراقية، الإكسسوارات، مستحضرات التجميل، والعطور النادرة.'
+                : 'An independent luxury Maison bridging Egyptian heritage with the quiet elegance of Parisian haute couture — uniting bespoke fashion, accessories, beauty, and rare Extraits de Parfum.'}
             </p>
           </div>
 
@@ -240,11 +240,11 @@ export const Footer: React.FC = () => {
             {isArabic ? (
               <>
                 <span dir="ltr" className="ltr-isolate">© {new Date().getFullYear()}</span>{' '}
-                دار لوفينوس للعطور الفاخرة. جميع الحقوق محفوظة.
+                دار لوفينوس للأناقة والفخامة. جميع الحقوق محفوظة.
               </>
             ) : (
               <span dir="ltr" className="ltr-isolate">
-                © {new Date().getFullYear()} L’VENUS Maison de Parfum. All rights reserved.
+                © {new Date().getFullYear()} L’VENUS Maison de Luxe. All rights reserved.
               </span>
             )}
           </p>

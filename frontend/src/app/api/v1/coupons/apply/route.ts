@@ -1,10 +1,11 @@
 import { NextResponse } from 'next/server';
 import { getServerCoupons } from '@/lib/serverDb';
 import { checkRateLimit, getClientIp, isIpBlocked, logSecurityEvent } from '@/lib/security';
+import { withSentinel } from '@/lib/sentinel';
 
 export const dynamic = 'force-dynamic';
 
-export async function POST(request: Request) {
+export const POST = withSentinel('/api/v1/coupons/apply', 'backend', async (request: Request) => {
   const ip = getClientIp(request);
 
   if (isIpBlocked(ip)) {
@@ -65,7 +66,7 @@ export async function POST(request: Request) {
       },
       message: 'Coupon applied successfully',
     });
-  } catch {
-    return NextResponse.json({ message: 'Failed to process coupon' }, { status: 500 });
+  } catch (err) {
+    throw err;
   }
-}
+});

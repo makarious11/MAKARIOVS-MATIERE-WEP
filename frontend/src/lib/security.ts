@@ -6,9 +6,9 @@
 
 import crypto from 'crypto';
 import fs from 'fs';
-import os from 'os';
 import path from 'path';
 import { NextResponse } from 'next/server';
+import { getSqlDb, resolveDataDir } from '@/lib/sqlDatabase';
 
 export const ADMIN_COOKIE_NAME = 'lv_admin_session';
 export const PATRON_COOKIE_NAME = 'lv_patron_session';
@@ -25,35 +25,7 @@ const LOGIN_LOCKOUT_MS = 15 * 60 * 1000; // 15 minutes
 // 1. Storage Paths
 // ------------------------------------------------------------
 export function getSecurityDataDir(): string {
-  if (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME) {
-    const tmpDir = path.join(os.tmpdir(), 'lvenus-security');
-    try {
-      if (!fs.existsSync(tmpDir)) fs.mkdirSync(tmpDir, { recursive: true });
-    } catch {}
-    return tmpDir;
-  }
-
-  try {
-    if (fs.existsSync(path.join(process.cwd(), 'src'))) {
-      const d = path.join(process.cwd(), 'data');
-      if (!fs.existsSync(d)) fs.mkdirSync(d, { recursive: true });
-      return d;
-    }
-    const dInFrontend = path.join(process.cwd(), 'frontend', 'data');
-    if (fs.existsSync(path.join(process.cwd(), 'frontend'))) {
-      if (!fs.existsSync(dInFrontend)) fs.mkdirSync(dInFrontend, { recursive: true });
-      return dInFrontend;
-    }
-    const rootD = path.join(process.cwd(), 'data');
-    if (!fs.existsSync(rootD)) fs.mkdirSync(rootD, { recursive: true });
-    return rootD;
-  } catch {
-    const tmpDir = path.join(os.tmpdir(), 'lvenus-security');
-    try {
-      if (!fs.existsSync(tmpDir)) fs.mkdirSync(tmpDir, { recursive: true });
-    } catch {}
-    return tmpDir;
-  }
+  return resolveDataDir();
 }
 
 const ADMIN_SECURITY_FILE = () => path.join(getSecurityDataDir(), 'admin_security.json');
@@ -70,6 +42,7 @@ export interface AdminSecurityState {
   passwordHash?: string; // Set when admin rotates Master Key from Security Center
   sessionEpoch: number;
   loginFailures: Record<string, LoginFailureRecord>;
+  globalLoginFailures?: LoginFailureRecord;
   blockedIps: string[];
   updatedAt: string;
 }
@@ -87,10 +60,30 @@ export interface SecurityLogEntry {
 const g = globalThis as unknown as {
   __LV_ADMIN_SEC__?: AdminSecurityState;
   __LV_RATE_LIMITS__?: Map<string, { count: number; resetAt: number }>;
-  __LV_SEC_LOGS__?: SecurityLogEntry[];
 };
 
 function readSecurityState(): AdminSecurityState {
+  const db = getSqlDb();
+  if (db) {
+    try {
+      const row = db.prepare("SELECT value_json FROM security_kv WHERE key = 'admin_security'").get();
+      if (row?.value_json) {
+        const parsed = JSON.parse(row.value_json) as Partial<AdminSecurityState>;
+        const state: AdminSecurityState = {
+          sessionSecret: parsed.sessionSecret || crypto.randomBytes(32).toString('hex'),
+          passwordHash: parsed.passwordHash,
+          sessionEpoch: typeof parsed.sessionEpoch === 'number' ? parsed.sessionEpoch : 1,
+          loginFailures: parsed.loginFailures || {},
+          globalLoginFailures: parsed.globalLoginFailures,
+          blockedIps: Array.isArray(parsed.blockedIps) ? parsed.blockedIps : [],
+          updatedAt: parsed.updatedAt || new Date().toISOString(),
+        };
+        g.__LV_ADMIN_SEC__ = state;
+        return state;
+      }
+    } catch {}
+  }
+
   const filePath = ADMIN_SECURITY_FILE();
   try {
     if (fs.existsSync(filePath)) {
@@ -101,6 +94,7 @@ function readSecurityState(): AdminSecurityState {
         passwordHash: parsed.passwordHash,
         sessionEpoch: typeof parsed.sessionEpoch === 'number' ? parsed.sessionEpoch : 1,
         loginFailures: parsed.loginFailures || {},
+        globalLoginFailures: parsed.globalLoginFailures,
         blockedIps: Array.isArray(parsed.blockedIps) ? parsed.blockedIps : [],
         updatedAt: parsed.updatedAt || new Date().toISOString(),
       };
@@ -128,6 +122,18 @@ function readSecurityState(): AdminSecurityState {
 function writeSecurityState(state: AdminSecurityState): void {
   state.updatedAt = new Date().toISOString();
   g.__LV_ADMIN_SEC__ = state;
+  const db = getSqlDb();
+  if (db) {
+    try {
+      db.prepare('INSERT OR REPLACE INTO security_kv (key, value_json, updated_at) VALUES (?, ?, ?)').run(
+        'admin_security',
+        JSON.stringify(state),
+        state.updatedAt
+      );
+      return;
+    } catch {}
+  }
+
   try {
     const filePath = ADMIN_SECURITY_FILE();
     const dir = path.dirname(filePath);
@@ -138,25 +144,37 @@ function writeSecurityState(state: AdminSecurityState): void {
   }
 }
 
-function getEffectiveSigningSecret(): string {
+export function getEffectiveSigningSecret(): string {
   const envSecret = process.env.AUTH_SESSION_SECRET;
   if (envSecret && envSecret.length >= 32) return envSecret;
   return readSecurityState().sessionSecret;
 }
 
 // ------------------------------------------------------------
-// 2. Client IP Detection & Cookie Parsing
+// 2. Client IP Detection (Anti-Spoofing) & Cookie Parsing
 // ------------------------------------------------------------
 export function getClientIp(request: Request): string {
+  // Prefer platform-verified single-value edge headers over spoofable multi-hop X-Forwarded-For
+  const trustedEdgeIp =
+    request.headers.get('cf-connecting-ip') ||
+    request.headers.get('x-vercel-forwarded-for') ||
+    request.headers.get('x-real-ip');
+
+  if (trustedEdgeIp) {
+    const clean = trustedEdgeIp.split(',')[0]?.trim();
+    if (clean && /^[0-9a-fA-F.:]+$/.test(clean)) return clean;
+  }
+
+  // Only trust X-Forwarded-For when running behind a reverse proxy (use right-most proxy hop if present)
   const forwarded = request.headers.get('x-forwarded-for');
-  if (forwarded) {
-    const first = forwarded.split(',')[0]?.trim();
-    if (first && /^[0-9a-fA-F.:]+$/.test(first)) return first;
+  if (forwarded && process.env.TRUST_PROXY_IP_HEADERS === 'true') {
+    const hops = forwarded
+      .split(',')
+      .map((s) => s.trim())
+      .filter((s) => /^[0-9a-fA-F.:]+$/.test(s));
+    if (hops.length > 0) return hops[hops.length - 1];
   }
-  const realIp = request.headers.get('x-real-ip') || request.headers.get('cf-connecting-ip');
-  if (realIp && /^[0-9a-fA-F.:]+$/.test(realIp.trim())) {
-    return realIp.trim();
-  }
+
   return '127.0.0.1';
 }
 
@@ -474,17 +492,29 @@ export function checkAdminLoginLockout(ip: string): {
   retryAfterSeconds: number;
 } {
   const state = readSecurityState();
-  const rec = state.loginFailures[ip];
-  if (!rec) return { locked: false, retryAfterSeconds: 0 };
+  const now = Date.now();
 
-  if (rec.lockedUntil && Date.now() < rec.lockedUntil) {
+  // 1. Global distributed brute-force guard (stops botnets or IP rotation)
+  const gRec = state.globalLoginFailures;
+  if (gRec && gRec.lockedUntil && now < gRec.lockedUntil) {
     return {
       locked: true,
-      retryAfterSeconds: Math.ceil((rec.lockedUntil - Date.now()) / 1000),
+      retryAfterSeconds: Math.ceil((gRec.lockedUntil - now) / 1000),
     };
   }
 
-  if (Date.now() - rec.firstAt > LOGIN_LOCKOUT_MS) {
+  // 2. Per-IP lockout check
+  const rec = state.loginFailures[ip];
+  if (!rec) return { locked: false, retryAfterSeconds: 0 };
+
+  if (rec.lockedUntil && now < rec.lockedUntil) {
+    return {
+      locked: true,
+      retryAfterSeconds: Math.ceil((rec.lockedUntil - now) / 1000),
+    };
+  }
+
+  if (now - rec.firstAt > LOGIN_LOCKOUT_MS) {
     delete state.loginFailures[ip];
     writeSecurityState(state);
   }
@@ -506,6 +536,14 @@ export function recordFailedAdminLogin(ip: string): {
     rec.count += 1;
   }
 
+  // Global distributed brute-force counter (max 15 total failed attempts across ALL IPs in 15 mins)
+  let gRec = state.globalLoginFailures;
+  if (!gRec || now - gRec.firstAt > LOGIN_LOCKOUT_MS) {
+    gRec = { count: 1, firstAt: now, lockedUntil: 0 };
+  } else {
+    gRec.count += 1;
+  }
+
   let locked = false;
   let retryAfterSeconds = 0;
 
@@ -515,7 +553,14 @@ export function recordFailedAdminLogin(ip: string): {
     retryAfterSeconds = Math.ceil(LOGIN_LOCKOUT_MS / 1000);
   }
 
+  if (gRec.count >= 15) {
+    gRec.lockedUntil = now + LOGIN_LOCKOUT_MS;
+    locked = true;
+    retryAfterSeconds = Math.ceil(LOGIN_LOCKOUT_MS / 1000);
+  }
+
   state.loginFailures[ip] = rec;
+  state.globalLoginFailures = gRec;
   writeSecurityState(state);
 
   logSecurityEvent({
@@ -524,7 +569,7 @@ export function recordFailedAdminLogin(ip: string): {
     ip,
     path: 'POST /api/v1/admin/auth',
     details: locked
-      ? `IP locked out for 15 minutes after ${rec.count} failed passcode attempts`
+      ? `Admin portal locked out for 15 minutes after repeated failed passcode attempts (IP:${rec.count}, Global:${gRec.count})`
       : `Invalid admin key attempt (${rec.count}/${MAX_LOGIN_FAILURES})`,
   });
 
@@ -537,8 +582,16 @@ export function recordFailedAdminLogin(ip: string): {
 
 export function clearAdminLoginFailures(ip: string): void {
   const state = readSecurityState();
+  let changed = false;
   if (state.loginFailures[ip]) {
     delete state.loginFailures[ip];
+    changed = true;
+  }
+  if (state.globalLoginFailures) {
+    delete state.globalLoginFailures;
+    changed = true;
+  }
+  if (changed) {
     writeSecurityState(state);
   }
 }
@@ -589,39 +642,54 @@ export function checkRateLimit(
 // 6. Security Audit Logging
 // ------------------------------------------------------------
 export function getSecurityLogs(): SecurityLogEntry[] {
-  if (Array.isArray(g.__LV_SEC_LOGS__)) {
-    return g.__LV_SEC_LOGS__;
+  const db = getSqlDb();
+  if (db) {
+    try {
+      const row = db.prepare("SELECT value_json FROM security_kv WHERE key = 'security_logs'").get();
+      if (row?.value_json) {
+        const parsed = JSON.parse(row.value_json);
+        return Array.isArray(parsed) ? parsed : [];
+      }
+      return [];
+    } catch {}
   }
+
   try {
     const filePath = SECURITY_LOGS_FILE();
     if (!fs.existsSync(filePath)) return [];
     const raw = fs.readFileSync(filePath, 'utf8');
     const parsed = JSON.parse(raw);
-    const logs = Array.isArray(parsed) ? parsed : [];
-    g.__LV_SEC_LOGS__ = logs;
-    return logs;
+    return Array.isArray(parsed) ? parsed : [];
   } catch {
-    return g.__LV_SEC_LOGS__ || [];
+    return [];
   }
 }
 
 export function logSecurityEvent(entry: Omit<SecurityLogEntry, 'id' | 'timestamp'>): void {
-  const record: SecurityLogEntry = {
-    id: `sec_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
-    timestamp: new Date().toISOString(),
-    ...entry,
-  };
-  const logs = getSecurityLogs();
-  const nextLogs = [record, ...logs].slice(0, 300);
-  g.__LV_SEC_LOGS__ = nextLogs;
-
   try {
+    const logs = getSecurityLogs();
+    const record: SecurityLogEntry = {
+      id: `sec_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
+      timestamp: new Date().toISOString(),
+      ...entry,
+    };
+    const nextLogs = [record, ...logs].slice(0, 300);
+    const db = getSqlDb();
+    if (db) {
+      db.prepare('INSERT OR REPLACE INTO security_kv (key, value_json, updated_at) VALUES (?, ?, ?)').run(
+        'security_logs',
+        JSON.stringify(nextLogs),
+        record.timestamp
+      );
+      return;
+    }
+
     const filePath = SECURITY_LOGS_FILE();
     const dir = path.dirname(filePath);
     if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(filePath, JSON.stringify(nextLogs, null, 2), 'utf8');
   } catch {
-    // Non-fatal in read-only environments; memory cache preserves recent logs
+    // Non-fatal in read-only environments
   }
 }
 
@@ -637,11 +705,19 @@ export function clearSecurityLogs(ip: string): SecurityLogEntry[] {
       details: 'Security audit log archive cleared by Admin',
     },
   ];
-  g.__LV_SEC_LOGS__ = resetLog;
+  const db = getSqlDb();
+  if (db) {
+    try {
+      db.prepare('INSERT OR REPLACE INTO security_kv (key, value_json, updated_at) VALUES (?, ?, ?)').run(
+        'security_logs',
+        JSON.stringify(resetLog),
+        resetLog[0].timestamp
+      );
+      return resetLog;
+    } catch {}
+  }
   try {
     const filePath = SECURITY_LOGS_FILE();
-    const dir = path.dirname(filePath);
-    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(filePath, JSON.stringify(resetLog, null, 2), 'utf8');
   } catch {}
   return resetLog;

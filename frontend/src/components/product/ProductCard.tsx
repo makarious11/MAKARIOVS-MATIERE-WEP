@@ -26,12 +26,18 @@ export const ProductCard: React.FC<ProductCardProps> = ({ perfume, isArabic = fa
   const { addItem } = useCartStore();
   const { openCart } = useUIStore();
 
-  const defaultVariant = perfume.variants.find((v) => v.is_default) || perfume.variants[0];
+  const totalStock = perfume.variants.reduce((sum, v) => sum + (v.stock || 0), 0);
+  const isOutOfStock = totalStock <= 0;
+  const availableVariant =
+    perfume.variants.find((v) => v.is_default && v.stock > 0) ||
+    perfume.variants.find((v) => v.stock > 0) ||
+    perfume.variants[0];
   const lowestPrice = Math.min(...perfume.variants.map((v) => v.price));
 
   const handleQuickAdd = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    if (isOutOfStock || !availableVariant || availableVariant.stock <= 0) return;
     const productPayload: any = {
       id: perfume.id,
       slug: perfume.slug,
@@ -42,7 +48,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ perfume, isArabic = fa
       images: [{ id: 1, product_id: perfume.id, url: perfume.images.bottle, alt_en: perfume.name_en, alt_ar: perfume.name_ar, sort_order: 1 }],
       variants: perfume.variants,
     };
-    addItem(productPayload, defaultVariant, 1);
+    addItem(productPayload, availableVariant, 1);
     openCart();
   };
 
@@ -66,16 +72,16 @@ export const ProductCard: React.FC<ProductCardProps> = ({ perfume, isArabic = fa
             e.preventDefault();
             setIsLiked(!isLiked);
           }}
-          className="p-1.5 rounded-full text-[#3A332D]/40 dark:text-[#DFCA9B]/50 hover:text-[#6B1D2F] transition-colors cursor-pointer"
+          className="p-1.5 rounded-full text-[#3A332D]/40 dark:text-[#DFCA9B]/50 hover:text-[#6B0F26] transition-colors cursor-pointer"
           aria-label="Save to wishlist"
         >
-          <Heart size={18} className={isLiked ? 'fill-[#6B1D2F] text-[#6B1D2F]' : ''} />
+          <Heart size={18} className={isLiked ? 'fill-[#6B0F26] text-[#6B0F26]' : ''} />
         </button>
       </div>
 
       {/* Main Image in Arch Frame */}
       <Link href={productUrl} className="relative block w-full aspect-[4/5] my-2 overflow-hidden">
-        <ArchFrame className="w-full h-full" bgColor="bg-[#F1EADA] dark:bg-[#1C1613]">
+        <ArchFrame className="w-full h-full" bgColor="bg-[#F2E6D5] dark:bg-[#1C1613]">
           {/* Bottle with hover lift animation */}
           <motion.div
             animate={{ y: isHovered ? -10 : 0, scale: isHovered ? 1.04 : 1 }}
@@ -86,11 +92,21 @@ export const ProductCard: React.FC<ProductCardProps> = ({ perfume, isArabic = fa
               src={perfume.images.bottle}
               alt={isArabic ? perfume.name_ar : perfume.name_en}
               fill
-              className="object-cover transition-all duration-600 group-hover:scale-105"
+              className={`object-cover transition-all duration-600 group-hover:scale-105 ${
+                isOutOfStock ? 'opacity-65 grayscale-[30%]' : ''
+              }`}
               sizes="(max-width: 768px) 100vw, 35vw"
             />
           </motion.div>
         </ArchFrame>
+
+        {isOutOfStock && (
+          <div className="absolute inset-x-4 top-4 z-20 flex justify-center pointer-events-none">
+            <span className="px-3.5 py-1 rounded-full bg-[#14110F]/90 dark:bg-[#0D0A08]/95 text-[#FBF6EE] border border-[#B08D57]/60 text-[10px] font-display uppercase tracking-[0.2em] shadow-lg">
+              {isArabic ? 'نفذت الكمية' : 'Out of Stock'}
+            </span>
+          </div>
+        )}
 
         {/* Floating rotating Venus wax seal in corner on hover */}
         <motion.div
@@ -114,8 +130,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({ perfume, isArabic = fa
           </div>
 
           {/* Name & Tagline */}
-          <Link href={productUrl} className="group-hover:text-[#6B1D2F] dark:group-hover:text-[#DFCA9B] transition-colors">
-            <h3 className="font-display uppercase text-lg sm:text-xl md:text-2xl tracking-widest text-[#14110F] dark:text-[#FDFBF7]">
+          <Link href={productUrl} className="group-hover:text-[#6B0F26] dark:group-hover:text-[#DFCA9B] transition-colors">
+            <h3 className="font-display uppercase text-lg sm:text-xl md:text-2xl tracking-widest text-[#14110F] dark:text-[#FBF6EE]">
               {isArabic ? perfume.name_ar : perfume.name_en}
             </h3>
           </Link>
@@ -124,7 +140,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ perfume, isArabic = fa
           </p>
 
           {/* Key Notes */}
-          <p className="font-display text-[10px] uppercase tracking-widest text-[#3A332D]/75 dark:text-[#FDFBF7]/70 mt-2 line-clamp-1">
+          <p className="font-display text-[10px] uppercase tracking-widest text-[#3A332D]/75 dark:text-[#FBF6EE]/70 mt-2 line-clamp-1">
             {(isArabic ? perfume.top_notes_ar : perfume.top_notes_en).slice(0, 3).join(' · ')}
           </p>
         </div>
@@ -132,25 +148,34 @@ export const ProductCard: React.FC<ProductCardProps> = ({ perfume, isArabic = fa
         {/* Bottom row: Price from + Quick Add Button */}
         <div className="pt-3 border-t border-[#B08D57]/20 flex items-center justify-between">
           <div>
-            <span className="font-body text-[10px] text-[#3A332D]/60 dark:text-[#FDFBF7]/60 uppercase tracking-wider block">
+            <span className="font-body text-[10px] text-[#3A332D]/60 dark:text-[#FBF6EE]/60 uppercase tracking-wider block">
               {isArabic ? 'يبدأ من' : 'From'}
             </span>
-            <div className="font-display text-base font-semibold text-[#14110F] dark:text-[#FDFBF7]">
+            <div className="font-display text-base font-semibold text-[#14110F] dark:text-[#FBF6EE]">
               <Price amount={lowestPrice} />
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            <button
-              onClick={handleQuickAdd}
-              className="p-2.5 rounded-full bg-[#14110F] dark:bg-[#1E1815] text-[#FDFBF7] hover:bg-[#6B1D2F] dark:hover:bg-[#8A1D2E] border border-[#B08D57]/30 hover:shadow-md transition-colors cursor-pointer"
-              aria-label="Quick Add to Bag"
-            >
-              <Plus size={16} />
-            </button>
+            {isOutOfStock ? (
+              <Link
+                href={productUrl}
+                className="px-3.5 py-2 rounded-full bg-[#6B1D2F]/15 dark:bg-[#6B1D2F]/30 text-[#6B1D2F] dark:text-[#DFCA9B] border border-[#6B1D2F]/30 dark:border-[#B08D57]/40 text-[10px] font-display uppercase tracking-wider hover:bg-[#6B1D2F] hover:text-[#FDFBF7] transition-colors"
+              >
+                {isArabic ? 'نفذت الكمية' : 'Sold Out'}
+              </Link>
+            ) : (
+              <button
+                onClick={handleQuickAdd}
+                className="p-2.5 rounded-full bg-[#14110F] dark:bg-[#1E1815] text-[#FDFBF7] hover:bg-[#6B1D2F] dark:hover:bg-[#8A1D2E] border border-[#B08D57]/30 hover:shadow-md transition-colors cursor-pointer"
+                aria-label="Quick Add to Bag"
+              >
+                <Plus size={16} />
+              </button>
+            )}
             <Link
               href={productUrl}
-              className="hidden sm:inline-flex p-2.5 rounded-full border border-[#14110F]/20 dark:border-[#B08D57]/30 text-[#14110F] dark:text-[#FDFBF7] hover:border-[#6B1D2F] hover:text-[#6B1D2F] transition-colors cursor-pointer"
+              className="hidden sm:inline-flex p-2.5 rounded-full border border-[#14110F]/20 dark:border-[#B08D57]/30 text-[#14110F] dark:text-[#FBF6EE] hover:border-[#6B0F26] hover:text-[#6B0F26] transition-colors cursor-pointer"
               aria-label="View Product"
             >
               <ArrowUpRight size={16} />

@@ -9,9 +9,9 @@ import { ReviewsMarquee } from '@/components/home/ReviewsMarquee';
 import { FinalCTA } from '@/components/home/FinalCTA';
 
 export const metadata: Metadata = {
-  title: "L’VENUS — Maison de Parfum | Le Caire · Paris",
+  title: 'L’VENUS',
   description:
-    'Extrait de Parfum — Crafted by Makarious. Discover four rare fragrances rooted in Egyptian botanical alchemy and Parisian elegance.',
+    'L’VENUS — Crafted by Makarious. A luxury Maison uniting haute couture, accessories, beauty, and rare fragrances rooted in Egyptian heritage and Parisian elegance.',
 };
 
 export default async function HomePage() {

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
 import { useCurrencyStore, CURRENCIES, CurrencyCode } from '@/store/currencyStore';
@@ -53,8 +53,8 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({ darkSurface 
         }}
         className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-display tracking-widest transition-colors cursor-pointer ${
           darkSurface
-            ? 'border-[#B08D57]/60 bg-[#161210]/85 text-[#FDFBF7] hover:border-[#DFCA9B]'
-            : 'border-[#B08D57]/35 bg-[#FDFBF7]/90 dark:bg-[#161210]/85 text-[#14110F] dark:text-[#FDFBF7] hover:border-[#B08D57]'
+            ? 'border-[#B08D57]/60 bg-[#260711]/85 text-[#FBF6EE] hover:border-[#DFCA9B]'
+            : 'border-[#B08D57]/35 bg-[#FBF6EE]/90 dark:bg-[#260711]/85 text-[#14110F] dark:text-[#FBF6EE] hover:border-[#B08D57]'
         }`}
         aria-label="Select Currency"
         aria-expanded={isOpen}
@@ -73,7 +73,7 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({ darkSurface 
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -6, scale: 0.96 }}
             transition={{ duration: 0.16 }}
-            className={`absolute ${isArabic ? 'left-0' : 'right-0'} mt-1.5 w-36 rounded-xl border border-[#B08D57]/40 bg-[#FDFBF7] dark:bg-[#161210] shadow-2xl py-1 z-50 overflow-hidden`}
+            className={`absolute ${isArabic ? 'left-0' : 'right-0'} mt-1.5 w-36 rounded-xl border border-[#B08D57]/40 bg-[#FBF6EE] dark:bg-[#260711] shadow-2xl py-1 z-50 overflow-hidden`}
           >
             {(Object.keys(CURRENCIES) as CurrencyCode[]).map((code) => {
               const item = CURRENCIES[code];
@@ -89,7 +89,7 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({ darkSurface 
                   className={`w-full flex items-center justify-between px-3 py-2 text-xs transition-colors cursor-pointer ${
                     isSelected
                       ? 'bg-[#B08D57]/15 text-[#8C6E3D] dark:text-[#DFCA9B] font-semibold'
-                      : 'text-[#14110F] dark:text-[#FDFBF7] hover:bg-[#B08D57]/10'
+                      : 'text-[#14110F] dark:text-[#FBF6EE] hover:bg-[#B08D57]/10'
                   }`}
                 >
                   <span className="font-display tracking-wider">{item.code}</span>

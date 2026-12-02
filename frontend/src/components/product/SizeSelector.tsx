@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React from 'react';
 import { Price } from '@/components/ui/Price';
@@ -35,7 +35,7 @@ export const SizeSelector: React.FC<SizeSelectorProps> = ({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <span className="font-display text-xs tracking-widest uppercase text-[#14110F] dark:text-[#FDFBF7]">
+        <span className="font-display text-xs tracking-widest uppercase text-[#14110F] dark:text-[#FBF6EE]">
           {isArabic ? 'الحجم والتركيز' : 'Size Selection'}
         </span>
         <span dir="ltr" className="ltr-isolate font-body text-xs text-[#8C6E3D] dark:text-[#DFCA9B]/80 italic">
@@ -76,8 +76,8 @@ export const SizeSelector: React.FC<SizeSelectorProps> = ({
                 items.length === 1 ? 'flex-row items-center justify-between px-6' : 'flex-col items-center justify-between'
               } gap-2 cursor-pointer ${
                 isSelected
-                  ? 'bg-[#14110F] dark:bg-[#201815] text-[#FDFBF7] border-[#B08D57] shadow-lg scale-102 ring-1 ring-[#B08D57]'
-                  : 'bg-[#F1EADA]/60 dark:bg-[#161210] text-[#14110F] dark:text-[#FDFBF7] border-[#B08D57]/30 dark:border-[#B08D57]/40 hover:border-[#B08D57] hover:bg-[#F1EADA] dark:hover:bg-[#1C1613]'
+                  ? 'bg-[#14110F] dark:bg-[#201815] text-[#FBF6EE] border-[#B08D57] shadow-lg scale-102 ring-1 ring-[#B08D57]'
+                  : 'bg-[#F2E6D5]/60 dark:bg-[#260711] text-[#14110F] dark:text-[#FBF6EE] border-[#B08D57]/30 dark:border-[#B08D57]/40 hover:border-[#B08D57] hover:bg-[#F2E6D5] dark:hover:bg-[#1C1613]'
               }`}
             >
               <div className="flex items-center gap-3">
@@ -103,7 +103,7 @@ export const SizeSelector: React.FC<SizeSelectorProps> = ({
                       fill={isSelected ? 'rgba(176,141,87,0.2)' : 'none'}
                     />
                     {/* Wax seal dot */}
-                    <circle cx="12" cy="24" r="2.5" fill="#6B1D2F" />
+                    <circle cx="12" cy="24" r="2.5" fill="#6B0F26" />
                   </svg>
                 </div>
 

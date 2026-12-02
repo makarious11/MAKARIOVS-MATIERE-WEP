@@ -53,22 +53,24 @@ function applySecurityHeaders(response: NextResponse, pathname: string): NextRes
     'camera=(), microphone=(), geolocation=(self), payment=(self)'
   );
 
-  // Content Security Policy tuned to protect against XSS while allowing Google Fonts, Nominatim Geocoding & Next.js
+  // Content Security Policy tuned to protect against XSS while allowing Google Fonts, Nominatim Geocoding, Tesseract OCR & Next.js
   const scriptSrc = isDev
-    ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'"
-    : "script-src 'self' 'unsafe-inline'";
+    ? "script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'"
+    : "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'";
   const connectSrc = isDev
-    ? "connect-src 'self' https://nominatim.openstreetmap.org http://localhost:* ws://localhost:*"
-    : "connect-src 'self' https://nominatim.openstreetmap.org";
+    ? "connect-src 'self' https://nominatim.openstreetmap.org https://tessdata.projectnaptha.com https://cdn.jsdelivr.net http://localhost:* ws://localhost:*"
+    : "connect-src 'self' https://nominatim.openstreetmap.org https://tessdata.projectnaptha.com https://cdn.jsdelivr.net";
 
   const csp = [
     "default-src 'self'",
     scriptSrc,
+    "worker-src 'self' blob:",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com data:",
     "img-src 'self' data: blob: https:",
     "media-src 'self' data: blob:",
     connectSrc,
+    "frame-src 'self' https://accept.paymob.com",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
@@ -176,5 +178,5 @@ export default function proxy(request: NextRequest) {
 
 export const config = {
   // Run security middleware on all pages & API routes, skipping purely static bundles
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|images/|brand/).*)'],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|images/|brand/|tesseract/).*)'],
 };

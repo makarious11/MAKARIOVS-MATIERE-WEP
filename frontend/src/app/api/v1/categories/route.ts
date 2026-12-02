@@ -47,7 +47,6 @@ export async function POST(request: Request) {
     }
 
     const sanitizedCategory = {
-      ...body,
       id: sanitizeText(body.id || `cat-${cleanSlug}`, 60),
       slug: cleanSlug,
       name_en: sanitizeText(body.name_en, 100),

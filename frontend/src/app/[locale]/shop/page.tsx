@@ -216,17 +216,17 @@ export default function LocalizedShopPage({ params }: PageProps) {
   ];
 
   return (
-    <div className="relative min-h-screen bg-[#FDFBF7] dark:bg-[#0D0A08] text-[#14110F] dark:text-[#FDFBF7] select-none transition-colors duration-300">
+    <div className="relative min-h-screen bg-[#FBF6EE] dark:bg-[#17040A] text-[#14110F] dark:text-[#FBF6EE] select-none transition-colors duration-300">
       {/* Hero Banner */}
       <section
         className="relative w-full h-[46vh] min-h-[350px] flex flex-col items-center justify-center overflow-hidden"
-        style={{ background: '#0D0A08' }}
+        style={{ background: '#17040A' }}
       >
         <BotanicalPattern opacity={0.08} inverted />
 
         {/* Breadcrumb */}
         <span
-          className={`absolute top-6 ${isArabic ? 'right-6 sm:right-10' : 'left-6 sm:left-10'} font-display text-[10px] uppercase tracking-[0.3em] text-[#FDFBF7]/50 z-10`}
+          className={`absolute top-6 ${isArabic ? 'right-6 sm:right-10' : 'left-6 sm:left-10'} font-display text-[10px] uppercase tracking-[0.3em] text-[#FBF6EE]/50 z-10`}
         >
           {isArabic ? 'دار لوفينوس للأناقة / الكاتالوج الملكي' : 'Maison L’VENUS / Royal Catalog'}
         </span>
@@ -236,8 +236,8 @@ export default function LocalizedShopPage({ params }: PageProps) {
           className="relative z-10 text-center uppercase leading-tight text-5xl sm:text-7xl md:text-8xl px-4"
           style={{
             fontFamily: isArabic ? "'Noto Naskh Arabic', 'Cairo', serif" : "'Cormorant Garamond', Georgia, serif",
-            color: isArabic ? '#FDFBF7' : 'transparent',
-            WebkitTextStroke: isArabic ? 'none' : '1.5px #FDFBF7',
+            color: isArabic ? '#FBF6EE' : 'transparent',
+            WebkitTextStroke: isArabic ? 'none' : '1.5px #FBF6EE',
             textShadow: isArabic ? '0 4px 28px rgba(176,141,87,0.35)' : 'none',
             letterSpacing: isArabic ? '0.01em' : '0.08em',
             fontWeight: isArabic ? 500 : 300,
@@ -271,14 +271,14 @@ export default function LocalizedShopPage({ params }: PageProps) {
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
         {/* Navigation Mode Switcher: Categories vs All Products */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-6 mb-12 border-b border-[#B08D57]/20 pb-6">
-          <div className="flex items-center gap-2 p-1.5 rounded-full bg-[#F1EADA] dark:bg-[#1C1613] border border-[#B08D57]/30 shadow-inner">
+          <div className="flex items-center gap-2 p-1.5 rounded-full bg-[#F2E6D5] dark:bg-[#1C1613] border border-[#B08D57]/30 shadow-inner">
             <button
               type="button"
               onClick={() => setViewMode('categories')}
               className={`flex items-center gap-2 px-5 py-2 rounded-full font-display text-xs uppercase tracking-widest transition-all cursor-pointer ${
                 viewMode === 'categories'
-                  ? 'bg-[#6B1D2F] text-[#FDFBF7] shadow-md font-semibold'
-                  : 'text-[#3A332D] dark:text-[#FDFBF7]/70 hover:text-[#14110F] dark:hover:text-[#FDFBF7]'
+                  ? 'bg-[#6B0F26] text-[#FBF6EE] shadow-md font-semibold'
+                  : 'text-[#3A332D] dark:text-[#FBF6EE]/70 hover:text-[#14110F] dark:hover:text-[#FBF6EE]'
               }`}
             >
               <Layers size={14} />
@@ -293,8 +293,8 @@ export default function LocalizedShopPage({ params }: PageProps) {
               }}
               className={`flex items-center gap-2 px-5 py-2 rounded-full font-display text-xs uppercase tracking-widest transition-all cursor-pointer ${
                 viewMode === 'products'
-                  ? 'bg-[#6B1D2F] text-[#FDFBF7] shadow-md font-semibold'
-                  : 'text-[#3A332D] dark:text-[#FDFBF7]/70 hover:text-[#14110F] dark:hover:text-[#FDFBF7]'
+                  ? 'bg-[#6B0F26] text-[#FBF6EE] shadow-md font-semibold'
+                  : 'text-[#3A332D] dark:text-[#FBF6EE]/70 hover:text-[#14110F] dark:hover:text-[#FBF6EE]'
               }`}
             >
               <LayoutGrid size={14} />
@@ -330,7 +330,7 @@ export default function LocalizedShopPage({ params }: PageProps) {
               <span className="font-display text-xs uppercase tracking-[0.3em] text-[#B08D57]">
                 {isArabic ? 'أقسام إبداعات لوفينوس' : 'The Signature Collections'}
               </span>
-              <h2 className="text-3xl sm:text-4xl font-serif text-[#14110F] dark:text-[#FDFBF7]">
+              <h2 className="text-3xl sm:text-4xl font-serif text-[#14110F] dark:text-[#FBF6EE]">
                 {isArabic ? 'اختر الصنف لاستكشاف الأنواع والألوان' : 'Select a Category to Explore Shades & Items'}
               </h2>
               <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-300">
@@ -345,16 +345,16 @@ export default function LocalizedShopPage({ params }: PageProps) {
               {mainCategoriesList.map((cat, idx) => (
                 <div
                   key={cat.id}
-                  className="group relative flex flex-col rounded-3xl overflow-hidden ios-glass-card border border-white/60 dark:border-[#B08D57]/30 shadow-lg hover:shadow-2xl transition-all duration-500 bg-[#FAF7F2] dark:bg-[#161210]"
+                  className="group relative flex flex-col rounded-3xl overflow-hidden ios-glass-card border border-white/60 dark:border-[#B08D57]/30 shadow-lg hover:shadow-2xl transition-all duration-500 bg-[#FAF7F2] dark:bg-[#260711]"
                 >
                   {/* Top Badge Accent */}
                   <div className="absolute top-5 inset-x-5 z-20 flex items-center justify-between pointer-events-none">
-                    <span className="px-3.5 py-1 rounded-full text-[10px] font-display uppercase tracking-widest bg-white/80 dark:bg-black/70 backdrop-blur-md text-[#6B1D2F] dark:text-[#DFCA9B] border border-[#B08D57]/30 font-semibold shadow-sm">
+                    <span className="px-3.5 py-1 rounded-full text-[10px] font-display uppercase tracking-widest bg-white/80 dark:bg-black/70 backdrop-blur-md text-[#6B0F26] dark:text-[#DFCA9B] border border-[#B08D57]/30 font-semibold shadow-sm">
                       {isArabic ? cat.badge_ar : cat.badge_en}
                     </span>
 
                     {cat.isNew && (
-                      <span className="px-3 py-1 rounded-full text-[10px] font-display uppercase tracking-widest bg-[#6B1D2F] text-white shadow-md flex items-center gap-1 font-bold">
+                      <span className="px-3 py-1 rounded-full text-[10px] font-display uppercase tracking-widest bg-[#6B0F26] text-white shadow-md flex items-center gap-1 font-bold">
                         <Sparkles size={10} className="text-[#DFCA9B]" />
                         <span>{isArabic ? 'إصدار 3D' : '3D Edition'}</span>
                       </span>
@@ -362,7 +362,7 @@ export default function LocalizedShopPage({ params }: PageProps) {
                   </div>
 
                   {/* Arched Visual Area — full portrait fit matching the arch frame */}
-                  <div className="relative w-full h-80 sm:h-96 flex items-end justify-center overflow-hidden bg-gradient-to-b from-[#F1EADA]/60 to-[#FAF7F2] dark:from-[#1C1613] dark:to-[#161210] px-8 pt-6">
+                  <div className="relative w-full h-80 sm:h-96 flex items-end justify-center overflow-hidden bg-gradient-to-b from-[#F2E6D5]/60 to-[#FAF7F2] dark:from-[#1C1613] dark:to-[#260711] px-8 pt-6">
                     <div className="relative z-10 w-full max-w-[300px] h-full rounded-t-[160px] overflow-hidden border border-b-0 border-[#B08D57]/30 bg-[#F5EFE6] dark:bg-[#201815] shadow-xl">
                       <Image
                         src={cat.image}
@@ -380,7 +380,7 @@ export default function LocalizedShopPage({ params }: PageProps) {
                       <span className="text-[11px] font-display uppercase tracking-[0.2em] text-[#B08D57] font-semibold block">
                         {isArabic ? cat.chapter_ar : cat.chapter_en}
                       </span>
-                      <h3 className="text-2xl sm:text-3xl font-serif text-[#14110F] dark:text-[#FDFBF7]">
+                      <h3 className="text-2xl sm:text-3xl font-serif text-[#14110F] dark:text-[#FBF6EE]">
                         {isArabic ? cat.title_ar : cat.title_en}
                       </h3>
                       <p className="text-xs text-[#8C6E3D] dark:text-[#DFCA9B] font-serif italic">
@@ -420,7 +420,7 @@ export default function LocalizedShopPage({ params }: PageProps) {
                         {(isArabic ? cat.highlights_ar : cat.highlights_en).map((h) => (
                           <span
                             key={h}
-                            className="text-[10px] uppercase tracking-wider px-2.5 py-1 rounded-full bg-white/70 dark:bg-stone-900/60 text-[#3A332D] dark:text-[#FDFBF7]/80 border border-[#B08D57]/20"
+                            className="text-[10px] uppercase tracking-wider px-2.5 py-1 rounded-full bg-white/70 dark:bg-stone-900/60 text-[#3A332D] dark:text-[#FBF6EE]/80 border border-[#B08D57]/20"
                           >
                             {h}
                           </span>
@@ -438,7 +438,7 @@ export default function LocalizedShopPage({ params }: PageProps) {
                         {cat.specialUrl ? (
                           <Link
                             href={cat.specialUrl}
-                            className="flex-1 sm:flex-none px-6 py-2.5 rounded-full bg-[#6B1D2F] text-[#FDFBF7] hover:bg-[#8A1D2E] text-xs font-display uppercase tracking-widest transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer font-semibold"
+                            className="flex-1 sm:flex-none px-6 py-2.5 rounded-full bg-[#6B0F26] text-[#FBF6EE] hover:bg-[#8B1835] text-xs font-display uppercase tracking-widest transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer font-semibold"
                           >
                             <span>{isArabic ? cat.action_ar : cat.action_en}</span>
                             <Sparkles size={13} className="text-[#DFCA9B]" />
@@ -447,7 +447,7 @@ export default function LocalizedShopPage({ params }: PageProps) {
                           <button
                             type="button"
                             onClick={() => selectCategory(cat.id)}
-                            className="flex-1 sm:flex-none px-6 py-2.5 rounded-full bg-[#14110F] dark:bg-[#1E1714] text-[#FDFBF7] hover:bg-[#6B1D2F] dark:hover:bg-[#8A1D2E] text-xs font-display uppercase tracking-widest transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer"
+                            className="flex-1 sm:flex-none px-6 py-2.5 rounded-full bg-[#14110F] dark:bg-[#1E1714] text-[#FBF6EE] hover:bg-[#6B0F26] dark:hover:bg-[#8B1835] text-xs font-display uppercase tracking-widest transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer"
                           >
                             <span>{isArabic ? cat.action_ar : cat.action_en}</span>
                             <ArrowRight
@@ -482,7 +482,7 @@ export default function LocalizedShopPage({ params }: PageProps) {
                 <button
                   type="button"
                   onClick={() => setViewMode('categories')}
-                  className="flex items-center gap-2 px-4 py-2 rounded-full border border-[#B08D57]/40 hover:bg-[#B08D57]/10 text-xs font-display uppercase tracking-widest transition-colors cursor-pointer text-[#6B1D2F] dark:text-[#DFCA9B]"
+                  className="flex items-center gap-2 px-4 py-2 rounded-full border border-[#B08D57]/40 hover:bg-[#B08D57]/10 text-xs font-display uppercase tracking-widest transition-colors cursor-pointer text-[#6B0F26] dark:text-[#DFCA9B]"
                 >
                   {isArabic ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
                   <span>{isArabic ? '← العودة للأصناف الرئيسية' : '← Back to Collections'}</span>
@@ -503,8 +503,8 @@ export default function LocalizedShopPage({ params }: PageProps) {
                       onClick={() => setActiveFilter(opt.id)}
                       className={`transition-colors duration-200 px-3 py-1 rounded-full cursor-pointer ${
                         activeFilter === opt.id
-                          ? 'text-[#FDFBF7] bg-[#6B1D2F] font-medium shadow-sm'
-                          : 'text-[#3A332D]/70 dark:text-[#FDFBF7]/70 hover:text-[#14110F] dark:hover:text-[#FDFBF7]'
+                          ? 'text-[#FBF6EE] bg-[#6B0F26] font-medium shadow-sm'
+                          : 'text-[#3A332D]/70 dark:text-[#FBF6EE]/70 hover:text-[#14110F] dark:hover:text-[#FBF6EE]'
                       }`}
                     >
                       {isArabic ? opt.label_ar : opt.label_en}
@@ -514,7 +514,7 @@ export default function LocalizedShopPage({ params }: PageProps) {
               </nav>
 
               {/* Sort Dropdown */}
-              <div className="flex items-center gap-2 text-xs font-display tracking-wider text-[#3A332D] dark:text-[#FDFBF7] shrink-0">
+              <div className="flex items-center gap-2 text-xs font-display tracking-wider text-[#3A332D] dark:text-[#FBF6EE] shrink-0">
                 <ArrowUpDown size={14} className="text-[#B08D57]" />
                 <label htmlFor="sort-select" className="uppercase text-[11px] text-[#8C6E3D] dark:text-[#DFCA9B] font-medium">
                   {isArabic ? 'الترتيب:' : 'Sort:'}
@@ -523,7 +523,7 @@ export default function LocalizedShopPage({ params }: PageProps) {
                   id="sort-select"
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as any)}
-                  className="bg-transparent border border-[#B08D57]/40 rounded-full px-3 py-1.5 text-xs text-[#14110F] dark:text-[#FDFBF7] dark:bg-[#161210] uppercase tracking-wider focus:outline-none focus:border-[#6B1D2F] cursor-pointer"
+                  className="bg-transparent border border-[#B08D57]/40 rounded-full px-3 py-1.5 text-xs text-[#14110F] dark:text-[#FBF6EE] dark:bg-[#260711] uppercase tracking-wider focus:outline-none focus:border-[#6B0F26] cursor-pointer"
                 >
                   <option value="featured">{isArabic ? 'المختارة' : 'Maison Selection'}</option>
                   <option value="price-asc">{isArabic ? 'السعر: من الأقل للأعلى' : 'Price: Low to High'}</option>
@@ -570,6 +570,8 @@ export default function LocalizedShopPage({ params }: PageProps) {
               >
                 {filtered.map((perfume) => {
                   const defaultVariant = perfume.variants.find((v) => v.is_default) || perfume.variants[0];
+                  const totalStock = perfume.variants.reduce((sum, v) => sum + (v.stock || 0), 0);
+                  const isOutOfStock = totalStock <= 0;
                   const lowestPrice = Math.min(...perfume.variants.map((v) => v.price));
                   const isLipGloss = perfume.product_type === 'lipgloss' || perfume.category_slug === 'soin' || perfume.slug.startsWith('lip-gloss') || perfume.slug === 'elixir-levres-satine';
                   const productUrl = isLipGloss
@@ -580,11 +582,11 @@ export default function LocalizedShopPage({ params }: PageProps) {
                     <div key={perfume.id} className="relative group product-card">
                       <Link
                         href={productUrl}
-                        className="group relative flex flex-col ios-glass-card rounded-3xl overflow-hidden border border-white/60 dark:border-[#B08D57]/30 transition-all duration-500 hover:shadow-[0_22px_55px_rgba(20,17,15,0.14)] no-underline bg-[#FAF7F2] dark:bg-[#161210]"
+                        className="group relative flex flex-col ios-glass-card rounded-3xl overflow-hidden border border-white/60 dark:border-[#B08D57]/30 transition-all duration-500 hover:shadow-[0_22px_55px_rgba(20,17,15,0.14)] no-underline bg-[#FAF7F2] dark:bg-[#260711]"
                       >
                         {/* Rotating Venus Wax Seal Accent in Corner */}
                         <div className={`absolute top-4 ${isArabic ? 'left-4' : 'right-4'} z-20 pointer-events-none`}>
-                          <div className="w-10 h-10 rounded-full bg-[#6B1D2F] border border-[#B08D57]/40 flex items-center justify-center shadow-lg transition-transform duration-700 group-hover:rotate-45">
+                          <div className="w-10 h-10 rounded-full bg-[#6B0F26] border border-[#B08D57]/40 flex items-center justify-center shadow-lg transition-transform duration-700 group-hover:rotate-45">
                             <img
                               src="/brand/VINUS_LOSO.svg"
                               alt="L’VENUS Seal"
@@ -593,8 +595,17 @@ export default function LocalizedShopPage({ params }: PageProps) {
                           </div>
                         </div>
 
+                        {/* Out of Stock Badge */}
+                        {isOutOfStock && (
+                          <div className={`absolute top-4 ${isArabic ? 'right-4' : 'left-4'} z-30`}>
+                            <span className="px-3.5 py-1.5 rounded-full bg-[#14110F]/90 dark:bg-[#0D0A08]/95 text-[#FBF6EE] border border-[#B08D57]/60 text-[10px] font-display uppercase tracking-[0.2em] shadow-lg">
+                              {isArabic ? 'نفذت الكمية' : 'Out of Stock'}
+                            </span>
+                          </div>
+                        )}
+
                         {/* Shade Indicator badge if it's a lip gloss shade */}
-                        {perfume.shade_hex && (
+                        {perfume.shade_hex && !isOutOfStock && (
                           <div className={`absolute top-4 ${isArabic ? 'right-4' : 'left-4'} z-20`}>
                             <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 dark:bg-black/80 border border-[#B08D57]/30 shadow-md">
                               <span
@@ -614,7 +625,7 @@ export default function LocalizedShopPage({ params }: PageProps) {
                           style={{ height: 380 }}
                         >
                           {/* Arch backdrop */}
-                          <div className="absolute inset-x-8 bottom-0 h-[92%] bg-[#F1EADA]/90 dark:bg-[#1A1412] rounded-t-[180px] transition-all duration-700 group-hover:shadow-[0_0_60px_rgba(176,141,87,0.22)]">
+                          <div className="absolute inset-x-8 bottom-0 h-[92%] bg-[#F2E6D5]/90 dark:bg-[#1A1412] rounded-t-[180px] transition-all duration-700 group-hover:shadow-[0_0_60px_rgba(176,141,87,0.22)]">
                             <div className="absolute inset-2 rounded-t-[174px] border border-[#B08D57]/30 pointer-events-none" />
                           </div>
 
@@ -624,25 +635,27 @@ export default function LocalizedShopPage({ params }: PageProps) {
                               src={perfume.images.bottle || perfume.images.hero}
                               alt={perfume.name_en}
                               fill
-                              className="object-contain drop-shadow-[0_16px_32px_rgba(20,17,15,0.22)] transition-opacity duration-700 group-hover:opacity-95"
+                              className={`object-contain drop-shadow-[0_16px_32px_rgba(20,17,15,0.22)] transition-opacity duration-700 group-hover:opacity-95 ${
+                                isOutOfStock ? 'opacity-55 grayscale-[35%]' : ''
+                              }`}
                               sizes="(max-width: 768px) 100vw, 50vw"
                             />
                           </div>
                         </div>
 
                         {/* Editorial Card Footer */}
-                        <div className="p-8 flex flex-col space-y-4 bg-gradient-to-b from-transparent to-[#F1EADA]/40 dark:to-[#161210]">
+                        <div className="p-8 flex flex-col space-y-4 bg-gradient-to-b from-transparent to-[#F2E6D5]/40 dark:to-[#260711]">
                           <div className="flex items-center justify-between border-b border-[#B08D57]/20 pb-3">
                             <span className="font-display text-[10px] tracking-[0.25em] uppercase text-[#B08D57] font-semibold">
                               {isArabic ? perfume.family_ar : perfume.family_en}
                             </span>
-                            <span className="text-[11px] text-[#3A332D]/70 dark:text-[#FDFBF7]/70 font-mono tracking-wider">
+                            <span className="text-[11px] text-[#3A332D]/70 dark:text-[#FBF6EE]/70 font-mono tracking-wider">
                               {perfume.concentration}
                             </span>
                           </div>
 
                           <div>
-                            <h3 className="text-2xl sm:text-3xl text-[#14110F] dark:text-[#FDFBF7] uppercase group-hover:text-[#6B1D2F] dark:group-hover:text-[#DFCA9B] transition-colors font-serif font-normal">
+                            <h3 className="text-2xl sm:text-3xl text-[#14110F] dark:text-[#FBF6EE] uppercase group-hover:text-[#6B0F26] dark:group-hover:text-[#DFCA9B] transition-colors font-serif font-normal">
                               {isArabic ? perfume.name_ar : perfume.name_en}
                             </h3>
                             <p className="text-sm text-[#8C6E3D] dark:text-[#DFCA9B] italic mt-1 font-serif">
@@ -655,7 +668,7 @@ export default function LocalizedShopPage({ params }: PageProps) {
                             {(isArabic ? perfume.top_notes_ar : perfume.top_notes_en).slice(0, 3).map((note) => (
                               <span
                                 key={note}
-                                className="text-[10px] uppercase tracking-wider px-2.5 py-1 rounded-full bg-white/70 dark:bg-black/40 text-[#3A332D] dark:text-[#FDFBF7]/80 border border-[#B08D57]/20"
+                                className="text-[10px] uppercase tracking-wider px-2.5 py-1 rounded-full bg-white/70 dark:bg-black/40 text-[#3A332D] dark:text-[#FBF6EE]/80 border border-[#B08D57]/20"
                               >
                                 {note}
                               </span>
@@ -668,13 +681,21 @@ export default function LocalizedShopPage({ params }: PageProps) {
                               <span className="text-[10px] tracking-widest uppercase text-[#8C6E3D] dark:text-[#DFCA9B] block">
                                 {isArabic ? 'ابتداءً من' : 'From'}
                               </span>
-                              <div className="font-display text-lg font-bold text-[#14110F] dark:text-[#FDFBF7]">
+                              <div className="font-display text-lg font-bold text-[#14110F] dark:text-[#FBF6EE]">
                                 <Price amount={lowestPrice} />
                               </div>
                             </div>
 
-                            <span className="inline-flex items-center justify-center px-6 py-2.5 rounded-full bg-[#14110F] dark:bg-[#1E1714] text-[#FDFBF7] text-xs font-display uppercase tracking-widest group-hover:bg-[#6B1D2F] dark:group-hover:bg-[#8A1D2E] border border-[#B08D57]/30 transition-all shadow-md">
-                              {isArabic ? 'اكتشف القطعة' : 'Discover'}
+                            <span
+                              className={`inline-flex items-center justify-center px-6 py-2.5 rounded-full text-xs font-display uppercase tracking-widest border transition-all shadow-md ${
+                                isOutOfStock
+                                  ? 'bg-[#6B1D2F]/15 dark:bg-[#6B1D2F]/35 text-[#6B1D2F] dark:text-[#DFCA9B] border-[#6B1D2F]/35 dark:border-[#B08D57]/40'
+                                  : 'bg-[#14110F] dark:bg-[#1E1714] text-[#FBF6EE] group-hover:bg-[#6B0F26] dark:group-hover:bg-[#8B1835] border-[#B08D57]/30'
+                              }`}
+                            >
+                              {isOutOfStock
+                                ? (isArabic ? 'نفذت الكمية · قائمة الانتظار' : 'Sold Out · Waitlist')
+                                : (isArabic ? 'اكتشف القطعة' : 'Discover')}
                             </span>
                           </div>
                         </div>

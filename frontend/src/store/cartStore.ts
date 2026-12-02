@@ -43,21 +43,26 @@ export const useCartStore = create<CartState>()(
       total: 0,
 
       addItem: (product, variant, quantity = 1) => {
+        if (!variant || (variant.stock ?? 0) <= 0 || quantity <= 0) {
+          return;
+        }
         set((state) => {
           const existing = state.items.find((i) => i.variant.id === variant.id);
           let items: CartItem[];
 
           if (existing) {
-            items = state.items.map((i) =>
-              i.variant.id === variant.id
-                ? { ...i, quantity: Math.min(i.quantity + quantity, variant.stock) }
-                : i,
-            );
+            items = state.items
+              .map((i) =>
+                i.variant.id === variant.id
+                  ? { ...i, variant, quantity: Math.min(i.quantity + quantity, variant.stock) }
+                  : i,
+              )
+              .filter((i) => i.quantity > 0 && (i.variant.stock ?? 0) > 0);
           } else {
-            items = [
-              ...state.items,
-              { product, variant, quantity: Math.min(quantity, variant.stock) },
-            ];
+            const safeQty = Math.min(quantity, variant.stock);
+            items = safeQty > 0
+              ? [...state.items, { product, variant, quantity: safeQty }]
+              : state.items;
           }
 
           const subtotal = computeSubtotal(items);
@@ -94,11 +99,13 @@ export const useCartStore = create<CartState>()(
           return;
         }
         set((state) => {
-          const items = state.items.map((i) =>
-            i.variant.id === variantId
-              ? { ...i, quantity: Math.min(quantity, i.variant.stock) }
-              : i,
-          );
+          const items = state.items
+            .map((i) =>
+              i.variant.id === variantId
+                ? { ...i, quantity: Math.min(quantity, i.variant.stock) }
+                : i,
+            )
+            .filter((i) => i.quantity > 0 && (i.variant.stock ?? 0) > 0);
           const subtotal = computeSubtotal(items);
           const discount = computeDiscount(subtotal, state.coupon);
           return {

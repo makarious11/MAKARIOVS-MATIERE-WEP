@@ -36,7 +36,7 @@ export default function ContactPage() {
   };
 
   return (
-    <div className="relative min-h-screen bg-[#FDFBF7] dark:bg-[#0D0A08] text-[#14110F] dark:text-[#FDFBF7] pt-32 pb-24 transition-colors duration-200">
+    <div className="relative min-h-screen bg-[#FBF6EE] dark:bg-[#17040A] text-[#14110F] dark:text-[#FBF6EE] pt-32 pb-24 transition-colors duration-200">
       <BotanicalPattern opacity={0.04} />
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
@@ -44,7 +44,7 @@ export default function ContactPage() {
           <span className="font-display text-xs tracking-widest3 uppercase text-[#B08D57] dark:text-[#DFCA9B] transition-colors duration-200">
             {isArabic ? 'الكونسيرج الخاص والاستفسارات' : 'Private Concierge & Inquiries'}
           </span>
-          <h1 className="font-display text-3xl sm:text-5xl uppercase tracking-widest text-[#14110F] dark:text-[#FDFBF7] transition-colors duration-200">
+          <h1 className="font-display text-3xl sm:text-5xl uppercase tracking-widest text-[#14110F] dark:text-[#FBF6EE] transition-colors duration-200">
             {isArabic ? 'تواصل مع الأتيليه' : 'Contact The Atelier'}
           </h1>
           <p className="font-script text-xl text-[#8C6E3D] dark:text-[#DFCA9B] italic transition-colors duration-200">
@@ -54,11 +54,11 @@ export default function ContactPage() {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
           {/* Left Column: Form */}
-          <div className="lg:col-span-7 p-8 sm:p-10 rounded-3xl bg-[#F1EADA]/60 dark:bg-[#161210] border border-[#B08D57]/40 shadow-sm transition-colors duration-200">
+          <div className="lg:col-span-7 p-8 sm:p-10 rounded-3xl bg-[#F2E6D5]/60 dark:bg-[#260711] border border-[#B08D57]/40 shadow-sm transition-colors duration-200">
             {submitted ? (
               <div className="py-12 flex flex-col items-center text-center space-y-6">
                 <WaxSeal size={80} animateStamp />
-                <h3 className="font-display text-2xl uppercase tracking-wider text-[#14110F] dark:text-[#FDFBF7]">
+                <h3 className="font-display text-2xl uppercase tracking-wider text-[#14110F] dark:text-[#FBF6EE]">
                   {isArabic ? 'تم استلام مراسلتكم بنجاح' : 'Correspondence Received'}
                 </h3>
                 <p className="font-body text-xs sm:text-sm text-[#3A332D]/75 dark:text-[#DFCA9B]/80 max-w-sm leading-relaxed">
@@ -69,7 +69,7 @@ export default function ContactPage() {
                 <button
                   type="button"
                   onClick={() => setSubmitted(false)}
-                  className="px-6 py-2.5 rounded-full bg-[#14110F] dark:bg-[#6B1D2F] text-[#FDFBF7] font-display text-xs uppercase tracking-widest cursor-pointer hover:bg-[#6B1D2F] dark:hover:bg-[#8A1D2E] transition-colors"
+                  className="px-6 py-2.5 rounded-full bg-[#14110F] dark:bg-[#6B0F26] text-[#FBF6EE] font-display text-xs uppercase tracking-widest cursor-pointer hover:bg-[#6B0F26] dark:hover:bg-[#8B1835] transition-colors"
                 >
                   {isArabic ? 'إرسال رسالة أخرى' : 'Send Another Dispatch'}
                 </button>
@@ -78,7 +78,7 @@ export default function ContactPage() {
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <label className="block font-display text-xs uppercase tracking-wider text-[#14110F] dark:text-[#FDFBF7]">
+                    <label className="block font-display text-xs uppercase tracking-wider text-[#14110F] dark:text-[#FBF6EE]">
                       {isArabic ? 'الاسم بالكامل *' : 'Your Name *'}
                     </label>
                     <input
@@ -87,12 +87,12 @@ export default function ContactPage() {
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder={isArabic ? 'مثال: مكاريوس بطرس' : 'e.g. Jean Makarious'}
-                      className="w-full p-3.5 rounded-xl bg-[#FDFBF7] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7] border border-[#B08D57]/30 text-xs font-body focus:outline-none focus:border-[#6B1D2F] dark:focus:border-[#B08D57]"
+                      className="w-full p-3.5 rounded-xl bg-[#FBF6EE] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE] border border-[#B08D57]/30 text-xs font-body focus:outline-none focus:border-[#6B0F26] dark:focus:border-[#B08D57]"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="block font-display text-xs uppercase tracking-wider text-[#14110F] dark:text-[#FDFBF7]">
+                    <label className="block font-display text-xs uppercase tracking-wider text-[#14110F] dark:text-[#FBF6EE]">
                       {isArabic ? 'البريد الإلكتروني *' : 'Email Address *'}
                     </label>
                     <input
@@ -102,14 +102,14 @@ export default function ContactPage() {
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="name@lvenus.com"
                       dir="ltr"
-                      className="w-full p-3.5 rounded-xl bg-[#FDFBF7] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7] border border-[#B08D57]/30 text-xs font-body focus:outline-none focus:border-[#6B1D2F] dark:focus:border-[#B08D57] transition-colors duration-200"
+                      className="w-full p-3.5 rounded-xl bg-[#FBF6EE] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE] border border-[#B08D57]/30 text-xs font-body focus:outline-none focus:border-[#6B0F26] dark:focus:border-[#B08D57] transition-colors duration-200"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <label className="block font-display text-xs uppercase tracking-wider text-[#14110F] dark:text-[#FDFBF7]">
+                    <label className="block font-display text-xs uppercase tracking-wider text-[#14110F] dark:text-[#FBF6EE]">
                       {isArabic ? 'رقم الهاتف (اختياري)' : 'Phone (Optional)'}
                     </label>
                     <input
@@ -118,18 +118,18 @@ export default function ContactPage() {
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="0121 059 3766"
                       dir="ltr"
-                      className="w-full p-3.5 rounded-xl bg-[#FDFBF7] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7] border border-[#B08D57]/30 text-xs font-body focus:outline-none focus:border-[#6B1D2F] dark:focus:border-[#B08D57] transition-colors duration-200"
+                      className="w-full p-3.5 rounded-xl bg-[#FBF6EE] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE] border border-[#B08D57]/30 text-xs font-body focus:outline-none focus:border-[#6B0F26] dark:focus:border-[#B08D57] transition-colors duration-200"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="block font-display text-xs uppercase tracking-wider text-[#14110F] dark:text-[#FDFBF7]">
+                    <label className="block font-display text-xs uppercase tracking-wider text-[#14110F] dark:text-[#FBF6EE]">
                       {isArabic ? 'موضوع الاستفسار' : 'Inquiry Subject'}
                     </label>
                     <select
                       value={subject}
                       onChange={(e) => setSubject(e.target.value)}
-                      className="w-full p-3.5 rounded-xl bg-[#FDFBF7] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7] border border-[#B08D57]/30 text-xs font-body focus:outline-none focus:border-[#6B1D2F] dark:focus:border-[#B08D57]"
+                      className="w-full p-3.5 rounded-xl bg-[#FBF6EE] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE] border border-[#B08D57]/30 text-xs font-body focus:outline-none focus:border-[#6B0F26] dark:focus:border-[#B08D57]"
                     >
                       <option value="General Scent Inquiries">{isArabic ? 'استفسار عام عن العطور' : 'General Scent Inquiries'}</option>
                       <option value="Bespoke & Private Commission">{isArabic ? 'طلبات وتصميمات خاصة' : 'Bespoke & Private Commission'}</option>
@@ -140,7 +140,7 @@ export default function ContactPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="block font-display text-xs uppercase tracking-wider text-[#14110F] dark:text-[#FDFBF7]">
+                  <label className="block font-display text-xs uppercase tracking-wider text-[#14110F] dark:text-[#FBF6EE]">
                     {isArabic ? 'نص الرسالة *' : 'Your Message *'}
                   </label>
                   <textarea
@@ -149,14 +149,14 @@ export default function ContactPage() {
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     placeholder={isArabic ? 'اكتب رسالتك أو استفسارك هنا...' : 'Inscribe your thoughts, questions, or bespoke fragrance inquiries...'}
-                    className="w-full p-3.5 rounded-xl bg-[#FDFBF7] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7] border border-[#B08D57]/30 text-xs font-body focus:outline-none focus:border-[#6B1D2F] dark:focus:border-[#B08D57]"
+                    className="w-full p-3.5 rounded-xl bg-[#FBF6EE] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE] border border-[#B08D57]/30 text-xs font-body focus:outline-none focus:border-[#6B0F26] dark:focus:border-[#B08D57]"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full py-4 rounded-full bg-[#14110F] dark:bg-[#6B1D2F] hover:bg-[#6B1D2F] dark:hover:bg-[#8A1D2E] text-[#FDFBF7] font-display text-xs uppercase tracking-widest3 transition-all duration-400 shadow-md border border-[#B08D57]/30 disabled:opacity-50 cursor-pointer font-medium"
+                  className="w-full py-4 rounded-full bg-[#14110F] dark:bg-[#6B0F26] hover:bg-[#6B0F26] dark:hover:bg-[#8B1835] text-[#FBF6EE] font-display text-xs uppercase tracking-widest3 transition-all duration-400 shadow-md border border-[#B08D57]/30 disabled:opacity-50 cursor-pointer font-medium"
                 >
                   {loading
                     ? isArabic ? 'جاري إرسال المراسلة...' : 'Transmitting Dispatch...'
@@ -168,21 +168,21 @@ export default function ContactPage() {
 
           {/* Right Column: Physical Ateliers & Concierge Info */}
           <div className="lg:col-span-5 space-y-6">
-            <div className="p-8 rounded-3xl bg-[#F1EADA]/50 dark:bg-[#161210] border border-[#B08D57]/40 shadow-sm space-y-6 transition-colors">
+            <div className="p-8 rounded-3xl bg-[#F2E6D5]/50 dark:bg-[#260711] border border-[#B08D57]/40 shadow-sm space-y-6 transition-colors">
               <div className="space-y-2">
                 <span className="font-display text-xs uppercase tracking-widest text-[#B08D57]">
                   {isArabic ? 'المشغلان التوأم' : 'The Dual Ateliers'}
                 </span>
-                <h3 className="font-display text-xl uppercase tracking-wider text-[#14110F] dark:text-[#FDFBF7]">
+                <h3 className="font-display text-xl uppercase tracking-wider text-[#14110F] dark:text-[#FBF6EE]">
                   {isArabic ? 'القاهرة · باريس' : 'Cairo · Paris'}
                 </h3>
               </div>
 
               <div className="space-y-4 text-xs font-body text-[#3A332D] dark:text-[#DFCA9B]/85">
                 <div className="flex items-start gap-3">
-                  <MapPin size={16} className="text-[#6B1D2F] dark:text-[#B08D57] mt-0.5 flex-shrink-0" />
+                  <MapPin size={16} className="text-[#6B0F26] dark:text-[#B08D57] mt-0.5 flex-shrink-0" />
                   <div>
-                    <span className="font-bold text-[#14110F] dark:text-[#FDFBF7] font-display block uppercase">
+                    <span className="font-bold text-[#14110F] dark:text-[#FBF6EE] font-display block uppercase">
                       {isArabic ? 'القاهرة' : 'Le Caire'}
                     </span>
                     <span>{isArabic ? 'شارع 26 يوليو، جزيرة الزمالك، القاهرة، مصر' : '26 July St, Island of Zamalek, Cairo, Egypt'}</span>
@@ -190,9 +190,9 @@ export default function ContactPage() {
                 </div>
 
                 <div className="flex items-start gap-3">
-                  <MapPin size={16} className="text-[#6B1D2F] dark:text-[#B08D57] mt-0.5 flex-shrink-0" />
+                  <MapPin size={16} className="text-[#6B0F26] dark:text-[#B08D57] mt-0.5 flex-shrink-0" />
                   <div>
-                    <span className="font-bold text-[#14110F] dark:text-[#FDFBF7] font-display block uppercase">
+                    <span className="font-bold text-[#14110F] dark:text-[#FBF6EE] font-display block uppercase">
                       {isArabic ? 'باريس' : 'Paris'}
                     </span>
                     <span>14 Rue de Tournon, 75006 Paris, France</span>
@@ -211,7 +211,7 @@ export default function ContactPage() {
                     target="_blank"
                     rel="noopener noreferrer"
                     dir="ltr"
-                    className="hover:text-[#6B1D2F] dark:hover:text-[#DFCA9B] transition-colors font-medium ltr-isolate"
+                    className="hover:text-[#6B0F26] dark:hover:text-[#DFCA9B] transition-colors font-medium ltr-isolate"
                   >
                     +20 121 059 3766
                   </a>
@@ -219,14 +219,14 @@ export default function ContactPage() {
 
                 <div className="flex items-center gap-3">
                   <Mail size={16} className="text-[#8C6E3D] dark:text-[#B08D57] flex-shrink-0" />
-                  <a href="mailto:concierge@lvenus.com" dir="ltr" className="hover:text-[#6B1D2F] dark:hover:text-[#DFCA9B] transition-colors">
+                  <a href="mailto:concierge@lvenus.com" dir="ltr" className="hover:text-[#6B0F26] dark:hover:text-[#DFCA9B] transition-colors">
                     concierge@lvenus.com
                   </a>
                 </div>
               </div>
             </div>
 
-            <div className="p-6 rounded-2xl bg-[#F1EADA]/50 dark:bg-[#161210] border border-[#B08D57]/30 flex items-center gap-4 transition-colors">
+            <div className="p-6 rounded-2xl bg-[#F2E6D5]/50 dark:bg-[#260711] border border-[#B08D57]/30 flex items-center gap-4 transition-colors">
               <WaxSeal size={40} />
               <p className="font-body text-xs text-[#3A332D]/80 dark:text-[#DFCA9B]/80 italic">
                 {isArabic

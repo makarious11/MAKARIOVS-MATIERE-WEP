@@ -135,7 +135,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ isArabic = false }) =>
             letterSpacing: isArabic ? '0.05em' : '0.3em',
           }}
         >
-          {isArabic ? 'دار العطور الفاخرة — القاهرة · باريس' : 'MAISON DE PARFUM — LE CAIRE · PARIS'}
+          {isArabic ? 'دار الأناقة والفخامة — القاهرة · باريس' : 'MAISON DE LUXE — LE CAIRE · PARIS'}
         </span>
       </motion.div>
 
@@ -253,9 +253,9 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ isArabic = false }) =>
               {/* Maison Heritage Line */}
               <div className="mt-4 sm:mt-5 flex flex-col items-center space-y-1 px-2">
                 <span className="font-display text-[11px] sm:text-xs tracking-[0.2em] uppercase text-[#B08D57] font-semibold">
-                  {isArabic ? 'دار العطور الفاخرة' : 'MAISON DE PARFUM'}
+                  {isArabic ? 'دار الأناقة والفخامة' : 'MAISON DE LUXE'}
                 </span>
-                <div className="flex items-center gap-2 text-[10px] tracking-[0.2em] uppercase text-[#FDFBF7]/75 font-light">
+                <div className="flex items-center gap-2 text-[10px] tracking-[0.2em] uppercase text-[#FBF6EE]/75 font-light">
                   <span>{isArabic ? 'القاهرة' : 'LE CAIRE'}</span>
                   <span className="w-1 h-1 rounded-full bg-[#B08D57]" />
                   <span>{isArabic ? 'باريس' : 'PARIS'}</span>
@@ -291,13 +291,13 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ isArabic = false }) =>
                 fontFamily: isArabic ? "'Amiri', serif" : "'Pinyon Script', cursive",
                 fontStyle: isArabic ? 'italic' : 'normal',
                 fontSize: isArabic ? '22px' : 'clamp(22px, 2.5vw, 34px)',
-                color: '#FDFBF7',
+                color: '#FBF6EE',
                 marginTop: '1.2rem',
                 letterSpacing: '0.04em',
                 textShadow: '0 2px 10px rgba(0,0,0,0.8)',
               }}
             >
-              {isArabic ? 'خلاصة العطر — بإتقان مكاريوس' : 'Extrait de Parfum — Crafted by Makarious'}
+              {isArabic ? 'أزياء فاخرة، تجميل وعطور — بإتقان مكاريوس' : 'Haute Couture, Beauty & Parfums — Crafted by Makarious'}
             </motion.p>
           </motion.div>
         </div>
@@ -324,7 +324,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ isArabic = false }) =>
               paddingLeft: isArabic ? '2rem' : 0,
             }}
           >
-            {isArabic ? 'اسحب لاكتشاف العطور' : 'Slide to discover'}
+            {isArabic ? 'اسحب لاكتشاف الدار' : 'Slide to discover'}
           </span>
 
           {/* Draggable Burgundy Wax Handle with Venus logo */}
@@ -336,7 +336,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ isArabic = false }) =>
             className="absolute w-10 h-10 rounded-full flex items-center justify-center cursor-grab active:cursor-grabbing z-10"
             style={{
               x: dragX,
-              background: '#6B1D2F',
+              background: '#6B0F26',
               boxShadow: '0 2px 14px rgba(107,29,47,0.7)',
               left: isArabic ? undefined : 4,
               right: isArabic ? 4 : undefined,
@@ -344,7 +344,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ isArabic = false }) =>
           >
             <ChevronRight
               size={16}
-              className="text-[#FDFBF7]"
+              className="text-[#FBF6EE]"
               style={{ transform: isArabic ? 'scaleX(-1)' : undefined }}
             />
           </motion.div>
@@ -357,7 +357,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ isArabic = false }) =>
             color: 'rgba(253,251,247,0.45)',
           }}
         >
-          {isArabic ? 'أربعة عطور نيش استثنائية' : 'Four Uncompromising Fragrances'}
+          {isArabic ? 'أزياء، تجميل، إكسسوارات وعطور فاخرة' : 'Couture, Beauty, Accessories & Rare Parfums'}
         </span>
 
         {/* Interactive Scent Finder Quiz Button */}

@@ -5,10 +5,10 @@
 
 export const BRAND_NAME = "L'VENUS";
 export const BRAND_NAME_AR = 'لوفينوس';
-export const BRAND_TAGLINE = 'Extrait de Parfum — Crafted by Makarious';
-export const BRAND_TAGLINE_AR = 'خلاصة العطر — بإتقان مكاريوس';
-export const BRAND_ORIGIN = 'MAISON DE PARFUM — LE CAIRE · PARIS';
-export const BRAND_ORIGIN_AR = 'دار العطور الفاخرة — القاهرة · باريس';
+export const BRAND_TAGLINE = 'Haute Couture, Beauty & Parfums — Crafted by Makarious';
+export const BRAND_TAGLINE_AR = 'أزياء فاخرة، تجميل وعطور — بإتقان مكاريوس';
+export const BRAND_ORIGIN = 'MAISON DE LUXE — LE CAIRE · PARIS';
+export const BRAND_ORIGIN_AR = 'دار الأناقة والفخامة — القاهرة · باريس';
 
 export const APP_NAME = "L'VENUS";
 export const APP_NAME_AR = 'لوفينوس';

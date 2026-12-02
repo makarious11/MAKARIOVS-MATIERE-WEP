@@ -159,6 +159,7 @@ export default function OrderTrackingPage({ params }: TrackingPageProps) {
 
   // Normalize status value
   const normStatus = (currentStatus || 'Processing').toLowerCase();
+  const isPendingPayment = normStatus === 'pending payment' || normStatus === 'pending_verification';
   const isProcessing = normStatus === 'processing' || normStatus === 'pending' || normStatus === 'confirmed';
   const isShipped = normStatus === 'shipped';
   const isDelivered = normStatus === 'delivered';
@@ -221,14 +222,14 @@ export default function OrderTrackingPage({ params }: TrackingPageProps) {
   ];
 
   return (
-    <div className="relative min-h-screen bg-[#FDFBF7] dark:bg-[#0D0A08] text-[#14110F] dark:text-[#FDFBF7] pt-32 pb-24 transition-colors duration-300">
+    <div className="relative min-h-screen bg-[#FBF6EE] dark:bg-[#17040A] text-[#14110F] dark:text-[#FBF6EE] pt-32 pb-24 transition-colors duration-300">
       <BotanicalPattern opacity={0.04} />
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         <div className="flex items-center justify-between mb-8">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 font-display text-xs uppercase tracking-widest text-[#3A332D]/70 dark:text-[#DFCA9B]/80 hover:text-[#6B1D2F] dark:hover:text-[#B08D57] transition-colors"
+            className="inline-flex items-center gap-2 font-display text-xs uppercase tracking-widest text-[#3A332D]/70 dark:text-[#DFCA9B]/80 hover:text-[#6B0F26] dark:hover:text-[#B08D57] transition-colors"
           >
             <ArrowLeft size={14} className={isArabic ? 'rotate-180' : ''} />
             <span>{isArabic ? 'العودة للرئيسية' : 'Return Home'}</span>
@@ -240,7 +241,7 @@ export default function OrderTrackingPage({ params }: TrackingPageProps) {
             )}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 text-xs font-display uppercase tracking-wider text-[#6B1D2F] dark:text-[#DFCA9B] hover:underline"
+            className="inline-flex items-center gap-2 text-xs font-display uppercase tracking-wider text-[#6B0F26] dark:text-[#DFCA9B] hover:underline"
           >
             <MessageCircle size={14} />
             <span>{isArabic ? 'تواصل مع الكونسيرج (واتساب)' : 'Concierge WhatsApp'}</span>
@@ -251,7 +252,7 @@ export default function OrderTrackingPage({ params }: TrackingPageProps) {
         {notFound && (
           <div className="text-center py-24">
             <AlertCircle size={48} className="mx-auto mb-4 text-[#B08D57]/60" />
-            <h2 className="font-display text-2xl uppercase tracking-widest text-[#14110F] dark:text-[#FDFBF7] mb-3">
+            <h2 className="font-display text-2xl uppercase tracking-widest text-[#14110F] dark:text-[#FBF6EE] mb-3">
               {isArabic ? 'رقم الطلب غير موجود' : 'Order Reference Not Found'}
             </h2>
             <p className="text-sm text-[#3A332D]/70 dark:text-[#DFCA9B]/70 max-w-sm mx-auto mb-8">
@@ -265,7 +266,7 @@ export default function OrderTrackingPage({ params }: TrackingPageProps) {
               )}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#6B1D2F] text-white text-xs font-display uppercase tracking-widest hover:bg-[#8B2D3F] transition-colors"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#6B0F26] text-white text-xs font-display uppercase tracking-widest hover:bg-[#8B2D3F] transition-colors"
             >
               <MessageCircle size={14} />
               {isArabic ? 'تواصل مع الكونسيرج' : 'Contact Concierge'}
@@ -274,14 +275,14 @@ export default function OrderTrackingPage({ params }: TrackingPageProps) {
         )}
 
         {!notFound && (
-        <div className="p-6 sm:p-12 rounded-3xl bg-[#F1EADA]/60 dark:bg-[#161210] border border-[#B08D57]/40 shadow-xl space-y-8">
+        <div className="p-6 sm:p-12 rounded-3xl bg-[#F2E6D5]/60 dark:bg-[#260711] border border-[#B08D57]/40 shadow-xl space-y-8">
           {/* Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-[#B08D57]/30 pb-6 gap-4">
             <div>
               <span className="font-display text-xs tracking-widest3 uppercase text-[#B08D57] block">
                 {isArabic ? 'متابعة مسار شحن الأتيليه' : 'Atelier Fulfillment Timeline'}
               </span>
-              <h1 className="font-display text-2xl sm:text-3xl uppercase tracking-wider text-[#14110F] dark:text-[#FDFBF7] mt-1">
+              <h1 className="font-display text-2xl sm:text-3xl uppercase tracking-wider text-[#14110F] dark:text-[#FBF6EE] mt-1">
                 {isArabic ? `طلب رقم ${number}` : `Order ${number}`}
               </h1>
             </div>
@@ -291,12 +292,12 @@ export default function OrderTrackingPage({ params }: TrackingPageProps) {
           </div>
 
           {/* Patron & Destination Banner */}
-          <div className="p-5 rounded-2xl bg-[#FDFBF7] dark:bg-[#1C1613] border border-[#B08D57]/30 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+          <div className="p-5 rounded-2xl bg-[#FBF6EE] dark:bg-[#1C1613] border border-[#B08D57]/30 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
             <div>
               <span className="font-display text-[10px] uppercase tracking-wider text-[#8C6E3D] dark:text-[#DFCA9B] block">
                 {isArabic ? 'اسم العميل' : 'Patron'}
               </span>
-              <span className="font-bold text-[#14110F] dark:text-[#FDFBF7]">
+              <span className="font-bold text-[#14110F] dark:text-[#FBF6EE]">
                 {order?.customer?.name || 'Royal Patron'}
               </span>
             </div>
@@ -304,7 +305,7 @@ export default function OrderTrackingPage({ params }: TrackingPageProps) {
               <span className="font-display text-[10px] uppercase tracking-wider text-[#8C6E3D] dark:text-[#DFCA9B] block">
                 {isArabic ? 'وجهة التوصيل' : 'Destination'}
               </span>
-              <span className="text-[#14110F] dark:text-[#FDFBF7]">
+              <span className="text-[#14110F] dark:text-[#FBF6EE]">
                 {order?.customer?.governorate || 'Cairo'}, {order?.customer?.city || ''}
               </span>
             </div>
@@ -322,6 +323,8 @@ export default function OrderTrackingPage({ params }: TrackingPageProps) {
                     ? 'bg-blue-100 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300'
                     : isCancelled
                     ? 'bg-red-100 dark:bg-red-950/60 text-red-800 dark:text-red-300'
+                    : isPendingPayment
+                    ? 'bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-300'
                     : 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300'
                 }`}
               >
@@ -339,6 +342,11 @@ export default function OrderTrackingPage({ params }: TrackingPageProps) {
                   <>
                     <AlertCircle size={13} />
                     <span>{isArabic ? 'ملغي' : 'Cancelled'}</span>
+                  </>
+                ) : isPendingPayment ? (
+                  <>
+                    <Clock size={13} className="animate-pulse text-purple-600 dark:text-purple-300" />
+                    <span>{isArabic ? 'معلق بانتظار تأكيد التحويل' : 'Pending Transfer Verification'}</span>
                   </>
                 ) : (
                   <>
@@ -372,10 +380,10 @@ export default function OrderTrackingPage({ params }: TrackingPageProps) {
                   <div
                     className={`absolute -left-[25px] sm:-left-[41px] top-0 w-8 h-8 rounded-full flex items-center justify-center border transition-all ${
                       step.done
-                        ? 'bg-[#6B1D2F] text-[#FDFBF7] border-[#B08D57] shadow-sm'
+                        ? 'bg-[#6B0F26] text-[#FBF6EE] border-[#B08D57] shadow-sm'
                         : step.active
                         ? 'bg-amber-500/20 text-[#DFCA9B] border-[#B08D57] ring-4 ring-[#B08D57]/20 animate-pulse'
-                        : 'bg-[#FDFBF7] dark:bg-[#1C1613] text-[#3A332D]/40 dark:text-[#DFCA9B]/40 border-[#B08D57]/40'
+                        : 'bg-[#FBF6EE] dark:bg-[#1C1613] text-[#3A332D]/40 dark:text-[#DFCA9B]/40 border-[#B08D57]/40'
                     }`}
                   >
                     <Icon size={14} />
@@ -386,7 +394,7 @@ export default function OrderTrackingPage({ params }: TrackingPageProps) {
                       <h3
                         className={`font-display text-sm sm:text-base uppercase tracking-wider ${
                           step.done || step.active
-                            ? 'text-[#14110F] dark:text-[#FDFBF7] font-bold'
+                            ? 'text-[#14110F] dark:text-[#FBF6EE] font-bold'
                             : 'text-[#3A332D]/50 dark:text-[#DFCA9B]/50'
                         }`}
                       >
@@ -401,7 +409,7 @@ export default function OrderTrackingPage({ params }: TrackingPageProps) {
                     <span
                       className={`font-body text-xs italic ${
                         step.active
-                          ? 'text-[#6B1D2F] dark:text-[#DFCA9B] font-semibold'
+                          ? 'text-[#6B0F26] dark:text-[#DFCA9B] font-semibold'
                           : 'text-[#8C6E3D] dark:text-[#DFCA9B]/70'
                       }`}
                     >
@@ -426,7 +434,7 @@ export default function OrderTrackingPage({ params }: TrackingPageProps) {
                 {order.items.map((item, i) => (
                   <div key={i} className="py-2.5 flex justify-between items-center text-xs">
                     <div>
-                      <span className="font-bold text-[#14110F] dark:text-[#FDFBF7]">
+                      <span className="font-bold text-[#14110F] dark:text-[#FBF6EE]">
                         {isArabic ? item.name_ar || item.name_en : item.name_en}
                       </span>
                       {item.size_ml && (
@@ -435,7 +443,7 @@ export default function OrderTrackingPage({ params }: TrackingPageProps) {
                         </span>
                       )}
                     </div>
-                    <span className="font-medium text-[#14110F] dark:text-[#FDFBF7]">
+                    <span className="font-medium text-[#14110F] dark:text-[#FBF6EE]">
                       {new Intl.NumberFormat('en-US').format(item.subtotal || item.price)} EGP
                     </span>
                   </div>
@@ -450,14 +458,14 @@ export default function OrderTrackingPage({ params }: TrackingPageProps) {
               <ShieldCheck size={16} className="text-[#B08D57]" />
               <p>
                 {isArabic ? 'هل تحتاج مساعدة في شحنتك؟ ' : 'Need assistance with your consignment? '}
-                <Link href={isArabic ? '/ar/contact' : '/contact'} className="text-[#6B1D2F] dark:text-[#DFCA9B] underline font-medium">
+                <Link href={isArabic ? '/ar/contact' : '/contact'} className="text-[#6B0F26] dark:text-[#DFCA9B] underline font-medium">
                   {isArabic ? 'تواصل مع الدعم الفني' : 'Contact our concierge'}
                 </Link>
               </p>
             </div>
             <Link
               href={isArabic ? '/ar/shop' : '/shop'}
-              className="px-6 py-2.5 rounded-full bg-[#14110F] dark:bg-[#6B1D2F] text-[#FDFBF7] font-display text-xs uppercase tracking-widest hover:bg-[#6B1D2F] dark:hover:bg-[#8A1D2E] transition-colors shadow-sm"
+              className="px-6 py-2.5 rounded-full bg-[#14110F] dark:bg-[#6B0F26] text-[#FBF6EE] font-display text-xs uppercase tracking-widest hover:bg-[#6B0F26] dark:hover:bg-[#8B1835] transition-colors shadow-sm"
             >
               {isArabic ? 'تصفح التشكيلة' : 'Browse Shop'}
             </Link>

@@ -5,6 +5,8 @@ import { usePathname } from 'next/navigation';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import Lenis from 'lenis';
 import { WhatsAppConcierge } from '@/components/ui/WhatsAppConcierge';
+import { SmartUxConcierge } from '@/components/ui/SmartUxConcierge';
+import { SystemSentinelProvider } from '@/components/sentinel/SystemSentinelProvider';
 import { isAdminRoute } from '@/lib/constants';
 
 // Create a stable QueryClient for the app lifetime
@@ -71,8 +73,10 @@ export default function Providers({ children }: { children: ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <SystemSentinelProvider />
       {children}
       {!onAdmin && <WhatsAppConcierge />}
+      {!onAdmin && <SmartUxConcierge />}
     </QueryClientProvider>
   );
 }

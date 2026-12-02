@@ -51,6 +51,12 @@ import {
   ChevronRight,
   Sparkle,
   Globe,
+  Landmark,
+  CreditCard,
+  Smartphone,
+  QrCode,
+  Banknote,
+  ScanLine,
 } from 'lucide-react';
 import {
   MaisonOrder,
@@ -190,7 +196,7 @@ export default function AdminDashboardPage() {
   };
 
   const [activeTab, setActiveTab] = useState<
-    'products' | 'categories' | 'orders' | 'patrons' | 'coupons' | 'overview' | 'security'
+    'products' | 'categories' | 'orders' | 'patrons' | 'coupons' | 'overview' | 'vault' | 'security' | 'sentinel'
   >('products');
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
@@ -283,10 +289,50 @@ export default function AdminDashboardPage() {
 
   // Orders State (Persisted & Synced)
   const [orders, setOrders] = useState<MaisonOrder[]>([]);
-  const [orderFilter, setOrderFilter] = useState<'all' | 'Processing' | 'Shipped' | 'Delivered' | 'Cancelled'>('all');
+  const [orderFilter, setOrderFilter] = useState<'all' | 'Pending Payment' | 'Processing' | 'Shipped' | 'Delivered' | 'Cancelled'>('all');
   const [orderSearch, setOrderSearch] = useState('');
   const [patronSearch, setPatronSearch] = useState('');
   const [patronsTrigger, setPatronsTrigger] = useState(0);
+
+  // Payment Vault State
+  const [vaultData, setVaultData] = useState<any>(null);
+  const [smsPasteText, setSmsPasteText] = useState('');
+  const [smsPasteChannel, setSmsPasteChannel] = useState<'unknown' | 'instapay' | 'vodafone_cash'>('unknown');
+  const [smsPasteFeedback, setSmsPasteFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const [vaultBusy, setVaultBusy] = useState(false);
+  const [vaultDetailModal, setVaultDetailModal] = useState<
+    | { type: 'channel'; channelData: any }
+    | { type: 'paymob' }
+    | { type: 'sms_webhook' }
+    | { type: 'audit_chain' }
+    | { type: 'db_engine' }
+    | { type: 'claim'; claim: any }
+    | null
+  >(null);
+  const [receiverForm, setReceiverForm] = useState({
+    instapayAddress: '',
+    instapayAccountName: '',
+    walletNumber: '',
+    walletAccountName: '',
+  });
+  const [receiverMasterKey, setReceiverMasterKey] = useState('');
+  const [receiverFeedback, setReceiverFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const [receiverSaving, setReceiverSaving] = useState(false);
+  const [sentinelData, setSentinelData] = useState<any>(null);
+  const [sentinelBusy, setSentinelBusy] = useState(false);
+  const [sentinelFeedback, setSentinelFeedback] = useState<string | null>(null);
+  const [ownerAiQuestion, setOwnerAiQuestion] = useState('');
+  const [ownerAiAnswer, setOwnerAiAnswer] = useState('');
+  const [ownerAiLoading, setOwnerAiLoading] = useState(false);
+  const [overviewDetailModal, setOverviewDetailModal] = useState<
+    | { type: 'revenue' }
+    | { type: 'orders' }
+    | { type: 'inventory' }
+    | { type: 'patrons' }
+    | { type: 'status'; status: 'Processing' | 'Shipped' | 'Delivered' | 'Cancelled' }
+    | { type: 'product'; title: string; count: number; revenue: number }
+    | null
+  >(null);
   // Coupons State (Dynamic Management)
   const [coupons, setCoupons] = useState<any[]>([]);
   const [couponSearch, setCouponSearch] = useState('');
@@ -311,6 +357,269 @@ export default function AdminDashboardPage() {
         if (json?.data) setSecurityData(json.data);
       }
     } catch {}
+  };
+
+  const refreshSentinel = async () => {
+    if (!isAuthenticated) return;
+    try {
+      const res = await fetch('/api/v1/admin/sentinel');
+      if (res.ok) {
+        const json = await res.json();
+        if (json?.data) setSentinelData(json.data);
+      }
+    } catch {}
+  };
+
+  const handleSentinelAction = async (
+    action:
+      | 'resolve_incident'
+      | 'clear_resolved'
+      | 'run_safe_wal_heal'
+      | 'test_notification'
+      | 'link_telegram_chat'
+      | 'sync_telegram_updates',
+    fingerprint?: string
+  ) => {
+    if (sentinelBusy) return;
+    setSentinelBusy(true);
+    setSentinelFeedback(null);
+    try {
+      const res = await fetch('/api/v1/admin/sentinel', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, fingerprint }),
+      });
+      const json = await res.json();
+      if (json?.data) setSentinelData(json.data);
+      if (!res.ok) {
+        setSentinelFeedback(
+          (isArabic ? json?.message_ar : json?.message) || json?.message_ar || json?.message || 'Action failed'
+        );
+      } else if (action === 'link_telegram_chat') {
+        setSentinelFeedback(
+          isArabic
+            ? `تم ربط حسابك على التلجرام بنجاح (Chat ID: ${json?.chatId})! أرسل رسالة للبوت الآن.`
+            : `Telegram owner chat linked (Chat ID: ${json?.chatId})!`
+        );
+      } else if (action === 'sync_telegram_updates') {
+        setSentinelFeedback(
+          isArabic
+            ? `تمت مزامنة التلجرام والرد على ${json?.repliedCount ?? 0} رسالة بنجاح.`
+            : `Synced Telegram and replied to ${json?.repliedCount ?? 0} message(s).`
+        );
+      } else if (action === 'test_notification') {
+        const sent = Array.isArray(json?.sentChannels) ? json.sentChannels : [];
+        setSentinelFeedback(
+          sent.length > 0
+            ? isArabic
+              ? `تم إرسال تنبيه تجريبي بنجاح إلى: ${sent.join(', ')}`
+              : `Test alert sent to: ${sent.join(', ')}`
+            : isArabic
+            ? 'تم تسجيل التنبيه التجريبي داخلياً (لم يتم تفعيل مفاتيح Webhook/Telegram/Email بعد).'
+            : 'Test alert logged internally (configure SENTINEL_WEBHOOK_URL / Telegram / Email env vars for external push).'
+        );
+      } else if (action === 'run_safe_wal_heal') {
+        setSentinelFeedback(
+          isArabic
+            ? 'تم تنفيذ إجراء الإصلاح الآمن (SQLite WAL Checkpoint) بنجاح.'
+            : 'Safe SQLite WAL checkpoint completed successfully.'
+        );
+      }
+    } catch {
+      setSentinelFeedback(isArabic ? 'تعذر تنفيذ الإجراء' : 'Action failed');
+    } finally {
+      setSentinelBusy(false);
+    }
+  };
+
+  const handleOwnerAiAsk = async (e: React.FormEvent, preset?: string) => {
+    e.preventDefault();
+    const q = (preset ?? ownerAiQuestion).trim();
+    if (!q || ownerAiLoading) return;
+    if (preset) setOwnerAiQuestion(preset);
+    setOwnerAiLoading(true);
+    try {
+      const res = await fetch('/api/v1/admin/sentinel', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'owner_ask', question: q }),
+      });
+      const json = await res.json();
+      if (res.ok && json?.answer) {
+        setOwnerAiAnswer(json.answer);
+        if (json.actionExecuted) {
+          refreshCoupons();
+          fetch('/api/v1/products?include_hidden=true')
+            .then((r) => (r.ok ? r.json() : null))
+            .then((pJson) => {
+              if (pJson?.data && Array.isArray(pJson.data) && pJson.data.length > 0) {
+                setProducts(pJson.data);
+                localStorage.setItem('lvenus_custom_catalog', JSON.stringify(pJson.data));
+              }
+            })
+            .catch(() => {});
+        }
+      } else {
+        setOwnerAiAnswer(json?.message || 'Unable to generate reply');
+      }
+    } catch {
+      setOwnerAiAnswer(isArabic ? 'حدث خطأ في الاتصال بالمساعد.' : 'Connection error.');
+    } finally {
+      setOwnerAiLoading(false);
+    }
+  };
+
+  const refreshVault = async () => {
+    if (!isAuthenticated) return;
+    try {
+      const res = await fetch('/api/v1/payments/vault');
+      if (res.ok) {
+        const json = await res.json();
+        if (json?.data) {
+          setVaultData(json.data);
+          const gs = json.data.gatewayStatus;
+          if (gs) {
+            setReceiverForm((prev) =>
+              prev.instapayAddress || prev.walletNumber
+                ? prev
+                : {
+                    instapayAddress: gs.instapayAddress || '',
+                    instapayAccountName: gs.instapayAccountName || '',
+                    walletNumber: gs.walletNumber || '',
+                    walletAccountName: gs.walletAccountName || '',
+                  }
+            );
+          }
+        }
+      }
+    } catch {}
+  };
+
+  const handleSaveReceiverSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (receiverSaving) return;
+    if (!receiverMasterKey.trim()) {
+      setReceiverFeedback({
+        ok: false,
+        text: isArabic
+          ? 'يرجى إدخال مفتاح المرور السري للأدمن (Master Key) لتأكيد تعديل حسابات الاستقبال.'
+          : 'Please enter the Admin Master Key to authorize updating receiving accounts.',
+      });
+      return;
+    }
+
+    setReceiverSaving(true);
+    setReceiverFeedback(null);
+    try {
+      const res = await fetch('/api/v1/payments/receiver-settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          masterKey: receiverMasterKey,
+          instapayAddress: receiverForm.instapayAddress,
+          instapayAccountName: receiverForm.instapayAccountName,
+          walletNumber: receiverForm.walletNumber,
+          walletAccountName: receiverForm.walletAccountName,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setReceiverFeedback({
+          ok: false,
+          text:
+            (isArabic ? json?.message_ar : json?.message) ||
+            json?.message_ar ||
+            json?.message ||
+            (isArabic ? 'فشل تحديث حسابات الاستقبال' : 'Failed to update receiving accounts'),
+        });
+      } else {
+        if (json?.data) {
+          setReceiverForm({
+            instapayAddress: json.data.instapayAddress || '',
+            instapayAccountName: json.data.instapayAccountName || '',
+            walletNumber: json.data.walletNumber || '',
+            walletAccountName: json.data.walletAccountName || '',
+          });
+        }
+        setReceiverMasterKey('');
+        setReceiverFeedback({
+          ok: true,
+          text: isArabic
+            ? 'تم حفظ وتوقيع حسابات الاستقبال الرسمية بنجاح (HMAC-SHA256) وتحديث صفحة الدفع للعملاء فوراً.'
+            : 'Official receiving accounts saved & HMAC-SHA256 signed. Customer checkout updated immediately.',
+        });
+        await refreshVault();
+      }
+    } catch {
+      setReceiverFeedback({
+        ok: false,
+        text: isArabic ? 'حدث خطأ في الاتصال بالخادم.' : 'Network error while saving settings.',
+      });
+    } finally {
+      setReceiverSaving(false);
+    }
+  };
+
+  const handlePasteSms = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!smsPasteText.trim() || vaultBusy) return;
+    setVaultBusy(true);
+    setSmsPasteFeedback(null);
+    try {
+      const res = await fetch('/api/v1/payments/vault', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'paste_sms',
+          rawText: smsPasteText,
+          channel: smsPasteChannel,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setSmsPasteFeedback({ ok: false, text: json?.message || 'Failed to parse SMS' });
+      } else {
+        const matched = json?.data?.matchedOrderNumber;
+        setSmsPasteFeedback({
+          ok: true,
+          text: matched
+            ? isArabic
+              ? `تمت المطابقة التلقائية وقبول الطلب ${matched} فوراً!`
+              : `Auto-matched & verified order ${matched}!`
+            : isArabic
+            ? 'تم تسجيل الرسالة في سجل البنك وتنتظر مطابقتها مع الطلب.'
+            : 'SMS recorded in ledger; awaiting matching pending order.',
+        });
+        setSmsPasteText('');
+        await Promise.all([refreshVault(), refreshOrders()]);
+      }
+    } catch {
+      setSmsPasteFeedback({ ok: false, text: 'Network error' });
+    } finally {
+      setVaultBusy(false);
+    }
+  };
+
+  const handleVerifyClaim = async (orderNumber: string, action: 'approve_claim' | 'reject_claim') => {
+    if (vaultBusy) return;
+    const reason =
+      action === 'reject_claim'
+        ? prompt(isArabic ? 'سبب الرفض (اختياري):' : 'Rejection reason (optional):') || ''
+        : '';
+    setVaultBusy(true);
+    try {
+      const res = await fetch('/api/v1/payments/vault', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, orderNumber, reason }),
+      });
+      if (res.ok) {
+        updateOrderStatusInStorage(orderNumber, action === 'approve_claim' ? 'Processing' : 'Cancelled');
+        await Promise.all([refreshVault(), refreshOrders()]);
+      }
+    } finally {
+      setVaultBusy(false);
+    }
   };
 
   // Security Center Handlers
@@ -475,8 +784,14 @@ export default function AdminDashboardPage() {
               typeof item.payment === 'object' && item.payment
                 ? item.payment.method === 'cod'
                   ? 'COD'
+                  : item.payment.method === 'instapay'
+                  ? 'InstaPay'
+                  : item.payment.method === 'vodafone_cash'
+                  ? 'Vodafone Cash'
                   : 'Paymob Card'
                 : item.payment || 'COD',
+            paymentStatus: item.paymentStatus || item.payment?.status,
+            paymentRef: item.paymentRef,
             status: item.status || 'Processing',
             date:
               item.date ||
@@ -514,6 +829,11 @@ export default function AdminDashboardPage() {
                 existing.map_coords = ao.map_coords;
                 hasChanges = true;
               }
+              if (ao.paymentStatus && existing.paymentStatus !== ao.paymentStatus) {
+                existing.paymentStatus = ao.paymentStatus;
+                existing.status = ao.status;
+                hasChanges = true;
+              }
             }
           }
           if (hasChanges && typeof window !== 'undefined') {
@@ -536,6 +856,7 @@ export default function AdminDashboardPage() {
     refreshOrders();
     refreshCoupons();
     refreshSecurity();
+    refreshVault();
 
     // 1. Sync server catalog (including hidden items for admin control)
     fetch('/api/v1/products?include_hidden=true')
@@ -762,7 +1083,7 @@ export default function AdminDashboardPage() {
         size_ml: Number(v.size_ml) || 50,
         price: Number(v.price) || 1000,
         compare_at_price: v.compare_at_price ? Number(v.compare_at_price) : null,
-        stock: Number(v.stock) || 10,
+        stock: Number.isFinite(Number(v.stock)) ? Math.max(0, Number(v.stock)) : 0,
         sku: v.sku || `${slug}-${v.size_ml}`,
         is_default: idx === 0 || v.is_default,
       })),
@@ -1118,6 +1439,39 @@ export default function AdminDashboardPage() {
 
   const unreadCount = orders.filter((o) => o.is_new).length;
 
+  // Real-time Out-of-Stock (<= 0) and Low-Stock (1..5) alerts
+  const stockAlerts = useMemo(() => {
+    const alerts: Array<{
+      product: PerfumeData;
+      variantLabel: string;
+      stock: number;
+      level: 'out' | 'low';
+    }> = [];
+    for (const p of products) {
+      for (const v of p.variants || []) {
+        const st = v.stock ?? 0;
+        if (st <= 0) {
+          alerts.push({
+            product: p,
+            variantLabel: isArabic ? v.name_ar || `${v.size_ml}ml` : v.name_en || `${v.size_ml}ml`,
+            stock: st,
+            level: 'out',
+          });
+        } else if (st <= 5) {
+          alerts.push({
+            product: p,
+            variantLabel: isArabic ? v.name_ar || `${v.size_ml}ml` : v.name_en || `${v.size_ml}ml`,
+            stock: st,
+            level: 'low',
+          });
+        }
+      }
+    }
+    return alerts;
+  }, [products, isArabic]);
+
+  const totalAlertsCount = unreadCount + stockAlerts.length;
+
   // Filtered Products
   const filteredProducts = products.filter((p) => {
     const matchesCat = selectedCategory === 'all' || p.category_slug === selectedCategory;
@@ -1202,7 +1556,7 @@ export default function AdminDashboardPage() {
   // Security Gate Screen (No hardcoded credentials or client-side passcode hints)
   if (authChecking) {
     return (
-      <div className="min-h-screen bg-[#0D0A08] text-[#FDFBF7] flex flex-col items-center justify-center p-4 gap-4">
+      <div className="min-h-screen bg-[#17040A] text-[#FBF6EE] flex flex-col items-center justify-center p-4 gap-4">
         <WaxSeal size={56} />
         <span className="font-display text-xs uppercase tracking-[0.3em] text-[#B08D57] animate-pulse">
           {isArabic ? 'جاري التحقق من الجلسة الأمنية...' : 'Verifying Cryptographic Session...'}
@@ -1213,7 +1567,7 @@ export default function AdminDashboardPage() {
 
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen bg-[#0D0A08] text-[#FDFBF7] flex items-center justify-center p-4 relative overflow-hidden select-none">
+      <div className="min-h-screen bg-[#17040A] text-[#FBF6EE] flex items-center justify-center p-4 relative overflow-hidden select-none">
         <div
           className="absolute inset-0 pointer-events-none"
           style={{
@@ -1238,7 +1592,7 @@ export default function AdminDashboardPage() {
               <span className="font-display text-[10px] tracking-[0.35em] uppercase text-[#B08D57] font-semibold block mb-1">
                 {isArabic ? 'المشغل الخاص — حماية مشددة' : 'ATELIER PRIVÉ — SECURED VAULT'}
               </span>
-              <h1 className="font-serif text-3xl tracking-wider text-[#FDFBF7]">
+              <h1 className="font-serif text-3xl tracking-wider text-[#FBF6EE]">
                 {isArabic ? 'بوابة إدارة لوفينوس' : 'Maison L’VENUS'}
               </h1>
               <p className="text-xs text-[#8C6E3D] dark:text-[#DFCA9B]/70 mt-1 font-body italic">
@@ -1262,7 +1616,7 @@ export default function AdminDashboardPage() {
                   placeholder="••••••••••••••••"
                   value={passcode}
                   onChange={(e) => setPasscode(e.target.value)}
-                  className="w-full px-4 py-3 rounded-2xl bg-[#1C1613] border border-[#B08D57]/40 text-[#FDFBF7] placeholder-[#FDFBF7]/20 text-sm focus:outline-none focus:border-[#B08D57] transition-all"
+                  className="w-full px-4 py-3 rounded-2xl bg-[#1C1613] border border-[#B08D57]/40 text-[#FBF6EE] placeholder-[#FBF6EE]/20 text-sm focus:outline-none focus:border-[#B08D57] transition-all"
                 />
                 <KeyRound size={16} className={`absolute top-1/2 -translate-y-1/2 ${isArabic ? 'left-3' : 'right-3'} text-[#B08D57]/60`} />
               </div>
@@ -1278,7 +1632,7 @@ export default function AdminDashboardPage() {
             <button
               type="submit"
               disabled={authSubmitting}
-              className="w-full py-3.5 rounded-full bg-[#6B1D2F] hover:bg-[#8A1D2E] disabled:opacity-50 text-[#FDFBF7] font-display text-xs uppercase tracking-widest transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer font-medium"
+              className="w-full py-3.5 rounded-full bg-[#6B0F26] hover:bg-[#8B1835] disabled:opacity-50 text-[#FBF6EE] font-display text-xs uppercase tracking-widest transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer font-medium"
             >
               <Unlock size={14} />
               <span>
@@ -1303,11 +1657,11 @@ export default function AdminDashboardPage() {
   }
 
   return (
-    <div className="relative min-h-screen bg-[#FDFBF7] dark:bg-[#0D0A08] text-[#14110F] dark:text-[#FDFBF7] pt-8 pb-16 select-none transition-colors duration-300">
+    <div className="relative min-h-screen bg-[#FBF6EE] dark:bg-[#17040A] text-[#14110F] dark:text-[#FBF6EE] pt-8 pb-16 select-none transition-colors duration-300">
       {/* Toast Notification for Live Orders */}
       {latestToast && (
-        <div className="fixed top-6 right-4 z-50 max-w-sm w-full bg-[#1C1613] text-[#FDFBF7] border border-[#B08D57] rounded-2xl p-4 shadow-2xl flex items-start gap-3 animate-slide-in">
-          <div className="w-10 h-10 rounded-full bg-[#6B1D2F] flex items-center justify-center shrink-0">
+        <div className="fixed top-6 right-4 z-50 max-w-sm w-full bg-[#1C1613] text-[#FBF6EE] border border-[#B08D57] rounded-2xl p-4 shadow-2xl flex items-start gap-3 animate-slide-in">
+          <div className="w-10 h-10 rounded-full bg-[#6B0F26] flex items-center justify-center shrink-0">
             <BellRing size={18} className="text-[#DFCA9B] animate-bounce" />
           </div>
           <div className="flex-1 text-xs">
@@ -1333,10 +1687,10 @@ export default function AdminDashboardPage() {
             <WaxSeal size={48} />
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="font-serif text-2xl sm:text-3xl text-[#14110F] dark:text-[#FDFBF7]">
+                <h1 className="font-serif text-2xl sm:text-3xl text-[#14110F] dark:text-[#FBF6EE]">
                   {isArabic ? 'إدارة دار لوفينوس' : 'L’VENUS — Maison Atelier'}
                 </h1>
-                <span className="px-2 py-0.5 rounded-full bg-[#6B1D2F] text-white text-[9px] uppercase tracking-widest font-bold">
+                <span className="px-2 py-0.5 rounded-full bg-[#6B0F26] text-white text-[9px] uppercase tracking-widest font-bold">
                   DIRECTOR
                 </span>
               </div>
@@ -1366,18 +1720,62 @@ export default function AdminDashboardPage() {
             <div className="relative">
               <button
                 onClick={() => setIsNotificationsOpen(!isNotificationsOpen)}
-                className="p-2.5 rounded-full border border-[#B08D57]/40 hover:border-[#B08D57] bg-[#FDFBF7] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7] relative cursor-pointer"
+                className="p-2.5 rounded-full border border-[#B08D57]/40 hover:border-[#B08D57] bg-[#FBF6EE] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE] relative cursor-pointer"
               >
                 <Bell size={16} />
-                {unreadCount > 0 && (
-                  <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-[#6B1D2F] text-white text-[10px] font-bold flex items-center justify-center animate-pulse">
-                    {unreadCount}
+                {totalAlertsCount > 0 && (
+                  <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-[#6B0F26] text-white text-[10px] font-bold flex items-center justify-center animate-pulse">
+                    {totalAlertsCount}
                   </span>
                 )}
               </button>
 
               {isNotificationsOpen && (
-                <div className="absolute right-0 mt-2 w-80 bg-[#FDFBF7] dark:bg-[#1C1613] border border-[#B08D57]/40 rounded-2xl shadow-2xl p-4 z-50 space-y-3">
+                <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-[#FBF6EE] dark:bg-[#1C1613] border border-[#B08D57]/40 rounded-2xl shadow-2xl p-4 z-50 space-y-3">
+                  {/* Stock Alerts Section */}
+                  {stockAlerts.length > 0 && (
+                    <div className="space-y-2 pb-3 border-b border-[#B08D57]/25">
+                      <div className="flex items-center justify-between">
+                        <span className="font-display text-xs uppercase tracking-wider font-bold text-red-600 dark:text-red-400">
+                          {isArabic ? `تنبيهات المخزون (${stockAlerts.length})` : `Stock Alerts (${stockAlerts.length})`}
+                        </span>
+                      </div>
+                      <div className="max-h-40 overflow-y-auto space-y-1.5">
+                        {stockAlerts.map((alert, idx) => (
+                          <button
+                            key={`${alert.product.id}-${alert.variantLabel}-${idx}`}
+                            type="button"
+                            onClick={() => {
+                              setIsNotificationsOpen(false);
+                              openEditProductModal(alert.product);
+                            }}
+                            className="w-full text-start p-2 rounded-xl bg-[#F2E6D5]/60 dark:bg-[#14100E] hover:bg-[#F2E6D5] dark:hover:bg-[#260711] border border-[#B08D57]/20 flex items-center justify-between gap-2 text-xs cursor-pointer transition-colors"
+                          >
+                            <div className="min-w-0">
+                              <span className="font-semibold text-[#14110F] dark:text-[#FBF6EE] block truncate">
+                                {isArabic ? alert.product.name_ar : alert.product.name_en}
+                              </span>
+                              <span className="text-[10px] text-[#8C6E3D] dark:text-[#DFCA9B]/70">
+                                {alert.variantLabel}
+                              </span>
+                            </div>
+                            <span
+                              className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                alert.level === 'out'
+                                  ? 'bg-red-500/15 text-red-600 dark:text-red-400 border border-red-500/30'
+                                  : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30'
+                              }`}
+                            >
+                              {alert.level === 'out'
+                                ? (isArabic ? 'نفذت الكمية (0)' : 'Out of Stock (0)')
+                                : (isArabic ? `قارب على النفاذ (${alert.stock})` : `Low Stock (${alert.stock})`)}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
                   <div className="flex items-center justify-between border-b border-[#B08D57]/20 pb-2">
                     <span className="font-display text-xs uppercase tracking-wider font-bold text-[#8C6E3D] dark:text-[#DFCA9B]">
                       {isArabic ? 'إشعارات الطلبات' : 'Consignment Feed'}
@@ -1385,19 +1783,19 @@ export default function AdminDashboardPage() {
                     {unreadCount > 0 && (
                       <button
                         onClick={handleMarkAllRead}
-                        className="text-[10px] text-[#6B1D2F] dark:text-[#DFCA9B] underline"
+                        className="text-[10px] text-[#6B0F26] dark:text-[#DFCA9B] underline"
                       >
                         {isArabic ? 'تحديد الكل كمقروء' : 'Mark all read'}
                       </button>
                     )}
                   </div>
-                  <div className="max-h-60 overflow-y-auto space-y-2 divide-y divide-[#B08D57]/10">
+                  <div className="max-h-48 overflow-y-auto space-y-2 divide-y divide-[#B08D57]/10">
                     {orders.slice(0, 5).map((o) => (
                       <div key={o.id} className="pt-2 text-xs flex justify-between items-start">
                         <div>
-                          <span className="font-bold text-[#14110F] dark:text-[#FDFBF7]">{o.id}</span>
+                          <span className="font-bold text-[#14110F] dark:text-[#FBF6EE]">{o.id}</span>
                           <p className="text-[11px] text-[#8C6E3D] dark:text-[#DFCA9B]/70">{o.customer}</p>
-                          <span className="text-[10px] text-[#6B1D2F] dark:text-[#DFCA9B] font-mono">{o.total.toLocaleString()} EGP</span>
+                          <span className="text-[10px] text-[#6B0F26] dark:text-[#DFCA9B] font-mono">{o.total.toLocaleString()} EGP</span>
                         </div>
                         <span className="text-[9px] px-2 py-0.5 rounded-full bg-[#B08D57]/20 text-[#8C6E3D] dark:text-[#DFCA9B]">
                           {o.status}
@@ -1412,7 +1810,7 @@ export default function AdminDashboardPage() {
             <button
               type="button"
               onClick={toggleAdminLanguage}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full border border-[#B08D57]/40 text-[#14110F] dark:text-[#FDFBF7] hover:border-[#B08D57] text-xs font-medium cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full border border-[#B08D57]/40 text-[#14110F] dark:text-[#FBF6EE] hover:border-[#B08D57] text-xs font-medium cursor-pointer transition-colors"
               title={isArabic ? 'Switch to English' : 'التحويل للعربية'}
             >
               <Globe size={14} className="text-[#B08D57]" />
@@ -1424,7 +1822,7 @@ export default function AdminDashboardPage() {
             <Link
               href="/"
               target="_blank"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#B08D57]/40 text-[#14110F] dark:text-[#FDFBF7] hover:border-[#6B1D2F] hover:text-[#6B1D2F] dark:hover:text-[#DFCA9B] transition-all text-xs uppercase tracking-wider font-medium"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#B08D57]/40 text-[#14110F] dark:text-[#FBF6EE] hover:border-[#6B0F26] hover:text-[#6B0F26] dark:hover:text-[#DFCA9B] transition-all text-xs uppercase tracking-wider font-medium"
             >
               <Eye size={14} />
               <span>{isArabic ? 'معاينة المتجر' : 'Live Boutique'}</span>
@@ -1432,7 +1830,7 @@ export default function AdminDashboardPage() {
 
             <button
               onClick={openAddProductModal}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#6B1D2F] hover:bg-[#8A1D2E] text-[#FDFBF7] transition-all text-xs uppercase tracking-wider font-medium shadow-sm cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#6B0F26] hover:bg-[#8B1835] text-[#FBF6EE] transition-all text-xs uppercase tracking-wider font-medium shadow-sm cursor-pointer"
             >
               <Plus size={14} />
               <span>{isArabic ? 'منتج جديد' : 'New Creation'}</span>
@@ -1454,8 +1852,8 @@ export default function AdminDashboardPage() {
             onClick={() => setActiveTab('products')}
             className={`px-4 py-2 rounded-full text-[11px] uppercase tracking-widest font-medium transition-all cursor-pointer whitespace-nowrap flex items-center gap-2 ${
               activeTab === 'products'
-                ? 'bg-[#14110F] dark:bg-[#6B1D2F] text-[#FDFBF7] shadow-sm'
-                : 'text-[#14110F]/70 dark:text-[#FDFBF7]/70 hover:text-[#14110F] dark:hover:text-[#FDFBF7] hover:bg-[#F1EADA] dark:hover:bg-[#1A1412]'
+                ? 'bg-[#14110F] dark:bg-[#6B0F26] text-[#FBF6EE] shadow-sm'
+                : 'text-[#14110F]/70 dark:text-[#FBF6EE]/70 hover:text-[#14110F] dark:hover:text-[#FBF6EE] hover:bg-[#F2E6D5] dark:hover:bg-[#1A1412]'
             }`}
           >
             <Package size={15} />
@@ -1467,8 +1865,8 @@ export default function AdminDashboardPage() {
             onClick={() => setActiveTab('categories')}
             className={`px-4 py-2 rounded-full text-[11px] uppercase tracking-widest font-medium transition-all cursor-pointer whitespace-nowrap flex items-center gap-2 ${
               activeTab === 'categories'
-                ? 'bg-[#14110F] dark:bg-[#6B1D2F] text-[#FDFBF7] shadow-sm'
-                : 'text-[#14110F]/70 dark:text-[#FDFBF7]/70 hover:text-[#14110F] dark:hover:text-[#FDFBF7] hover:bg-[#F1EADA] dark:hover:bg-[#1A1412]'
+                ? 'bg-[#14110F] dark:bg-[#6B0F26] text-[#FBF6EE] shadow-sm'
+                : 'text-[#14110F]/70 dark:text-[#FBF6EE]/70 hover:text-[#14110F] dark:hover:text-[#FBF6EE] hover:bg-[#F2E6D5] dark:hover:bg-[#1A1412]'
             }`}
           >
             <Layers size={15} />
@@ -1483,15 +1881,15 @@ export default function AdminDashboardPage() {
             }}
             className={`px-4 py-2 rounded-full text-[11px] uppercase tracking-widest font-medium transition-all cursor-pointer whitespace-nowrap flex items-center gap-2 ${
               activeTab === 'orders'
-                ? 'bg-[#14110F] dark:bg-[#6B1D2F] text-[#FDFBF7] shadow-sm'
-                : 'text-[#14110F]/70 dark:text-[#FDFBF7]/70 hover:text-[#14110F] dark:hover:text-[#FDFBF7] hover:bg-[#F1EADA] dark:hover:bg-[#1A1412]'
+                ? 'bg-[#14110F] dark:bg-[#6B0F26] text-[#FBF6EE] shadow-sm'
+                : 'text-[#14110F]/70 dark:text-[#FBF6EE]/70 hover:text-[#14110F] dark:hover:text-[#FBF6EE] hover:bg-[#F2E6D5] dark:hover:bg-[#1A1412]'
             }`}
           >
             <ShoppingBag size={15} />
             <span>{isArabic ? 'طلبات العملاء' : 'Client Orders'}</span>
             <span className="text-[10px] opacity-70">({orders.length})</span>
             {unreadCount > 0 && (
-              <span className="px-1.5 py-0.5 rounded-full bg-[#6B1D2F] text-white text-[9px] font-bold animate-pulse">
+              <span className="px-1.5 py-0.5 rounded-full bg-[#6B0F26] text-white text-[9px] font-bold animate-pulse">
                 {unreadCount} {isArabic ? 'جديد' : 'NEW'}
               </span>
             )}
@@ -1501,8 +1899,8 @@ export default function AdminDashboardPage() {
             onClick={() => setActiveTab('patrons')}
             className={`px-4 py-2 rounded-full text-[11px] uppercase tracking-widest font-medium transition-all cursor-pointer whitespace-nowrap flex items-center gap-2 ${
               activeTab === 'patrons'
-                ? 'bg-[#14110F] dark:bg-[#6B1D2F] text-[#FDFBF7] shadow-sm'
-                : 'text-[#14110F]/70 dark:text-[#FDFBF7]/70 hover:text-[#14110F] dark:hover:text-[#FDFBF7] hover:bg-[#F1EADA] dark:hover:bg-[#1A1412]'
+                ? 'bg-[#14110F] dark:bg-[#6B0F26] text-[#FBF6EE] shadow-sm'
+                : 'text-[#14110F]/70 dark:text-[#FBF6EE]/70 hover:text-[#14110F] dark:hover:text-[#FBF6EE] hover:bg-[#F2E6D5] dark:hover:bg-[#1A1412]'
             }`}
           >
             <Users size={15} />
@@ -1514,8 +1912,8 @@ export default function AdminDashboardPage() {
             onClick={() => setActiveTab('coupons')}
             className={`px-4 py-2 rounded-full text-[11px] uppercase tracking-widest font-medium transition-all cursor-pointer whitespace-nowrap flex items-center gap-2 ${
               activeTab === 'coupons'
-                ? 'bg-[#14110F] dark:bg-[#6B1D2F] text-[#FDFBF7] shadow-sm'
-                : 'text-[#14110F]/70 dark:text-[#FDFBF7]/70 hover:text-[#14110F] dark:hover:text-[#FDFBF7] hover:bg-[#F1EADA] dark:hover:bg-[#1A1412]'
+                ? 'bg-[#14110F] dark:bg-[#6B0F26] text-[#FBF6EE] shadow-sm'
+                : 'text-[#14110F]/70 dark:text-[#FBF6EE]/70 hover:text-[#14110F] dark:hover:text-[#FBF6EE] hover:bg-[#F2E6D5] dark:hover:bg-[#1A1412]'
             }`}
           >
             <Tag size={15} />
@@ -1524,15 +1922,38 @@ export default function AdminDashboardPage() {
           </button>
 
           <button
-            onClick={() => setActiveTab('overview')}
+            onClick={() => {
+              setActiveTab('overview');
+              refreshVault();
+            }}
             className={`px-4 py-2 rounded-full text-[11px] uppercase tracking-widest font-medium transition-all cursor-pointer whitespace-nowrap flex items-center gap-2 ${
               activeTab === 'overview'
-                ? 'bg-[#14110F] dark:bg-[#6B1D2F] text-[#FDFBF7] shadow-sm'
-                : 'text-[#14110F]/70 dark:text-[#FDFBF7]/70 hover:text-[#14110F] dark:hover:text-[#FDFBF7] hover:bg-[#F1EADA] dark:hover:bg-[#1A1412]'
+                ? 'bg-[#14110F] dark:bg-[#6B0F26] text-[#FBF6EE] shadow-sm'
+                : 'text-[#14110F]/70 dark:text-[#FBF6EE]/70 hover:text-[#14110F] dark:hover:text-[#FBF6EE] hover:bg-[#F2E6D5] dark:hover:bg-[#1A1412]'
             }`}
           >
             <TrendingUp size={15} />
             <span>{isArabic ? 'المؤشرات والمالية الحقيقية' : 'Financial Insights'}</span>
+          </button>
+
+          <button
+            onClick={() => {
+              setActiveTab('vault');
+              refreshVault();
+            }}
+            className={`px-4 py-2 rounded-full text-[11px] uppercase tracking-widest font-medium transition-all cursor-pointer whitespace-nowrap flex items-center gap-2 ${
+              activeTab === 'vault'
+                ? 'bg-[#14110F] dark:bg-[#6B0F26] text-[#FBF6EE] shadow-sm'
+                : 'text-[#14110F]/70 dark:text-[#FBF6EE]/70 hover:text-[#14110F] dark:hover:text-[#FBF6EE] hover:bg-[#F2E6D5] dark:hover:bg-[#1A1412]'
+            }`}
+          >
+            <Landmark size={15} className="text-[#B08D57]" />
+            <span>{isArabic ? 'خزينة الدفع والمطابقة' : 'Payment Vault'}</span>
+            {vaultData?.claims?.filter((c: any) => c.verificationStatus === 'pending_verification').length > 0 && (
+              <span className="px-1.5 py-0.5 rounded-full bg-amber-500 text-black text-[9px] font-bold">
+                {vaultData.claims.filter((c: any) => c.verificationStatus === 'pending_verification').length}
+              </span>
+            )}
           </button>
 
           <button
@@ -1542,12 +1963,32 @@ export default function AdminDashboardPage() {
             }}
             className={`px-4 py-2 rounded-full text-[11px] uppercase tracking-widest font-medium transition-all cursor-pointer whitespace-nowrap flex items-center gap-2 ${
               activeTab === 'security'
-                ? 'bg-[#14110F] dark:bg-[#6B1D2F] text-[#FDFBF7] shadow-sm'
-                : 'text-[#14110F]/70 dark:text-[#FDFBF7]/70 hover:text-[#14110F] dark:hover:text-[#FDFBF7] hover:bg-[#F1EADA] dark:hover:bg-[#1A1412]'
+                ? 'bg-[#14110F] dark:bg-[#6B0F26] text-[#FBF6EE] shadow-sm'
+                : 'text-[#14110F]/70 dark:text-[#FBF6EE]/70 hover:text-[#14110F] dark:hover:text-[#FBF6EE] hover:bg-[#F2E6D5] dark:hover:bg-[#1A1412]'
             }`}
           >
             <ShieldCheck size={15} className="text-emerald-500" />
             <span>{isArabic ? 'الأمان وجدار الحماية' : 'Security & Firewall'}</span>
+          </button>
+
+          <button
+            onClick={() => {
+              setActiveTab('sentinel');
+              refreshSentinel();
+            }}
+            className={`px-4 py-2 rounded-full text-[11px] uppercase tracking-widest font-medium transition-all cursor-pointer whitespace-nowrap flex items-center gap-2 ${
+              activeTab === 'sentinel'
+                ? 'bg-[#14110F] dark:bg-[#6B0F26] text-[#FBF6EE] shadow-sm'
+                : 'text-[#14110F]/70 dark:text-[#FBF6EE]/70 hover:text-[#14110F] dark:hover:text-[#FBF6EE] hover:bg-[#F2E6D5] dark:hover:bg-[#1A1412]'
+            }`}
+          >
+            <ShieldAlert size={15} className="text-amber-500" />
+            <span>{isArabic ? 'مراقب الأخطاء (Sentinel)' : 'System Sentinel'}</span>
+            {sentinelData?.summary?.openCount > 0 && (
+              <span className="px-1.5 py-0.5 rounded-full bg-red-500 text-white text-[9px] font-bold">
+                {sentinelData.summary.openCount}
+              </span>
+            )}
           </button>
         </div>
 
@@ -1555,7 +1996,7 @@ export default function AdminDashboardPage() {
         {activeTab === 'products' && (
           <div className="space-y-6">
             {/* Filter & Search Bar */}
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-[#F1EADA]/60 dark:bg-[#161210] p-4 rounded-2xl border border-[#B08D57]/25 dark:border-[#B08D57]/30">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-[#F2E6D5]/60 dark:bg-[#260711] p-4 rounded-2xl border border-[#B08D57]/25 dark:border-[#B08D57]/30">
               <div className="relative w-full sm:w-80">
                 <Search size={16} className={`absolute top-1/2 -translate-y-1/2 ${isArabic ? 'right-3' : 'left-3'} text-[#B08D57]`} />
                 <input
@@ -1563,7 +2004,7 @@ export default function AdminDashboardPage() {
                   placeholder={isArabic ? 'بحث بالاسم أو الكود...' : 'Search creations or SKU...'}
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className={`w-full py-2 ${isArabic ? 'pr-9 pl-3' : 'pl-9 pr-3'} rounded-full bg-[#FDFBF7] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7] border border-[#B08D57]/30 text-xs focus:outline-none focus:border-[#6B1D2F] dark:focus:border-[#B08D57] placeholder:text-[#14110F]/40 dark:placeholder:text-[#FDFBF7]/40`}
+                  className={`w-full py-2 ${isArabic ? 'pr-9 pl-3' : 'pl-9 pr-3'} rounded-full bg-[#FBF6EE] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE] border border-[#B08D57]/30 text-xs focus:outline-none focus:border-[#6B0F26] dark:focus:border-[#B08D57] placeholder:text-[#14110F]/40 dark:placeholder:text-[#FBF6EE]/40`}
                 />
               </div>
 
@@ -1573,8 +2014,8 @@ export default function AdminDashboardPage() {
                   onClick={() => setSelectedCategory('all')}
                   className={`px-3 py-1.5 rounded-full text-[11px] uppercase tracking-wider transition-all cursor-pointer ${
                     selectedCategory === 'all'
-                      ? 'bg-[#6B1D2F] text-[#FDFBF7]'
-                      : 'bg-[#FDFBF7] dark:bg-[#1C1613] text-[#14110F]/70 dark:text-[#FDFBF7]/70 hover:text-[#14110F] dark:hover:text-[#FDFBF7]'
+                      ? 'bg-[#6B0F26] text-[#FBF6EE]'
+                      : 'bg-[#FBF6EE] dark:bg-[#1C1613] text-[#14110F]/70 dark:text-[#FBF6EE]/70 hover:text-[#14110F] dark:hover:text-[#FBF6EE]'
                   }`}
                 >
                   {isArabic ? 'الكل' : 'All Lines'}
@@ -1585,8 +2026,8 @@ export default function AdminDashboardPage() {
                     onClick={() => setSelectedCategory(c.slug)}
                     className={`px-3 py-1.5 rounded-full text-[11px] uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap ${
                       selectedCategory === c.slug
-                        ? 'bg-[#6B1D2F] text-[#FDFBF7]'
-                        : 'bg-[#FDFBF7] dark:bg-[#1C1613] text-[#14110F]/70 dark:text-[#FDFBF7]/70 hover:text-[#14110F] dark:hover:text-[#FDFBF7]'
+                        ? 'bg-[#6B0F26] text-[#FBF6EE]'
+                        : 'bg-[#FBF6EE] dark:bg-[#1C1613] text-[#14110F]/70 dark:text-[#FBF6EE]/70 hover:text-[#14110F] dark:hover:text-[#FBF6EE]'
                     }`}
                   >
                     {isArabic ? c.name_ar : c.name_en}
@@ -1596,11 +2037,11 @@ export default function AdminDashboardPage() {
             </div>
 
             {/* Products Table */}
-            <div className="bg-[#FDFBF7] dark:bg-[#14100E] rounded-3xl border border-[#B08D57]/25 dark:border-[#B08D57]/30 overflow-hidden shadow-sm">
+            <div className="bg-[#FBF6EE] dark:bg-[#14100E] rounded-3xl border border-[#B08D57]/25 dark:border-[#B08D57]/30 overflow-hidden shadow-sm">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
-                    <tr className="bg-[#F1EADA]/70 dark:bg-[#1C1613] border-b border-[#B08D57]/20 dark:border-[#B08D57]/30 text-[#8C6E3D] dark:text-[#DFCA9B] uppercase tracking-wider font-display">
+                    <tr className="bg-[#F2E6D5]/70 dark:bg-[#1C1613] border-b border-[#B08D57]/20 dark:border-[#B08D57]/30 text-[#8C6E3D] dark:text-[#DFCA9B] uppercase tracking-wider font-display">
                       <th className="py-4 px-6">{isArabic ? 'المنتج' : 'Creation'}</th>
                       <th className="py-4 px-4">{isArabic ? 'الخط / القسم' : 'Line / Category'}</th>
                       <th className="py-4 px-4">{isArabic ? 'الأحجام والأسعار' : 'Sizes & Prices (EGP)'}</th>
@@ -1617,10 +2058,10 @@ export default function AdminDashboardPage() {
                       const isFeatured = p.featured_on_home !== false;
                       const isStoreActive = p.is_hidden !== true;
                       return (
-                        <tr key={p.id} className="hover:bg-[#F1EADA]/30 dark:hover:bg-[#1C1613]/50 transition-colors">
+                        <tr key={p.id} className="hover:bg-[#F2E6D5]/30 dark:hover:bg-[#1C1613]/50 transition-colors">
                           <td className="py-4 px-6">
                             <div className="flex items-center gap-3">
-                              <div className="w-12 h-12 rounded-xl bg-[#F1EADA] dark:bg-[#1C1613] border border-[#B08D57]/30 overflow-hidden relative shrink-0">
+                              <div className="w-12 h-12 rounded-xl bg-[#F2E6D5] dark:bg-[#1C1613] border border-[#B08D57]/30 overflow-hidden relative shrink-0">
                                 <img
                                   src={p.images?.bottle || p.images?.hero}
                                   alt={p.name_en}
@@ -1628,7 +2069,7 @@ export default function AdminDashboardPage() {
                                 />
                               </div>
                               <div>
-                                <span className="font-serif text-sm font-medium text-[#14110F] dark:text-[#FDFBF7] block">
+                                <span className="font-serif text-sm font-medium text-[#14110F] dark:text-[#FBF6EE] block">
                                   {isArabic ? p.name_ar : p.name_en}
                                 </span>
                                 <span className="text-[11px] text-[#8C6E3D] dark:text-[#DFCA9B]/70 italic font-serif">
@@ -1639,7 +2080,7 @@ export default function AdminDashboardPage() {
                           </td>
 
                           <td className="py-4 px-4">
-                            <span className="px-2.5 py-1 rounded-full text-[10px] uppercase tracking-wider font-medium bg-[#F1EADA] dark:bg-[#1C1613] border border-[#B08D57]/30 text-[#6B1D2F] dark:text-[#DFCA9B]">
+                            <span className="inline-flex items-center whitespace-nowrap px-3 py-1 rounded-full text-[11px] font-medium bg-[#F2E6D5] dark:bg-[#1C1613] border border-[#B08D57]/30 text-[#6B0F26] dark:text-[#DFCA9B]">
                               {matchedCat ? (isArabic ? matchedCat.name_ar : matchedCat.name_en) : (p.category_slug || 'Parfums')}
                             </span>
                           </td>
@@ -1651,7 +2092,7 @@ export default function AdminDashboardPage() {
                                   <span className="text-[#8C6E3D] dark:text-[#DFCA9B]/70 font-mono">
                                     {v.size_ml}ml:
                                   </span>
-                                  <span className="font-semibold text-[#14110F] dark:text-[#FDFBF7]">
+                                  <span className="font-semibold text-[#14110F] dark:text-[#FBF6EE]">
                                     {v.price.toLocaleString()} EGP
                                   </span>
                                 </div>
@@ -1703,8 +2144,9 @@ export default function AdminDashboardPage() {
                           </td>
 
                           <td className="py-4 px-4">
-                            <span className="text-xs font-mono font-medium text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-800/40">
-                              {p.variants.reduce((acc, curr) => acc + curr.stock, 0)} units
+                            <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-mono font-medium text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1 rounded-full border border-emerald-200 dark:border-emerald-800/40">
+                              <span>{p.variants.reduce((acc, curr) => acc + curr.stock, 0)}</span>
+                              <span>{isArabic ? 'قطعة' : 'units'}</span>
                             </span>
                           </td>
 
@@ -1714,7 +2156,7 @@ export default function AdminDashboardPage() {
                                 href={isArabic ? `/ar/product/${p.slug}` : `/product/${p.slug}`}
                                 target="_blank"
                                 title={isArabic ? 'معاينة في المتجر' : 'Preview in Store'}
-                                className="p-2 rounded-full border border-[#B08D57]/30 text-[#14110F] dark:text-[#FDFBF7] hover:border-[#B08D57] hover:bg-[#B08D57]/10 transition-all"
+                                className="p-2 rounded-full border border-[#B08D57]/30 text-[#14110F] dark:text-[#FBF6EE] hover:border-[#B08D57] hover:bg-[#B08D57]/10 transition-all"
                               >
                                 <ExternalLink size={13} />
                               </Link>
@@ -1732,7 +2174,7 @@ export default function AdminDashboardPage() {
                               <button
                                 onClick={() => openEditProductModal(p)}
                                 title={isArabic ? 'تعديل كامل (سعر، وصف، مقاسات، صور، تقييمات)' : 'Full Edit'}
-                                className="p-2 rounded-full border border-[#B08D57]/30 text-[#14110F] dark:text-[#FDFBF7] hover:border-[#6B1D2F] hover:bg-[#6B1D2F] hover:text-[#FDFBF7] transition-all cursor-pointer"
+                                className="p-2 rounded-full border border-[#B08D57]/30 text-[#14110F] dark:text-[#FBF6EE] hover:border-[#6B0F26] hover:bg-[#6B0F26] hover:text-[#FBF6EE] transition-all cursor-pointer"
                               >
                                 <Edit2 size={13} />
                               </button>
@@ -1760,7 +2202,7 @@ export default function AdminDashboardPage() {
           <div className="space-y-6">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="font-serif text-xl text-[#14110F] dark:text-[#FDFBF7]">
+                <h3 className="font-serif text-xl text-[#14110F] dark:text-[#FBF6EE]">
                   {isArabic ? 'خطوط وأقسام دار لوفينوس' : 'Maison Lines & Categories'}
                 </h3>
                 <p className="text-xs text-[#8C6E3D] dark:text-[#DFCA9B]/80 font-body">
@@ -1785,7 +2227,7 @@ export default function AdminDashboardPage() {
                   });
                   setIsAddCategoryOpen(true);
                 }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#6B1D2F] text-white text-xs uppercase tracking-wider font-medium hover:bg-[#8A1D2E] transition-all cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#6B0F26] text-white text-xs uppercase tracking-wider font-medium hover:bg-[#8B1835] transition-all cursor-pointer"
               >
                 <Plus size={14} />
                 <span>{isArabic ? 'إضافة خط إنتاج جديد' : 'New Maison Line'}</span>
@@ -1799,7 +2241,7 @@ export default function AdminDashboardPage() {
                 return (
                   <div
                     key={cat.slug}
-                    className={`p-6 rounded-3xl bg-[#FDFBF7] dark:bg-[#14100E] border shadow-sm space-y-4 transition-all ${
+                    className={`p-6 rounded-3xl bg-[#FBF6EE] dark:bg-[#14100E] border shadow-sm space-y-4 transition-all ${
                       isCatActive
                         ? 'border-[#B08D57]/30 hover:border-[#B08D57]'
                         : 'border-stone-300 dark:border-stone-800 opacity-75'
@@ -1810,7 +2252,7 @@ export default function AdminDashboardPage() {
                         <span className="font-display text-[10px] tracking-widest uppercase text-[#B08D57] font-semibold block">
                           {isArabic ? cat.name_en : cat.slug}
                         </span>
-                        <h4 className="font-serif text-xl text-[#14110F] dark:text-[#FDFBF7] mt-0.5">
+                        <h4 className="font-serif text-xl text-[#14110F] dark:text-[#FBF6EE] mt-0.5">
                           {isArabic ? cat.name_ar : cat.name_en}
                         </h4>
                       </div>
@@ -1819,7 +2261,7 @@ export default function AdminDashboardPage() {
                       </span>
                     </div>
 
-                    <p className="text-xs text-[#3A332D]/80 dark:text-[#FDFBF7]/70 leading-relaxed min-h-[36px]">
+                    <p className="text-xs text-[#3A332D]/80 dark:text-[#FBF6EE]/70 leading-relaxed min-h-[36px]">
                       {isArabic ? cat.description_ar : cat.description_en}
                     </p>
 
@@ -1842,7 +2284,7 @@ export default function AdminDashboardPage() {
                         <button
                           onClick={() => openEditCategoryModal(cat)}
                           title={isArabic ? 'تعديل بيانات الخط' : 'Edit Line'}
-                          className="p-2 rounded-full border border-[#B08D57]/30 text-[#14110F] dark:text-[#FDFBF7] hover:border-[#6B1D2F] hover:bg-[#6B1D2F] hover:text-[#FDFBF7] transition-all cursor-pointer"
+                          className="p-2 rounded-full border border-[#B08D57]/30 text-[#14110F] dark:text-[#FBF6EE] hover:border-[#6B0F26] hover:bg-[#6B0F26] hover:text-[#FBF6EE] transition-all cursor-pointer"
                         >
                           <Edit2 size={13} />
                         </button>
@@ -1866,7 +2308,7 @@ export default function AdminDashboardPage() {
         {activeTab === 'orders' && (
           <div className="space-y-6">
             {/* Filter and Search Bar for Orders */}
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-[#F1EADA]/60 dark:bg-[#161210] p-4 rounded-2xl border border-[#B08D57]/25 dark:border-[#B08D57]/30">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-[#F2E6D5]/60 dark:bg-[#260711] p-4 rounded-2xl border border-[#B08D57]/25 dark:border-[#B08D57]/30">
               <div className="relative w-full sm:w-80">
                 <Search size={16} className={`absolute top-1/2 -translate-y-1/2 ${isArabic ? 'right-3' : 'left-3'} text-[#B08D57]`} />
                 <input
@@ -1874,20 +2316,20 @@ export default function AdminDashboardPage() {
                   placeholder={isArabic ? 'بحث بالاسم، رقم الطلب، الهاتف...' : 'Search order #, patron, phone...'}
                   value={orderSearch}
                   onChange={(e) => setOrderSearch(e.target.value)}
-                  className={`w-full py-2 ${isArabic ? 'pr-9 pl-3' : 'pl-9 pr-3'} rounded-full bg-[#FDFBF7] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7] border border-[#B08D57]/30 text-xs focus:outline-none focus:border-[#6B1D2F] dark:focus:border-[#B08D57]`}
+                  className={`w-full py-2 ${isArabic ? 'pr-9 pl-3' : 'pl-9 pr-3'} rounded-full bg-[#FBF6EE] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE] border border-[#B08D57]/30 text-xs focus:outline-none focus:border-[#6B0F26] dark:focus:border-[#B08D57]`}
                 />
               </div>
 
               {/* Status Filter Pills */}
               <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto">
-                {(['all', 'Processing', 'Shipped', 'Delivered', 'Cancelled'] as const).map((st) => (
+                {(['all', 'Pending Payment', 'Processing', 'Shipped', 'Delivered', 'Cancelled'] as const).map((st) => (
                   <button
                     key={st}
                     onClick={() => setOrderFilter(st)}
                     className={`px-3 py-1.5 rounded-full text-[11px] uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap ${
                       orderFilter === st
-                        ? 'bg-[#6B1D2F] text-[#FDFBF7]'
-                        : 'bg-[#FDFBF7] dark:bg-[#1C1613] text-[#14110F]/70 dark:text-[#FDFBF7]/70 hover:text-[#14110F] dark:hover:text-[#FDFBF7]'
+                        ? 'bg-[#6B0F26] text-[#FBF6EE]'
+                        : 'bg-[#FBF6EE] dark:bg-[#1C1613] text-[#14110F]/70 dark:text-[#FBF6EE]/70 hover:text-[#14110F] dark:hover:text-[#FBF6EE]'
                     }`}
                   >
                     {st === 'all'
@@ -1898,11 +2340,11 @@ export default function AdminDashboardPage() {
               </div>
             </div>
 
-            <div className="bg-[#FDFBF7] dark:bg-[#14100E] rounded-3xl border border-[#B08D57]/25 dark:border-[#B08D57]/30 overflow-hidden shadow-sm">
+            <div className="bg-[#FBF6EE] dark:bg-[#14100E] rounded-3xl border border-[#B08D57]/25 dark:border-[#B08D57]/30 overflow-hidden shadow-sm">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
-                    <tr className="bg-[#F1EADA]/70 dark:bg-[#1C1613] border-b border-[#B08D57]/20 dark:border-[#B08D57]/30 text-[#8C6E3D] dark:text-[#DFCA9B] uppercase tracking-wider font-display">
+                    <tr className="bg-[#F2E6D5]/70 dark:bg-[#1C1613] border-b border-[#B08D57]/20 dark:border-[#B08D57]/30 text-[#8C6E3D] dark:text-[#DFCA9B] uppercase tracking-wider font-display">
                       <th className="py-4 px-6">{isArabic ? 'رقم الطلب' : 'Order #'}</th>
                       <th className="py-4 px-4">{isArabic ? 'العميل والتواصل' : 'Client & Contact'}</th>
                       <th className="py-4 px-4">{isArabic ? 'المحافظة' : 'Governorate'}</th>
@@ -1926,14 +2368,14 @@ export default function AdminDashboardPage() {
                           onClick={() => setSelectedOrder(o)} className={`cursor-pointer transition-colors ${
                             o.is_new
                               ? 'bg-[#B08D57]/15 dark:bg-[#B08D57]/20 border-l-4 border-l-[#B08D57]'
-                              : 'hover:bg-[#F1EADA]/30 dark:hover:bg-[#1C1613]/50'
+                              : 'hover:bg-[#F2E6D5]/30 dark:hover:bg-[#1C1613]/50'
                           }`}
                         >
-                          <td className="py-4 px-6 font-mono font-semibold text-[#6B1D2F] dark:text-[#DFCA9B]">
+                          <td className="py-4 px-6 font-mono font-semibold text-[#6B0F26] dark:text-[#DFCA9B]">
                             <div className="flex items-center gap-2">
                               <span>{o.id}</span>
                               {o.is_new && (
-                                <span className="px-1.5 py-0.5 rounded bg-[#6B1D2F] text-white text-[9px] font-bold uppercase tracking-wider animate-pulse">
+                                <span className="px-1.5 py-0.5 rounded bg-[#6B0F26] text-white text-[9px] font-bold uppercase tracking-wider animate-pulse">
                                   NEW
                                 </span>
                               )}
@@ -1943,7 +2385,7 @@ export default function AdminDashboardPage() {
                             </span>
                           </td>
                           <td className="py-4 px-4">
-                            <span className="font-medium text-[#14110F] dark:text-[#FDFBF7] block">{o.customer}</span>
+                            <span className="font-medium text-[#14110F] dark:text-[#FBF6EE] block">{o.customer}</span>
                             <div className="flex items-center gap-2 mt-0.5">
                               <span className="text-[11px] text-[#8C6E3D] dark:text-[#DFCA9B]/70 font-mono">{o.phone}</span>
                               {o.phone && (
@@ -1961,7 +2403,7 @@ export default function AdminDashboardPage() {
                               )}
                             </div>
                           </td>
-                          <td className="py-4 px-4 text-[#3A332D] dark:text-[#FDFBF7]/80">
+                          <td className="py-4 px-4 text-[#3A332D] dark:text-[#FBF6EE]/80">
                             <div className="flex items-center gap-1.5">
                               <span>{o.gov}</span>
                               {(o.map_url || o.map_coords || o.gov) && (
@@ -1970,7 +2412,7 @@ export default function AdminDashboardPage() {
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   onClick={(e) => e.stopPropagation()}
-                                  className="p-1 rounded-full text-[#6B1D2F] dark:text-[#DFCA9B] hover:bg-[#6B1D2F] hover:text-white transition-all shrink-0 cursor-pointer"
+                                  className="p-1 rounded-full text-[#6B0F26] dark:text-[#DFCA9B] hover:bg-[#6B0F26] hover:text-white transition-all shrink-0 cursor-pointer"
                                   title={isArabic ? 'فتح موقع هذا العميل على الخريطة' : 'Open in Maps'}
                                 >
                                   <MapPin size={13} />
@@ -1978,8 +2420,8 @@ export default function AdminDashboardPage() {
                               )}
                             </div>
                           </td>
-                          <td className="py-4 px-4 text-[#3A332D] dark:text-[#FDFBF7]/70 max-w-xs truncate">{o.items}</td>
-                          <td className="py-4 px-4 font-mono font-bold text-[#14110F] dark:text-[#FDFBF7]">
+                          <td className="py-4 px-4 text-[#3A332D] dark:text-[#FBF6EE]/70 max-w-xs truncate">{o.items}</td>
+                          <td className="py-4 px-4 font-mono font-bold text-[#14110F] dark:text-[#FBF6EE]">
                             {o.total.toLocaleString()} EGP
                           </td>
                           <td className="py-4 px-4">
@@ -2003,7 +2445,7 @@ export default function AdminDashboardPage() {
                               <select
                                 value={o.status}
                                 onChange={(e) => handleUpdateOrderStatus(o.id, e.target.value)}
-                                className="bg-[#FDFBF7] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7] border border-[#B08D57]/40 rounded-full text-[11px] px-3 py-1 cursor-pointer focus:outline-none"
+                                className="bg-[#FBF6EE] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE] border border-[#B08D57]/40 rounded-full text-[11px] px-3 py-1 cursor-pointer focus:outline-none"
                               >
                                 <option value="Processing">Processing</option>
                                 <option value="Shipped">Shipped</option>
@@ -2044,7 +2486,7 @@ export default function AdminDashboardPage() {
         {/* TAB 4: CLIENT DIRECTORY / PATRONS (New Requested Feature) */}
         {activeTab === 'patrons' && (
           <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-[#F1EADA]/60 dark:bg-[#161210] p-4 rounded-2xl border border-[#B08D57]/25 dark:border-[#B08D57]/30">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-[#F2E6D5]/60 dark:bg-[#260711] p-4 rounded-2xl border border-[#B08D57]/25 dark:border-[#B08D57]/30">
               <div className="relative w-full sm:w-80">
                 <Search size={16} className={`absolute top-1/2 -translate-y-1/2 ${isArabic ? 'right-3' : 'left-3'} text-[#B08D57]`} />
                 <input
@@ -2052,7 +2494,7 @@ export default function AdminDashboardPage() {
                   placeholder={isArabic ? 'بحث بالاسم، الهاتف، المحافظة...' : 'Search patrons by name, phone...'}
                   value={patronSearch}
                   onChange={(e) => setPatronSearch(e.target.value)}
-                  className={`w-full py-2 ${isArabic ? 'pr-9 pl-3' : 'pl-9 pr-3'} rounded-full bg-[#FDFBF7] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7] border border-[#B08D57]/30 text-xs focus:outline-none focus:border-[#6B1D2F] dark:focus:border-[#B08D57]`}
+                  className={`w-full py-2 ${isArabic ? 'pr-9 pl-3' : 'pl-9 pr-3'} rounded-full bg-[#FBF6EE] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE] border border-[#B08D57]/30 text-xs focus:outline-none focus:border-[#6B0F26] dark:focus:border-[#B08D57]`}
                 />
               </div>
 
@@ -2061,11 +2503,11 @@ export default function AdminDashboardPage() {
               </div>
             </div>
 
-            <div className="bg-[#FDFBF7] dark:bg-[#14100E] rounded-3xl border border-[#B08D57]/25 dark:border-[#B08D57]/30 overflow-hidden shadow-sm">
+            <div className="bg-[#FBF6EE] dark:bg-[#14100E] rounded-3xl border border-[#B08D57]/25 dark:border-[#B08D57]/30 overflow-hidden shadow-sm">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
-                    <tr className="bg-[#F1EADA]/70 dark:bg-[#1C1613] border-b border-[#B08D57]/20 dark:border-[#B08D57]/30 text-[#8C6E3D] dark:text-[#DFCA9B] uppercase tracking-wider font-display">
+                    <tr className="bg-[#F2E6D5]/70 dark:bg-[#1C1613] border-b border-[#B08D57]/20 dark:border-[#B08D57]/30 text-[#8C6E3D] dark:text-[#DFCA9B] uppercase tracking-wider font-display">
                       <th className="py-4 px-6">{isArabic ? 'العميل' : 'Patron'}</th>
                       <th className="py-4 px-4">{isArabic ? 'بيانات الاتصال' : 'Contact'}</th>
                       <th className="py-4 px-4">{isArabic ? 'الموقع والعنوان' : 'Location & Address'}</th>
@@ -2083,17 +2525,17 @@ export default function AdminDashboardPage() {
                       </tr>
                     ) : (
                       patronsList.map((patron) => (
-                        <tr key={patron.id} className="hover:bg-[#F1EADA]/30 dark:hover:bg-[#1C1613]/50 transition-colors">
+                        <tr key={patron.id} className="hover:bg-[#F2E6D5]/30 dark:hover:bg-[#1C1613]/50 transition-colors">
                           <td className="py-4 px-6">
                             <div className="flex items-center gap-3">
-                              <div className="w-9 h-9 rounded-full bg-[#6B1D2F] text-[#DFCA9B] font-serif font-bold text-sm flex items-center justify-center shrink-0 border border-[#B08D57]/40 shadow-sm">
+                              <div className="w-9 h-9 rounded-full bg-[#6B0F26] text-[#DFCA9B] font-serif font-bold text-sm flex items-center justify-center shrink-0 border border-[#B08D57]/40 shadow-sm">
                                 {patron.name?.charAt(0) || 'P'}
                               </div>
                               <div>
                                 <button
                                   type="button"
                                   onClick={() => setSelectedPatron(patron)}
-                                  className="font-semibold text-sm text-[#14110F] dark:text-[#FDFBF7] block hover:text-[#6B1D2F] dark:hover:text-[#DFCA9B] underline decoration-[#B08D57]/40 hover:decoration-[#6B1D2F] text-left cursor-pointer transition-colors"
+                                  className="font-semibold text-sm text-[#14110F] dark:text-[#FBF6EE] block hover:text-[#6B0F26] dark:hover:text-[#DFCA9B] underline decoration-[#B08D57]/40 hover:decoration-[#6B0F26] text-left cursor-pointer transition-colors"
                                   title={isArabic ? 'انقر لعرض سجل طلبات وتفاصيل العميل' : 'View customer history'}
                                 >
                                   {patron.name}
@@ -2106,7 +2548,7 @@ export default function AdminDashboardPage() {
                           </td>
 
                           <td className="py-4 px-4">
-                            <span className="font-mono text-xs block text-[#14110F] dark:text-[#FDFBF7]">
+                            <span className="font-mono text-xs block text-[#14110F] dark:text-[#FBF6EE]">
                               {patron.phone || '—'}
                             </span>
                             {patron.email && (
@@ -2116,7 +2558,7 @@ export default function AdminDashboardPage() {
                             )}
                           </td>
 
-                          <td className="py-4 px-4 text-[#3A332D] dark:text-[#FDFBF7]/80">
+                          <td className="py-4 px-4 text-[#3A332D] dark:text-[#FBF6EE]/80">
                             <span className="block font-medium">{patron.governorate || 'Cairo'}</span>
                             <span className="text-[11px] text-[#8C6E3D] dark:text-[#DFCA9B]/70 block truncate max-w-xs">
                               {patron.city ? `${patron.city}, ` : ''}{patron.address || ''}
@@ -2127,7 +2569,7 @@ export default function AdminDashboardPage() {
                               <button
                                 type="button"
                                 onClick={() => setSelectedPatron(patron)}
-                                className="px-2.5 py-1 rounded-full text-[10px] font-mono bg-[#B08D57]/20 hover:bg-[#6B1D2F] text-[#8C6E3D] hover:text-white dark:text-[#DFCA9B] dark:hover:text-white font-bold cursor-pointer transition-colors flex items-center gap-1"
+                                className="px-2.5 py-1 rounded-full text-[10px] font-mono bg-[#B08D57]/20 hover:bg-[#6B0F26] text-[#8C6E3D] hover:text-white dark:text-[#DFCA9B] dark:hover:text-white font-bold cursor-pointer transition-colors flex items-center gap-1"
                                 title={isArabic ? 'عرض كافة طلبات هذا العميل' : 'View orders history'}
                               >
                                 <span>{patron.totalOrders} {isArabic ? 'طلبات' : 'orders'}</span>
@@ -2135,7 +2577,7 @@ export default function AdminDashboardPage() {
                               </button>
                             </td>
 
-                          <td className="py-4 px-4 font-mono font-bold text-sm text-[#6B1D2F] dark:text-[#DFCA9B]">
+                          <td className="py-4 px-4 font-mono font-bold text-sm text-[#6B0F26] dark:text-[#DFCA9B]">
                             {patron.totalSpent.toLocaleString()} EGP
                           </td>
 
@@ -2170,7 +2612,7 @@ export default function AdminDashboardPage() {
           {activeTab === 'coupons' && (
             <div className="space-y-6">
               {/* Header and Add Button */}
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-[#F1EADA]/60 dark:bg-[#161210] p-4 rounded-2xl border border-[#B08D57]/25 dark:border-[#B08D57]/30">
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-[#F2E6D5]/60 dark:bg-[#260711] p-4 rounded-2xl border border-[#B08D57]/25 dark:border-[#B08D57]/30">
                 <div className="relative w-full sm:w-80">
                   <Search size={16} className={`absolute top-1/2 -translate-y-1/2 ${isArabic ? 'right-3' : 'left-3'} text-[#B08D57]`} />
                   <input
@@ -2178,7 +2620,7 @@ export default function AdminDashboardPage() {
                     placeholder={isArabic ? 'بحث بكود الخصم أو الوصف...' : 'Search coupons by code...'}
                     value={couponSearch}
                     onChange={(e) => setCouponSearch(e.target.value)}
-                    className={`w-full py-2 ${isArabic ? 'pr-9 pl-3' : 'pl-9 pr-3'} rounded-full bg-[#FDFBF7] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7] border border-[#B08D57]/30 text-xs focus:outline-none focus:border-[#6B1D2F] dark:focus:border-[#B08D57]`}
+                    className={`w-full py-2 ${isArabic ? 'pr-9 pl-3' : 'pl-9 pr-3'} rounded-full bg-[#FBF6EE] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE] border border-[#B08D57]/30 text-xs focus:outline-none focus:border-[#6B0F26] dark:focus:border-[#B08D57]`}
                   />
                 </div>
 
@@ -2188,7 +2630,7 @@ export default function AdminDashboardPage() {
                   </span>
                   <button
                     onClick={openAddCouponModal}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#6B1D2F] hover:bg-[#8A1D2E] text-[#FDFBF7] transition-all text-xs uppercase tracking-wider font-medium shadow-sm cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#6B0F26] hover:bg-[#8B1835] text-[#FBF6EE] transition-all text-xs uppercase tracking-wider font-medium shadow-sm cursor-pointer"
                   >
                     <Plus size={14} />
                     <span>{isArabic ? 'إضافة كود خصم جديد' : 'New Promo Code'}</span>
@@ -2197,11 +2639,11 @@ export default function AdminDashboardPage() {
               </div>
 
               {/* Coupons Table */}
-              <div className="bg-[#FDFBF7] dark:bg-[#14100E] rounded-3xl border border-[#B08D57]/25 dark:border-[#B08D57]/30 overflow-hidden shadow-sm">
+              <div className="bg-[#FBF6EE] dark:bg-[#14100E] rounded-3xl border border-[#B08D57]/25 dark:border-[#B08D57]/30 overflow-hidden shadow-sm">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs border-collapse">
                     <thead>
-                      <tr className="bg-[#F1EADA]/70 dark:bg-[#1C1613] border-b border-[#B08D57]/20 dark:border-[#B08D57]/30 text-[#8C6E3D] dark:text-[#DFCA9B] uppercase tracking-wider font-display">
+                      <tr className="bg-[#F2E6D5]/70 dark:bg-[#1C1613] border-b border-[#B08D57]/20 dark:border-[#B08D57]/30 text-[#8C6E3D] dark:text-[#DFCA9B] uppercase tracking-wider font-display">
                         <th className="py-4 px-6">{isArabic ? 'كود الخصم (Code)' : 'Coupon Code'}</th>
                         <th className="py-4 px-4">{isArabic ? 'نوع وقيمة الخصم' : 'Discount Value'}</th>
                         <th className="py-4 px-4">{isArabic ? 'الحد الأدنى للطلب' : 'Min Order'}</th>
@@ -2221,14 +2663,14 @@ export default function AdminDashboardPage() {
                         coupons
                           .filter((c) => !couponSearch || c.code.toLowerCase().includes(couponSearch.toLowerCase()) || (c.description && c.description.toLowerCase().includes(couponSearch.toLowerCase())))
                           .map((c) => (
-                            <tr key={c.id} className="hover:bg-[#F1EADA]/30 dark:hover:bg-[#1C1613]/50 transition-colors">
+                            <tr key={c.id} className="hover:bg-[#F2E6D5]/30 dark:hover:bg-[#1C1613]/50 transition-colors">
                               <td className="py-4 px-6">
                                 <div className="flex items-center gap-2.5">
-                                  <div className="w-8 h-8 rounded-full bg-[#6B1D2F]/10 dark:bg-[#6B1D2F]/20 text-[#6B1D2F] dark:text-[#DFCA9B] flex items-center justify-center shrink-0 border border-[#B08D57]/30">
+                                  <div className="w-8 h-8 rounded-full bg-[#6B0F26]/10 dark:bg-[#6B0F26]/20 text-[#6B0F26] dark:text-[#DFCA9B] flex items-center justify-center shrink-0 border border-[#B08D57]/30">
                                     <Tag size={14} />
                                   </div>
                                   <div>
-                                    <span className="font-mono font-bold text-sm tracking-wider text-[#6B1D2F] dark:text-[#DFCA9B] block">
+                                    <span className="font-mono font-bold text-sm tracking-wider text-[#6B0F26] dark:text-[#DFCA9B] block">
                                       {c.code}
                                     </span>
                                     {c.description && (
@@ -2241,12 +2683,12 @@ export default function AdminDashboardPage() {
                               </td>
 
                               <td className="py-4 px-4">
-                                <span className="font-bold text-sm text-[#14110F] dark:text-[#FDFBF7]">
+                                <span className="font-bold text-sm text-[#14110F] dark:text-[#FBF6EE]">
                                   {c.type === 'percent' ? `${c.value}% خصم` : `${c.value.toLocaleString()} ج.م خصم ثابت`}
                                 </span>
                               </td>
 
-                              <td className="py-4 px-4 font-mono text-[#3A332D] dark:text-[#FDFBF7]/80">
+                              <td className="py-4 px-4 font-mono text-[#3A332D] dark:text-[#FBF6EE]/80">
                                 {c.min_order > 0 ? `${c.min_order.toLocaleString()} EGP` : (isArabic ? 'بدون حد أدنى' : 'No Minimum')}
                               </td>
 
@@ -2276,7 +2718,7 @@ export default function AdminDashboardPage() {
                                   <button
                                     onClick={() => openEditCouponModal(c)}
                                     title={isArabic ? 'تعديل الكود' : 'Edit Coupon'}
-                                    className="p-2 rounded-full border border-[#B08D57]/30 text-[#14110F] dark:text-[#FDFBF7] hover:border-[#6B1D2F] hover:bg-[#6B1D2F] hover:text-[#FDFBF7] transition-all cursor-pointer"
+                                    className="p-2 rounded-full border border-[#B08D57]/30 text-[#14110F] dark:text-[#FBF6EE] hover:border-[#6B0F26] hover:bg-[#6B0F26] hover:text-[#FBF6EE] transition-all cursor-pointer"
                                   >
                                     <Edit2 size={13} />
                                   </button>
@@ -2304,11 +2746,20 @@ export default function AdminDashboardPage() {
           <div className="space-y-8">
             {/* Top Stats Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="p-6 rounded-3xl bg-[#F1EADA]/50 dark:bg-[#161210] border border-[#B08D57]/25 dark:border-[#B08D57]/30 space-y-2">
-                <span className="text-[10px] tracking-widest uppercase text-[#B08D57] font-semibold block">
-                  {isArabic ? 'إجمالي المبيعات النشطة' : 'Total Active Revenue'}
-                </span>
-                <h4 className="text-3xl font-serif font-light text-[#14110F] dark:text-[#FDFBF7]">
+              <button
+                type="button"
+                onClick={() => setOverviewDetailModal({ type: 'revenue' })}
+                className="text-start p-6 rounded-3xl bg-[#F2E6D5]/50 dark:bg-[#260711] border border-[#B08D57]/25 dark:border-[#B08D57]/30 hover:border-[#B08D57] hover:shadow-lg transition-all space-y-2 cursor-pointer group"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] tracking-widest uppercase text-[#B08D57] font-semibold block">
+                    {isArabic ? 'إجمالي المبيعات النشطة' : 'Total Active Revenue'}
+                  </span>
+                  <span className="text-[10px] text-[#B08D57]/70 group-hover:text-[#B08D57] transition-colors">
+                    {isArabic ? 'عرض التفاصيل ←' : 'Details →'}
+                  </span>
+                </div>
+                <h4 className="text-3xl font-serif font-light text-[#14110F] dark:text-[#FBF6EE]">
                   {totalRevenue.toLocaleString()}{' '}
                   <span className="text-sm font-sans text-[#8C6E3D] dark:text-[#DFCA9B]">EGP</span>
                 </h4>
@@ -2317,13 +2768,22 @@ export default function AdminDashboardPage() {
                     ? `منها ${deliveredRevenue.toLocaleString()} ج.م تم تسليمها وتحصيلها`
                     : `${deliveredRevenue.toLocaleString()} EGP collected from delivered`}
                 </p>
-              </div>
+              </button>
 
-              <div className="p-6 rounded-3xl bg-[#F1EADA]/50 dark:bg-[#161210] border border-[#B08D57]/25 dark:border-[#B08D57]/30 space-y-2">
-                <span className="text-[10px] tracking-widest uppercase text-[#B08D57] font-semibold block">
-                  {isArabic ? 'إجمالي عدد الطلبات' : 'Total Orders Placed'}
-                </span>
-                <h4 className="text-3xl font-serif font-light text-[#14110F] dark:text-[#FDFBF7]">
+              <button
+                type="button"
+                onClick={() => setOverviewDetailModal({ type: 'orders' })}
+                className="text-start p-6 rounded-3xl bg-[#F2E6D5]/50 dark:bg-[#260711] border border-[#B08D57]/25 dark:border-[#B08D57]/30 hover:border-[#B08D57] hover:shadow-lg transition-all space-y-2 cursor-pointer group"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] tracking-widest uppercase text-[#B08D57] font-semibold block">
+                    {isArabic ? 'إجمالي عدد الطلبات' : 'Total Orders Placed'}
+                  </span>
+                  <span className="text-[10px] text-[#B08D57]/70 group-hover:text-[#B08D57] transition-colors">
+                    {isArabic ? 'عرض التفاصيل ←' : 'Details →'}
+                  </span>
+                </div>
+                <h4 className="text-3xl font-serif font-light text-[#14110F] dark:text-[#FBF6EE]">
                   {orders.length}{' '}
                   <span className="text-sm font-sans text-[#8C6E3D] dark:text-[#DFCA9B]">
                     {isArabic ? 'أوردر' : 'orders'}
@@ -2332,26 +2792,44 @@ export default function AdminDashboardPage() {
                 <p className="text-[11px] text-[#8C6E3D] dark:text-[#DFCA9B]/70">
                   {isArabic ? `متوسط قيمة الأوردر: ${avgOrderValue.toLocaleString()} ج.م` : `Average ticket: ${avgOrderValue.toLocaleString()} EGP`}
                 </p>
-              </div>
+              </button>
 
-              <div className="p-6 rounded-3xl bg-[#F1EADA]/50 dark:bg-[#161210] border border-[#B08D57]/25 dark:border-[#B08D57]/30 space-y-2">
-                <span className="text-[10px] tracking-widest uppercase text-[#B08D57] font-semibold block">
-                  {isArabic ? 'قيمة بضاعة المخزون بالتجزئة' : 'Total Inventory Value'}
-                </span>
-                <h4 className="text-3xl font-serif font-light text-[#14110F] dark:text-[#FDFBF7]">
+              <button
+                type="button"
+                onClick={() => setOverviewDetailModal({ type: 'inventory' })}
+                className="text-start p-6 rounded-3xl bg-[#F2E6D5]/50 dark:bg-[#260711] border border-[#B08D57]/25 dark:border-[#B08D57]/30 hover:border-[#B08D57] hover:shadow-lg transition-all space-y-2 cursor-pointer group"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] tracking-widest uppercase text-[#B08D57] font-semibold block">
+                    {isArabic ? 'قيمة بضاعة المخزون بالتجزئة' : 'Total Inventory Value'}
+                  </span>
+                  <span className="text-[10px] text-[#B08D57]/70 group-hover:text-[#B08D57] transition-colors">
+                    {isArabic ? 'عرض التفاصيل ←' : 'Details →'}
+                  </span>
+                </div>
+                <h4 className="text-3xl font-serif font-light text-[#14110F] dark:text-[#FBF6EE]">
                   {totalCatalogValue.toLocaleString()}{' '}
                   <span className="text-sm font-sans text-[#8C6E3D] dark:text-[#DFCA9B]">EGP</span>
                 </h4>
                 <p className="text-[11px] text-[#8C6E3D] dark:text-[#DFCA9B]/70">
                   {isArabic ? `عبر ${products.length} إبداع في الكتالوج` : `Across ${products.length} catalog items`}
                 </p>
-              </div>
+              </button>
 
-              <div className="p-6 rounded-3xl bg-[#F1EADA]/50 dark:bg-[#161210] border border-[#B08D57]/25 dark:border-[#B08D57]/30 space-y-2">
-                <span className="text-[10px] tracking-widest uppercase text-[#B08D57] font-semibold block">
-                  {isArabic ? 'قاعدة العملاء المسجلين' : 'Patron Directory Base'}
-                </span>
-                <h4 className="text-3xl font-serif font-light text-[#14110F] dark:text-[#FDFBF7]">
+              <button
+                type="button"
+                onClick={() => setOverviewDetailModal({ type: 'patrons' })}
+                className="text-start p-6 rounded-3xl bg-[#F2E6D5]/50 dark:bg-[#260711] border border-[#B08D57]/25 dark:border-[#B08D57]/30 hover:border-[#B08D57] hover:shadow-lg transition-all space-y-2 cursor-pointer group"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] tracking-widest uppercase text-[#B08D57] font-semibold block">
+                    {isArabic ? 'قاعدة العملاء المسجلين' : 'Patron Directory Base'}
+                  </span>
+                  <span className="text-[10px] text-[#B08D57]/70 group-hover:text-[#B08D57] transition-colors">
+                    {isArabic ? 'عرض التفاصيل ←' : 'Details →'}
+                  </span>
+                </div>
+                <h4 className="text-3xl font-serif font-light text-[#14110F] dark:text-[#FBF6EE]">
                   {patronsList.length}{' '}
                   <span className="text-sm font-sans text-[#8C6E3D] dark:text-[#DFCA9B]">
                     {isArabic ? 'عميل' : 'patrons'}
@@ -2360,18 +2838,126 @@ export default function AdminDashboardPage() {
                 <p className="text-[11px] text-emerald-700 dark:text-emerald-400 font-medium">
                   {isArabic ? 'عملاء حقيقيون بأرقام هواتف موثقة' : 'Verified Egyptian contacts'}
                 </p>
+              </button>
+            </div>
+
+            {/* Payment Method Breakdown Strip (InstaPay / Vodafone Cash / Cards / COD) */}
+            <div className="p-6 rounded-3xl bg-[#FBF6EE] dark:bg-[#14100E] border border-[#B08D57]/30 shadow-sm space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <span className="text-[10px] tracking-widest uppercase text-[#B08D57] font-semibold block">
+                    {isArabic ? 'فرز الإيرادات حسب وسيلة الدفع' : 'Revenue Breakdown by Payment Channel'}
+                  </span>
+                  <h4 className="font-serif text-lg text-[#14110F] dark:text-[#FBF6EE]">
+                    {isArabic ? 'توزيع المبيعات: انستاباي · فودافون كاش · فيزا · كاش' : 'InstaPay · Vodafone Cash · Cards · COD'}
+                  </h4>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab('vault');
+                    refreshVault();
+                  }}
+                  className="px-4 py-2 rounded-full bg-[#6B0F26] hover:bg-[#8B1835] text-white text-xs font-medium cursor-pointer transition-colors self-start sm:self-auto"
+                >
+                  {isArabic ? 'فتح خزينة الدفع والمطابقة ←' : 'Open Payment Vault →'}
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {(vaultData?.breakdown || [
+                  {
+                    channel: 'instapay',
+                    labelEn: 'InstaPay Transfers',
+                    labelAr: 'تحويلات انستاباي',
+                    verifiedAmount: nonCancelledOrders
+                      .filter((o) => o.payment.toLowerCase().includes('instapay') && o.status !== 'Pending Payment')
+                      .reduce((s, o) => s + o.total, 0),
+                    pendingAmount: nonCancelledOrders
+                      .filter((o) => o.payment.toLowerCase().includes('instapay') && o.status === 'Pending Payment')
+                      .reduce((s, o) => s + o.total, 0),
+                    totalCount: nonCancelledOrders.filter((o) => o.payment.toLowerCase().includes('instapay')).length,
+                  },
+                  {
+                    channel: 'vodafone_cash',
+                    labelEn: 'Vodafone Cash & Wallets',
+                    labelAr: 'فودافون كاش والمحافظ',
+                    verifiedAmount: nonCancelledOrders
+                      .filter((o) => o.payment.toLowerCase().includes('vodafone') && o.status !== 'Pending Payment')
+                      .reduce((s, o) => s + o.total, 0),
+                    pendingAmount: nonCancelledOrders
+                      .filter((o) => o.payment.toLowerCase().includes('vodafone') && o.status === 'Pending Payment')
+                      .reduce((s, o) => s + o.total, 0),
+                    totalCount: nonCancelledOrders.filter((o) => o.payment.toLowerCase().includes('vodafone')).length,
+                  },
+                  {
+                    channel: 'card',
+                    labelEn: 'Visa / Mastercard / Meeza',
+                    labelAr: 'فيزا / ماستركارد / ميزة',
+                    verifiedAmount: nonCancelledOrders
+                      .filter((o) => (o.payment.toLowerCase().includes('card') || o.payment.toLowerCase().includes('paymob')) && o.status !== 'Pending Payment')
+                      .reduce((s, o) => s + o.total, 0),
+                    pendingAmount: nonCancelledOrders
+                      .filter((o) => (o.payment.toLowerCase().includes('card') || o.payment.toLowerCase().includes('paymob')) && o.status === 'Pending Payment')
+                      .reduce((s, o) => s + o.total, 0),
+                    totalCount: nonCancelledOrders.filter((o) => o.payment.toLowerCase().includes('card') || o.payment.toLowerCase().includes('paymob')).length,
+                  },
+                  {
+                    channel: 'cod',
+                    labelEn: 'Cash on Delivery (COD)',
+                    labelAr: 'الدفع عند الاستلام',
+                    verifiedAmount: nonCancelledOrders
+                      .filter((o) => o.payment.toLowerCase() === 'cod' && o.status === 'Delivered')
+                      .reduce((s, o) => s + o.total, 0),
+                    pendingAmount: nonCancelledOrders
+                      .filter((o) => o.payment.toLowerCase() === 'cod' && o.status !== 'Delivered')
+                      .reduce((s, o) => s + o.total, 0),
+                    totalCount: nonCancelledOrders.filter((o) => o.payment.toLowerCase() === 'cod').length,
+                  },
+                ]).map((ch: any) => (
+                  <button
+                    type="button"
+                    key={ch.channel}
+                    onClick={() => {
+                      setActiveTab('vault');
+                      refreshVault();
+                    }}
+                    className="text-start p-4 rounded-2xl bg-[#F2E6D5]/50 dark:bg-[#1C1613] border border-[#B08D57]/25 hover:border-[#B08D57] transition-all space-y-1.5 cursor-pointer"
+                  >
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-semibold text-[#14110F] dark:text-[#FBF6EE]">
+                        {isArabic ? ch.labelAr : ch.labelEn}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full bg-[#B08D57]/20 text-[10px] font-mono text-[#8C6E3D] dark:text-[#DFCA9B]">
+                        {ch.totalCount}
+                      </span>
+                    </div>
+                    <div className="font-mono text-xl font-bold text-[#6B0F26] dark:text-[#DFCA9B]">
+                      {Number(ch.verifiedAmount || 0).toLocaleString()} <span className="text-xs font-normal">EGP</span>
+                    </div>
+                    <div className="text-[10px] text-[#8C6E3D] dark:text-[#DFCA9B]/75">
+                      {isArabic
+                        ? `مؤكد · معلق: ${Number(ch.pendingAmount || 0).toLocaleString()} ج.م`
+                        : `Verified · Pending: ${Number(ch.pendingAmount || 0).toLocaleString()} EGP`}
+                    </div>
+                  </button>
+                ))}
               </div>
             </div>
 
             {/* Status Breakdown & Top Products */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* Status Breakdown */}
-              <div className="p-6 rounded-3xl bg-[#FDFBF7] dark:bg-[#14100E] border border-[#B08D57]/30 shadow-sm space-y-4">
-                <h4 className="font-serif text-lg text-[#14110F] dark:text-[#FDFBF7]">
+              <div className="p-6 rounded-3xl bg-[#FBF6EE] dark:bg-[#14100E] border border-[#B08D57]/30 shadow-sm space-y-4">
+                <h4 className="font-serif text-lg text-[#14110F] dark:text-[#FBF6EE]">
                   {isArabic ? 'توزيع الطلبات حسب المرحلة' : 'Orders Fulfillment Pipeline'}
                 </h4>
-                <div className="space-y-3 text-xs">
-                  <div>
+                <div className="space-y-2 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setOverviewDetailModal({ type: 'status', status: 'Processing' })}
+                    className="w-full text-start p-2 rounded-xl hover:bg-[#F2E6D5]/50 dark:hover:bg-[#1C1613] transition-colors cursor-pointer"
+                  >
                     <div className="flex justify-between py-1">
                       <span className="text-amber-800 dark:text-amber-300 font-medium">
                         {isArabic ? 'قيد التجهيز والختم (Processing)' : 'Processing in Atelier'}
@@ -2384,9 +2970,13 @@ export default function AdminDashboardPage() {
                         style={{ width: `${orders.length ? (countProcessing / orders.length) * 100 : 0}%` }}
                       />
                     </div>
-                  </div>
+                  </button>
 
-                  <div>
+                  <button
+                    type="button"
+                    onClick={() => setOverviewDetailModal({ type: 'status', status: 'Shipped' })}
+                    className="w-full text-start p-2 rounded-xl hover:bg-[#F2E6D5]/50 dark:hover:bg-[#1C1613] transition-colors cursor-pointer"
+                  >
                     <div className="flex justify-between py-1">
                       <span className="text-blue-800 dark:text-blue-300 font-medium">
                         {isArabic ? 'في طريق الشحن (Shipped)' : 'Shipped with Courier'}
@@ -2399,9 +2989,13 @@ export default function AdminDashboardPage() {
                         style={{ width: `${orders.length ? (countShipped / orders.length) * 100 : 0}%` }}
                       />
                     </div>
-                  </div>
+                  </button>
 
-                  <div>
+                  <button
+                    type="button"
+                    onClick={() => setOverviewDetailModal({ type: 'status', status: 'Delivered' })}
+                    className="w-full text-start p-2 rounded-xl hover:bg-[#F2E6D5]/50 dark:hover:bg-[#1C1613] transition-colors cursor-pointer"
+                  >
                     <div className="flex justify-between py-1">
                       <span className="text-emerald-800 dark:text-emerald-300 font-medium">
                         {isArabic ? 'تم التسليم بنجاح (Delivered)' : 'Delivered to Patron'}
@@ -2414,9 +3008,13 @@ export default function AdminDashboardPage() {
                         style={{ width: `${orders.length ? (countDelivered / orders.length) * 100 : 0}%` }}
                       />
                     </div>
-                  </div>
+                  </button>
 
-                  <div>
+                  <button
+                    type="button"
+                    onClick={() => setOverviewDetailModal({ type: 'status', status: 'Cancelled' })}
+                    className="w-full text-start p-2 rounded-xl hover:bg-[#F2E6D5]/50 dark:hover:bg-[#1C1613] transition-colors cursor-pointer"
+                  >
                     <div className="flex justify-between py-1">
                       <span className="text-red-800 dark:text-red-300 font-medium">
                         {isArabic ? 'ملغي (Cancelled)' : 'Cancelled'}
@@ -2429,13 +3027,13 @@ export default function AdminDashboardPage() {
                         style={{ width: `${orders.length ? (countCancelled / orders.length) * 100 : 0}%` }}
                       />
                     </div>
-                  </div>
+                  </button>
                 </div>
               </div>
 
               {/* Top Products Leaderboard */}
-              <div className="p-6 rounded-3xl bg-[#FDFBF7] dark:bg-[#14100E] border border-[#B08D57]/30 shadow-sm space-y-4">
-                <h4 className="font-serif text-lg text-[#14110F] dark:text-[#FDFBF7]">
+              <div className="p-6 rounded-3xl bg-[#FBF6EE] dark:bg-[#14100E] border border-[#B08D57]/30 shadow-sm space-y-4">
+                <h4 className="font-serif text-lg text-[#14110F] dark:text-[#FBF6EE]">
                   {isArabic ? 'المنتجات الأكثر مبيعاً وتحقيقاً للإيراد' : 'Top Performing Creations'}
                 </h4>
                 <div className="divide-y divide-[#B08D57]/15 text-xs">
@@ -2445,13 +3043,25 @@ export default function AdminDashboardPage() {
                     </p>
                   ) : (
                     topSellingList.map(([title, stats], i) => (
-                      <div key={title} className="py-3 flex items-center justify-between">
+                      <button
+                        type="button"
+                        key={title}
+                        onClick={() =>
+                          setOverviewDetailModal({
+                            type: 'product',
+                            title,
+                            count: stats.count,
+                            revenue: stats.revenue,
+                          })
+                        }
+                        className="w-full text-start py-3 px-2 -mx-2 rounded-xl hover:bg-[#F2E6D5]/50 dark:hover:bg-[#1C1613] transition-colors flex items-center justify-between cursor-pointer"
+                      >
                         <div className="flex items-center gap-3">
                           <span className="w-6 h-6 rounded-full bg-[#B08D57]/20 text-[#8C6E3D] dark:text-[#DFCA9B] font-mono font-bold text-xs flex items-center justify-center">
                             #{i + 1}
                           </span>
                           <div>
-                            <span className="font-semibold text-sm text-[#14110F] dark:text-[#FDFBF7] block">
+                            <span className="font-semibold text-sm text-[#14110F] dark:text-[#FBF6EE] block">
                               {title}
                             </span>
                             <span className="text-[11px] text-[#8C6E3D] dark:text-[#DFCA9B]/70">
@@ -2459,31 +3069,1218 @@ export default function AdminDashboardPage() {
                             </span>
                           </div>
                         </div>
-                        <span className="font-mono font-bold text-[#6B1D2F] dark:text-[#DFCA9B]">
+                        <span className="font-mono font-bold text-[#6B0F26] dark:text-[#DFCA9B]">
                           {stats.revenue.toLocaleString()} EGP
                         </span>
-                      </div>
+                      </button>
                     ))
                   )}
                 </div>
               </div>
             </div>
+
+            {/* Overview Detail Modal */}
+            {overviewDetailModal && (
+              <div
+                className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+                onClick={() => setOverviewDetailModal(null)}
+              >
+                <div
+                  className="bg-[#FBF6EE] dark:bg-[#14100E] border border-[#B08D57]/40 rounded-3xl max-w-2xl w-full max-h-[85vh] overflow-hidden flex flex-col shadow-2xl"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div className="p-5 sm:p-6 border-b border-[#B08D57]/20 flex items-center justify-between bg-[#F2E6D5]/60 dark:bg-[#1C1613]">
+                    <div>
+                      <span className="text-[10px] uppercase tracking-widest text-[#B08D57] font-semibold block">
+                        {isArabic ? 'تفاصيل الإحصائية' : 'Analytics Breakdown'}
+                      </span>
+                      <h3 className="font-serif text-xl text-[#14110F] dark:text-[#FBF6EE]">
+                        {overviewDetailModal.type === 'revenue' && (isArabic ? 'تفاصيل المبيعات والإيرادات' : 'Revenue Breakdown')}
+                        {overviewDetailModal.type === 'orders' && (isArabic ? 'تفاصيل جميع الطلبات' : 'All Orders Summary')}
+                        {overviewDetailModal.type === 'inventory' && (isArabic ? 'تفاصيل قيمة المخزون بالتجزئة' : 'Inventory Retail Valuation')}
+                        {overviewDetailModal.type === 'patrons' && (isArabic ? 'تفاصيل العملاء المسجلين' : 'Registered Patrons')}
+                        {overviewDetailModal.type === 'status' &&
+                          (isArabic ? `طلبات مرحلة: ${overviewDetailModal.status}` : `Orders in ${overviewDetailModal.status}`)}
+                        {overviewDetailModal.type === 'product' && overviewDetailModal.title}
+                      </h3>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setOverviewDetailModal(null)}
+                      className="p-2 rounded-full hover:bg-[#B08D57]/20 text-[#14110F] dark:text-[#FBF6EE] cursor-pointer"
+                    >
+                      <X size={18} />
+                    </button>
+                  </div>
+
+                  <div className="p-5 sm:p-6 overflow-y-auto space-y-4 text-xs">
+                    {overviewDetailModal.type === 'revenue' && (
+                      <>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                          <div className="p-3.5 rounded-2xl bg-[#F2E6D5]/50 dark:bg-[#1C1613] border border-[#B08D57]/25">
+                            <span className="text-[10px] text-[#8C6E3D] dark:text-[#DFCA9B] block">
+                              {isArabic ? 'إجمالي المبيعات النشطة' : 'Active Revenue'}
+                            </span>
+                            <span className="text-lg font-mono font-bold text-[#14110F] dark:text-[#FBF6EE]">
+                              {totalRevenue.toLocaleString()} EGP
+                            </span>
+                          </div>
+                          <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30">
+                            <span className="text-[10px] text-emerald-700 dark:text-emerald-300 block">
+                              {isArabic ? 'تم تحصيله (تم التسليم)' : 'Collected (Delivered)'}
+                            </span>
+                            <span className="text-lg font-mono font-bold text-emerald-700 dark:text-emerald-300">
+                              {deliveredRevenue.toLocaleString()} EGP
+                            </span>
+                          </div>
+                          <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30">
+                            <span className="text-[10px] text-amber-700 dark:text-amber-300 block">
+                              {isArabic ? 'قيد التحصيل' : 'Pending Collection'}
+                            </span>
+                            <span className="text-lg font-mono font-bold text-amber-700 dark:text-amber-300">
+                              {(totalRevenue - deliveredRevenue).toLocaleString()} EGP
+                            </span>
+                          </div>
+                        </div>
+                        <div className="divide-y divide-[#B08D57]/15">
+                          {nonCancelledOrders.map((o) => (
+                            <div key={o.id} className="py-2.5 flex items-center justify-between gap-3">
+                              <div>
+                                <span className="font-mono font-bold text-[#14110F] dark:text-[#FBF6EE]">{o.id}</span>
+                                <span className="mx-2 text-[#B08D57]">·</span>
+                                <span className="text-[#3A332D] dark:text-[#DFCA9B]/80">{o.customer}</span>
+                                <span className="block text-[11px] text-[#8C6E3D] dark:text-[#DFCA9B]/60">
+                                  {o.payment} · {o.status}
+                                </span>
+                              </div>
+                              <span className="font-mono font-bold text-[#6B0F26] dark:text-[#DFCA9B]">
+                                {o.total.toLocaleString()} EGP
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </>
+                    )}
+
+                    {(overviewDetailModal.type === 'orders' || overviewDetailModal.type === 'status') && (() => {
+                      const list =
+                        overviewDetailModal.type === 'status'
+                          ? orders.filter((o) => (o.status || 'Processing') === overviewDetailModal.status)
+                          : orders;
+                      return list.length === 0 ? (
+                        <p className="py-8 text-center text-[#8C6E3D] dark:text-[#DFCA9B]/70">
+                          {isArabic ? 'لا توجد طلبات في هذه القائمة حالياً' : 'No orders found in this view'}
+                        </p>
+                      ) : (
+                        <div className="divide-y divide-[#B08D57]/15">
+                          {list.map((o) => (
+                            <div key={o.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                              <div>
+                                <div className="flex items-center gap-2">
+                                  <span className="font-mono font-bold text-[#14110F] dark:text-[#FBF6EE]">{o.id}</span>
+                                  <span className="px-2 py-0.5 rounded-full text-[10px] bg-[#B08D57]/20 text-[#8C6E3D] dark:text-[#DFCA9B]">
+                                    {o.status || 'Processing'}
+                                  </span>
+                                </div>
+                                <span className="block text-[#3A332D] dark:text-[#DFCA9B]/90 mt-0.5">
+                                  {o.customer} — {o.phone} — {o.gov}
+                                </span>
+                                <span className="block text-[11px] text-[#8C6E3D] dark:text-[#DFCA9B]/60">{o.items}</span>
+                              </div>
+                              <div className="text-end shrink-0">
+                                <span className="font-mono font-bold text-sm text-[#6B0F26] dark:text-[#DFCA9B] block">
+                                  {o.total.toLocaleString()} EGP
+                                </span>
+                                <span className="text-[10px] text-[#8C6E3D] dark:text-[#DFCA9B]/60">{o.date}</span>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      );
+                    })()}
+
+                    {overviewDetailModal.type === 'inventory' && (
+                      <div className="divide-y divide-[#B08D57]/15">
+                        {products.map((p) => {
+                          const def = p.variants?.find((v) => v.is_default) || p.variants?.[0];
+                          const totalStock = p.variants?.reduce((sum, v) => sum + (v.stock || 0), 0) || 0;
+                          const val = (def?.price || 0) * (def?.stock || 0);
+                          return (
+                            <div key={p.id} className="py-2.5 flex items-center justify-between gap-3">
+                              <div>
+                                <span className="font-semibold text-[#14110F] dark:text-[#FBF6EE] block">
+                                  {isArabic ? p.name_ar : p.name_en}
+                                </span>
+                                <span className="text-[11px] text-[#8C6E3D] dark:text-[#DFCA9B]/70">
+                                  {totalStock} {isArabic ? 'قطعة' : 'units'} · {(def?.price || 0).toLocaleString()} EGP
+                                </span>
+                              </div>
+                              <span className="font-mono font-bold text-[#6B0F26] dark:text-[#DFCA9B]">
+                                {val.toLocaleString()} EGP
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {overviewDetailModal.type === 'patrons' && (
+                      <div className="divide-y divide-[#B08D57]/15">
+                        {patronsList.map((pat) => (
+                          <div key={pat.phone} className="py-2.5 flex items-center justify-between gap-3">
+                            <div>
+                              <span className="font-semibold text-[#14110F] dark:text-[#FBF6EE] block">{pat.name}</span>
+                              <span className="text-[11px] text-[#8C6E3D] dark:text-[#DFCA9B]/70">
+                                {pat.phone} · {pat.governorate || 'Egypt'}
+                              </span>
+                            </div>
+                            <span className="font-mono font-bold text-[#6B0F26] dark:text-[#DFCA9B]">
+                              {(pat.totalSpent || 0).toLocaleString()} EGP ({pat.totalOrders || 0})
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {overviewDetailModal.type === 'product' && (() => {
+                      const matchingOrders = nonCancelledOrders.filter((o) =>
+                        (o.items || '').toLowerCase().includes(overviewDetailModal.title.toLowerCase())
+                      );
+                      return (
+                        <>
+                          <div className="grid grid-cols-2 gap-3">
+                            <div className="p-3.5 rounded-2xl bg-[#F2E6D5]/50 dark:bg-[#1C1613] border border-[#B08D57]/25">
+                              <span className="text-[10px] text-[#8C6E3D] dark:text-[#DFCA9B] block">
+                                {isArabic ? 'عدد مرات الطلب' : 'Times Ordered'}
+                              </span>
+                              <span className="text-lg font-mono font-bold text-[#14110F] dark:text-[#FBF6EE]">
+                                {overviewDetailModal.count}
+                              </span>
+                            </div>
+                            <div className="p-3.5 rounded-2xl bg-[#F2E6D5]/50 dark:bg-[#1C1613] border border-[#B08D57]/25">
+                              <span className="text-[10px] text-[#8C6E3D] dark:text-[#DFCA9B] block">
+                                {isArabic ? 'إجمالي الإيراد' : 'Total Revenue'}
+                              </span>
+                              <span className="text-lg font-mono font-bold text-[#6B0F26] dark:text-[#DFCA9B]">
+                                {overviewDetailModal.revenue.toLocaleString()} EGP
+                              </span>
+                            </div>
+                          </div>
+                          <div className="divide-y divide-[#B08D57]/15">
+                            {matchingOrders.map((o) => (
+                              <div key={o.id} className="py-2.5 flex items-center justify-between gap-3">
+                                <div>
+                                  <span className="font-mono font-bold text-[#14110F] dark:text-[#FBF6EE]">{o.id}</span>
+                                  <span className="mx-2 text-[#B08D57]">·</span>
+                                  <span>{o.customer}</span>
+                                  <span className="block text-[11px] text-[#8C6E3D] dark:text-[#DFCA9B]/60">{o.date}</span>
+                                </div>
+                                <span className="font-mono font-bold text-[#6B0F26] dark:text-[#DFCA9B]">
+                                  {o.total.toLocaleString()} EGP
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </>
+                      );
+                    })()}
+                  </div>
+
+                  <div className="p-4 border-t border-[#B08D57]/20 bg-[#F2E6D5]/40 dark:bg-[#1C1613] flex items-center justify-end gap-3">
+                    {(overviewDetailModal.type === 'orders' ||
+                      overviewDetailModal.type === 'revenue' ||
+                      overviewDetailModal.type === 'status' ||
+                      overviewDetailModal.type === 'product') && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (overviewDetailModal.type === 'status') {
+                            setOrderFilter(overviewDetailModal.status);
+                          } else {
+                            setOrderFilter('all');
+                          }
+                          setOverviewDetailModal(null);
+                          setActiveTab('orders');
+                        }}
+                        className="px-4 py-2 rounded-full bg-[#6B0F26] hover:bg-[#8B1835] text-white text-xs font-medium cursor-pointer transition-colors"
+                      >
+                        {isArabic ? 'الانتقال إلى إدارة الطلبات' : 'Open Orders Tab'}
+                      </button>
+                    )}
+                    {overviewDetailModal.type === 'inventory' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOverviewDetailModal(null);
+                          setActiveTab('products');
+                        }}
+                        className="px-4 py-2 rounded-full bg-[#6B0F26] hover:bg-[#8B1835] text-white text-xs font-medium cursor-pointer transition-colors"
+                      >
+                        {isArabic ? 'الانتقال إلى الكتالوج والمخزون' : 'Open Products Tab'}
+                      </button>
+                    )}
+                    {overviewDetailModal.type === 'patrons' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOverviewDetailModal(null);
+                          setActiveTab('patrons');
+                        }}
+                        className="px-4 py-2 rounded-full bg-[#6B0F26] hover:bg-[#8B1835] text-white text-xs font-medium cursor-pointer transition-colors"
+                      >
+                        {isArabic ? 'الانتقال إلى سجل العملاء' : 'Open Patrons Tab'}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setOverviewDetailModal(null)}
+                      className="px-4 py-2 rounded-full border border-[#B08D57]/40 text-xs text-[#14110F] dark:text-[#FBF6EE] hover:bg-[#B08D57]/10 cursor-pointer transition-colors"
+                    >
+                      {isArabic ? 'إغلاق' : 'Close'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
-        {/* TAB 6: SECURITY CENTER & ANTI-HACKING FIREWALL */}
+        {/* TAB 6: PAYMENT VAULT, OCR CLAIMS, SMS MATCHER & PAYMOB */}
+        {activeTab === 'vault' && (
+          <div className="space-y-8">
+            {/* Channel Breakdown Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {(vaultData?.breakdown || []).map((ch: any) => (
+                <button
+                  type="button"
+                  key={ch.channel}
+                  onClick={() => setVaultDetailModal({ type: 'channel', channelData: ch })}
+                  className="text-start p-5 rounded-3xl bg-[#F2E6D5]/60 dark:bg-[#260711] border border-[#B08D57]/35 hover:border-[#B08D57] hover:shadow-lg transition-all space-y-2 cursor-pointer group"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] uppercase tracking-widest text-[#B08D57] font-bold">
+                      {isArabic ? ch.labelAr : ch.labelEn}
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      {ch.channel === 'instapay' && <QrCode size={16} className="text-[#B08D57]" />}
+                      {ch.channel === 'vodafone_cash' && <Smartphone size={16} className="text-[#B08D57]" />}
+                      {ch.channel === 'card' && <CreditCard size={16} className="text-[#B08D57]" />}
+                      {ch.channel === 'cod' && <Banknote size={16} className="text-[#B08D57]" />}
+                    </div>
+                  </div>
+                  <div className="text-2xl font-mono font-bold text-[#14110F] dark:text-[#FBF6EE]">
+                    {Number(ch.verifiedAmount || 0).toLocaleString()} <span className="text-xs text-[#B08D57]">EGP</span>
+                  </div>
+                  <div className="flex items-center justify-between text-[11px] text-[#8C6E3D] dark:text-[#DFCA9B]/80">
+                    <span>
+                      {isArabic ? `${ch.verifiedCount} طلب مؤكد` : `${ch.verifiedCount} verified`}
+                    </span>
+                    <span>
+                      {isArabic
+                        ? `معلق: ${Number(ch.pendingAmount || 0).toLocaleString()} ج.م`
+                        : `Pending: ${Number(ch.pendingAmount || 0).toLocaleString()} EGP`}
+                    </span>
+                  </div>
+                  <span className="block text-[10px] text-[#B08D57]/75 group-hover:text-[#B08D57]">
+                    {isArabic ? 'اضغط لعرض كل المعاملات ←' : 'Click for full ledger →'}
+                  </span>
+                </button>
+              ))}
+            </div>
+
+            {/* Official Receiving Accounts (Step-Up Master Key Protected) */}
+            <div className="p-6 rounded-3xl bg-[#FBF6EE] dark:bg-[#14100E] border border-[#B08D57]/35 space-y-5">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2.5">
+                    <div className="p-2 rounded-xl bg-[#6B0F26]/10 text-[#6B0F26] dark:bg-[#6B0F26]/25 dark:text-[#DFCA9B]">
+                      <KeyRound size={18} />
+                    </div>
+                    <h4 className="font-serif text-xl text-[#14110F] dark:text-[#FBF6EE]">
+                      {isArabic
+                        ? 'إدارة حسابات الاستقبال الرسمية (محمية بمفتاح المرور)'
+                        : 'Official Payment Receiver Accounts (Master Key Protected)'}
+                    </h4>
+                  </div>
+                  <p className="text-xs text-[#8C6E3D] dark:text-[#DFCA9B]/75 max-w-3xl">
+                    {isArabic
+                      ? 'عدّل عنوان انستاباي ورقم فودافون كاش وأسماء أصحاب الحسابات الظاهرة للعميل قبل التحويل. أي تغيير يتطلب تأكيد مفتاح المرور السري (Step-Up Auth) ويُوقّع بـ HMAC-SHA256 لمنع التلاعب أو استبدال الأرقام.'
+                      : 'Update official InstaPay & Vodafone Cash destinations and registered account holder names displayed to customers before payment. Every change requires Admin Master Key step-up verification and is HMAC-SHA256 signed against tampering.'}
+                  </p>
+                </div>
+
+                <div className="flex flex-col items-end gap-1">
+                  <span
+                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-mono tracking-wider ${
+                      vaultData?.gatewayStatus?.receiverIntegrityVerified === false
+                        ? 'bg-red-500/15 text-red-700 dark:text-red-300 border border-red-500/35'
+                        : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35'
+                    }`}
+                  >
+                    <Lock size={12} />
+                    {vaultData?.gatewayStatus?.receiverIntegrityVerified === false
+                      ? isArabic
+                        ? 'تحذير: فشل التحقق (تم الرجوع للافتراضي)'
+                        : 'TAMPER GUARD ACTIVE'
+                      : isArabic
+                      ? 'توقيع HMAC-SHA256 سليم'
+                      : 'HMAC-SHA256 VERIFIED'}
+                  </span>
+                  {vaultData?.gatewayStatus?.receiverUpdatedAt && (
+                    <span className="text-[10px] font-mono text-[#8C6E3D] dark:text-[#DFCA9B]/60">
+                      {isArabic ? 'آخر تحديث:' : 'Updated:'}{' '}
+                      {new Date(vaultData.gatewayStatus.receiverUpdatedAt).toLocaleString(
+                        isArabic ? 'ar-EG' : 'en-US'
+                      )}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <form onSubmit={handleSaveReceiverSettings} className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* InstaPay Receiver Box */}
+                  <div className="p-4 rounded-2xl bg-[#F2E6D5]/35 dark:bg-[#1C1613] border border-[#B08D57]/25 space-y-3">
+                    <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#6B0F26] dark:text-[#DFCA9B]">
+                      <QrCode size={15} />
+                      <span>{isArabic ? 'حساب انستاباي (InstaPay IPA)' : 'InstaPay Destination (IPA)'}</span>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="block text-[11px] text-[#8C6E3D] dark:text-[#DFCA9B]/75">
+                        {isArabic ? 'عنوان الدفع (IPA)' : 'Payment Address (IPA)'}
+                      </label>
+                      <input
+                        type="text"
+                        dir="ltr"
+                        required
+                        value={receiverForm.instapayAddress}
+                        onChange={(e) =>
+                          setReceiverForm((prev) => ({ ...prev, instapayAddress: e.target.value }))
+                        }
+                        placeholder="lvenus@instapay"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF6EE] dark:bg-[#14100E] border border-[#B08D57]/35 text-xs font-mono text-[#14110F] dark:text-[#FBF6EE] focus:outline-none focus:border-[#6B0F26]"
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="block text-[11px] text-[#8C6E3D] dark:text-[#DFCA9B]/75">
+                        {isArabic
+                          ? 'اسم صاحب الحساب (يظهر للعميل للتأكد قبل التحويل)'
+                          : 'Account Holder Name (Shown to Customers to Verify)'}
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={receiverForm.instapayAccountName}
+                        onChange={(e) =>
+                          setReceiverForm((prev) => ({ ...prev, instapayAccountName: e.target.value }))
+                        }
+                        placeholder="L'VENUS PERFUMERY / ..."
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF6EE] dark:bg-[#14100E] border border-[#B08D57]/35 text-xs text-[#14110F] dark:text-[#FBF6EE] focus:outline-none focus:border-[#6B0F26]"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Vodafone Cash / Mobile Wallet Box */}
+                  <div className="p-4 rounded-2xl bg-[#F2E6D5]/35 dark:bg-[#1C1613] border border-[#B08D57]/25 space-y-3">
+                    <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#6B0F26] dark:text-[#DFCA9B]">
+                      <Smartphone size={15} />
+                      <span>
+                        {isArabic
+                          ? 'محفظة فودافون كاش / المحافظ الإلكترونية'
+                          : 'Vodafone Cash / Mobile Wallet'}
+                      </span>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="block text-[11px] text-[#8C6E3D] dark:text-[#DFCA9B]/75">
+                        {isArabic ? 'رقم المحفظة الرسمي (11 رقم مصري)' : 'Official Wallet Number (01xxxxxxxxx)'}
+                      </label>
+                      <input
+                        type="tel"
+                        dir="ltr"
+                        required
+                        value={receiverForm.walletNumber}
+                        onChange={(e) =>
+                          setReceiverForm((prev) => ({ ...prev, walletNumber: e.target.value }))
+                        }
+                        placeholder="01012345678"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF6EE] dark:bg-[#14100E] border border-[#B08D57]/35 text-xs font-mono text-[#14110F] dark:text-[#FBF6EE] focus:outline-none focus:border-[#6B0F26]"
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="block text-[11px] text-[#8C6E3D] dark:text-[#DFCA9B]/75">
+                        {isArabic
+                          ? 'اسم صاحب المحفظة المسجل (يظهر للعميل للتأكد قبل التحويل)'
+                          : 'Registered Wallet Owner Name (Shown to Customers)'}
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={receiverForm.walletAccountName}
+                        onChange={(e) =>
+                          setReceiverForm((prev) => ({ ...prev, walletAccountName: e.target.value }))
+                        }
+                        placeholder="L'VENUS Official Wallet"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF6EE] dark:bg-[#14100E] border border-[#B08D57]/35 text-xs text-[#14110F] dark:text-[#FBF6EE] focus:outline-none focus:border-[#6B0F26]"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Master Key Step-Up Verification Row */}
+                <div className="p-4 rounded-2xl bg-[#6B0F26]/5 dark:bg-[#6B0F26]/15 border border-[#6B0F26]/30 flex flex-col md:flex-row items-stretch md:items-end gap-4">
+                  <div className="flex-1 space-y-1.5">
+                    <label className="flex items-center gap-1.5 text-xs font-medium text-[#6B0F26] dark:text-[#DFCA9B]">
+                      <Lock size={13} />
+                      <span>
+                        {isArabic
+                          ? 'تأكيد مفتاح المرور السري للأدمن (Master Key) لحماية الأرقام من أي تعديل غير مصرح:'
+                          : 'Confirm Admin Master Key (Step-Up Verification to Authorize Account Change):'}
+                      </span>
+                    </label>
+                    <input
+                      type="password"
+                      autoComplete="new-password"
+                      value={receiverMasterKey}
+                      onChange={(e) => setReceiverMasterKey(e.target.value)}
+                      placeholder={
+                        isArabic
+                          ? 'أدخل مفتاح المرور السري للأدمن...'
+                          : 'Enter Admin Master Key...'
+                      }
+                      className="w-full px-4 py-2.5 rounded-xl bg-[#FBF6EE] dark:bg-[#14100E] border border-[#6B0F26]/40 text-xs font-mono text-[#14110F] dark:text-[#FBF6EE] focus:outline-none focus:border-[#6B0F26]"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={receiverSaving || !receiverMasterKey.trim()}
+                    className="px-6 py-2.5 rounded-full bg-[#6B0F26] hover:bg-[#500A1B] disabled:opacity-50 text-white text-xs tracking-wider uppercase font-medium cursor-pointer transition-colors shrink-0"
+                  >
+                    {receiverSaving
+                      ? isArabic
+                        ? 'جاري التحقق والتوقيع...'
+                        : 'Verifying & Signing...'
+                      : isArabic
+                      ? 'حفظ وتوقيع الحسابات الرسمية'
+                      : 'Save & Sign Official Accounts'}
+                  </button>
+                </div>
+
+                {receiverFeedback && (
+                  <div
+                    className={`p-3.5 rounded-2xl text-xs ${
+                      receiverFeedback.ok
+                        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
+                        : 'bg-red-500/15 text-red-600 dark:text-red-400 border border-red-500/30'
+                    }`}
+                  >
+                    {receiverFeedback.text}
+                  </div>
+                )}
+              </form>
+            </div>
+
+            {/* SMS Cross-Matcher + Gateway Status */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              {/* Paste / Match Incoming SMS */}
+              <div className="lg:col-span-7 p-6 rounded-3xl bg-[#FBF6EE] dark:bg-[#14100E] border border-[#B08D57]/30 space-y-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h4 className="font-serif text-xl text-[#14110F] dark:text-[#FBF6EE]">
+                      {isArabic ? 'مطابقة رسائل التحويل الواردة (SMS Matcher)' : 'Incoming Transfer SMS Cross-Matcher'}
+                    </h4>
+                    <p className="text-xs text-[#8C6E3D] dark:text-[#DFCA9B]/75">
+                      {isArabic
+                        ? 'الصق رسالة فودافون كاش أو انستاباي التي وصلت لهاتفك وسيتم تحليلها ومطابقتها فوراً مع الطلبات المعلقة.'
+                        : 'Paste a Vodafone Cash or InstaPay SMS received on your phone to parse and auto-verify matching pending orders.'}
+                    </p>
+                  </div>
+                  <ScanLine size={20} className="text-[#B08D57] shrink-0" />
+                </div>
+
+                <form onSubmit={handlePasteSms} className="space-y-3">
+                  <div className="flex gap-2">
+                    {(['unknown', 'instapay', 'vodafone_cash'] as const).map((ch) => (
+                      <button
+                        type="button"
+                        key={ch}
+                        onClick={() => setSmsPasteChannel(ch)}
+                        className={`px-3 py-1.5 rounded-full text-[11px] cursor-pointer transition-colors ${
+                          smsPasteChannel === ch
+                            ? 'bg-[#6B0F26] text-white'
+                            : 'bg-[#F2E6D5]/60 dark:bg-[#1C1613] text-[#14110F] dark:text-[#DFCA9B]'
+                        }`}
+                      >
+                        {ch === 'unknown'
+                          ? isArabic ? 'كشف تلقائي' : 'Auto Detect'
+                          : ch === 'instapay'
+                          ? 'InstaPay'
+                          : 'Vodafone Cash'}
+                      </button>
+                    ))}
+                  </div>
+
+                  <textarea
+                    rows={3}
+                    value={smsPasteText}
+                    onChange={(e) => setSmsPasteText(e.target.value)}
+                    placeholder={
+                      isArabic
+                        ? 'مثال: تم استلام مبلغ 3650.00 جنيه من رقم 01012345678 رقم العملية 987654321'
+                        : 'e.g. You have received EGP 3,650.00 via InstaPay Ref No: 987654321'
+                    }
+                    className="w-full p-3.5 rounded-2xl bg-[#F2E6D5]/40 dark:bg-[#1C1613] border border-[#B08D57]/35 text-xs text-[#14110F] dark:text-[#FBF6EE] focus:outline-none focus:border-[#6B0F26]"
+                  />
+
+                  {smsPasteFeedback && (
+                    <div
+                      className={`p-3 rounded-xl text-xs ${
+                        smsPasteFeedback.ok
+                          ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
+                          : 'bg-red-500/15 text-red-600 dark:text-red-400 border border-red-500/30'
+                      }`}
+                    >
+                      {smsPasteFeedback.text}
+                    </div>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={vaultBusy || !smsPasteText.trim()}
+                    className="px-6 py-2.5 rounded-full bg-[#6B0F26] hover:bg-[#8B1835] text-white text-xs font-medium cursor-pointer disabled:opacity-50"
+                  >
+                    {isArabic ? 'تحليل ومطابقة الرسالة الآن' : 'Analyze & Auto-Match SMS'}
+                  </button>
+                </form>
+              </div>
+
+              {/* Automated Webhook & Local Egyptian Gateway Status */}
+              <div className="lg:col-span-5 p-6 rounded-3xl bg-[#FBF6EE] dark:bg-[#14100E] border border-[#B08D57]/30 space-y-4 text-xs">
+                <h4 className="font-serif text-xl text-[#14110F] dark:text-[#FBF6EE]">
+                  {isArabic ? 'حالة البوابات والربط الآلي' : 'Gateway & Webhook Status'}
+                </h4>
+
+                <div className="space-y-3">
+                  <button
+                    type="button"
+                    onClick={() => setVaultDetailModal({ type: 'paymob' })}
+                    className="w-full text-start p-3.5 rounded-2xl bg-[#F2E6D5]/40 dark:bg-[#1C1613] border border-[#B08D57]/25 hover:border-[#B08D57] transition-all space-y-1 cursor-pointer"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold text-[#14110F] dark:text-[#FBF6EE]">
+                        {isArabic ? 'بوابة فيزا / ميزة المحلية (Paymob Egypt)' : 'Paymob Egypt (Visa / MC / Meeza)'}
+                      </span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          vaultData?.gatewayStatus?.paymobConfigured
+                            ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                            : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                        }`}
+                      >
+                        {vaultData?.gatewayStatus?.paymobConfigured
+                          ? (isArabic ? 'مفعلة' : 'Configured')
+                          : (isArabic ? 'بانتظار المفاتيح' : 'Needs Env Keys')}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[#8C6E3D] dark:text-[#DFCA9B]/75">
+                      {isArabic
+                        ? 'اضغط لعرض خطوات الربط، روابط الـ Callback، وحالة المفاتيح'
+                        : 'Click for Paymob setup guide, callback URLs & key status'}
+                    </p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setVaultDetailModal({ type: 'sms_webhook' })}
+                    className="w-full text-start p-3.5 rounded-2xl bg-[#F2E6D5]/40 dark:bg-[#1C1613] border border-[#B08D57]/25 hover:border-[#B08D57] transition-all space-y-1 cursor-pointer"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold text-[#14110F] dark:text-[#FBF6EE]">
+                        {isArabic ? 'ربط رسائل الموبايل التلقائي (Webhook)' : 'Android SMS Auto-Webhook'}
+                      </span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          vaultData?.gatewayStatus?.smsWebhookConfigured
+                            ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                            : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                        }`}
+                      >
+                        {vaultData?.gatewayStatus?.smsWebhookConfigured
+                          ? (isArabic ? 'مؤمّن ومفعل' : 'Armed')
+                          : (isArabic ? 'يحتاج PAYMENT_SMS_WEBHOOK_SECRET' : 'Needs Secret')}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[#8C6E3D] dark:text-[#DFCA9B]/75">
+                      {isArabic
+                        ? `اضغط لعرض سجل الرسائل الواردة (${vaultData?.smsLedger?.length || 0}) وطريقة ربط الموبايل`
+                        : `Click to view incoming SMS ledger (${vaultData?.smsLedger?.length || 0}) & setup`}
+                    </p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setVaultDetailModal({ type: 'audit_chain' })}
+                    className="w-full text-start p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 hover:border-emerald-400 transition-all flex items-center justify-between cursor-pointer"
+                  >
+                    <div>
+                      <span className="font-semibold text-emerald-700 dark:text-emerald-300 block">
+                        {isArabic ? 'سلامة سلسلة التدقيق المالي (HMAC Chain)' : 'Financial Audit Chain Integrity'}
+                      </span>
+                      <span className="text-[10px] text-emerald-700/75 dark:text-emerald-300/75">
+                        {isArabic ? 'اضغط لعرض كامل سجل التدقيق المشفر' : 'Click to inspect chained audit entries'}
+                      </span>
+                    </div>
+                    <span className="font-mono font-bold text-emerald-700 dark:text-emerald-300">
+                      {vaultData?.chainIntegrity?.valid !== false
+                        ? `✓ VERIFIED (${vaultData?.chainIntegrity?.totalEntries || 0})`
+                        : `⚠ BROKEN AT #${vaultData?.chainIntegrity?.brokenAtSeq}`}
+                    </span>
+                  </button>
+
+                  {vaultData?.dbTelemetry && (
+                    <button
+                      type="button"
+                      onClick={() => setVaultDetailModal({ type: 'db_engine' })}
+                      className="w-full text-start p-3.5 rounded-2xl bg-[#F2E6D5]/40 dark:bg-[#1C1613] border border-[#B08D57]/25 hover:border-[#B08D57] transition-all space-y-1 cursor-pointer"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-semibold text-[#14110F] dark:text-[#FBF6EE]">
+                          {isArabic ? 'محرك قاعدة البيانات العلائقية' : 'Relational Database Engine'}
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+                          {vaultData.dbTelemetry.journalMode} · {vaultData.dbTelemetry.dbSizeKb} KB
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-[#8C6E3D] dark:text-[#DFCA9B]/80">
+                        {vaultData.dbTelemetry.engine} — {isArabic ? 'اضغط لتفاصيل الجداول ←' : 'Click for table metrics →'}
+                      </p>
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Payment Claims Queue (OCR Data + SHA-256 + Approve/Reject) */}
+            <div className="p-6 rounded-3xl bg-[#FBF6EE] dark:bg-[#14100E] border border-[#B08D57]/30 space-y-4">
+              <div className="flex items-center justify-between">
+                <h4 className="font-serif text-xl text-[#14110F] dark:text-[#FBF6EE]">
+                  {isArabic ? 'سجل إيصالات التحويل والتحقق (بدون تخزين صور)' : 'Zero-Storage Transfer Claims & OCR Queue'}
+                </h4>
+                <button
+                  type="button"
+                  onClick={refreshVault}
+                  className="p-2 rounded-full border border-[#B08D57]/30 text-[#8C6E3D] dark:text-[#DFCA9B] hover:bg-[#B08D57]/10 cursor-pointer"
+                >
+                  <RefreshCw size={14} />
+                </button>
+              </div>
+
+              {!vaultData?.claims?.length ? (
+                <p className="py-8 text-center text-xs text-[#8C6E3D] dark:text-[#DFCA9B]/70">
+                  {isArabic ? 'لا توجد مطالبات تحويل مسجلة بعد' : 'No payment claims recorded yet'}
+                </p>
+              ) : (
+                <div className="divide-y divide-[#B08D57]/20 text-xs">
+                  {vaultData.claims.map((c: any) => (
+                    <div
+                      key={c.orderNumber}
+                      onClick={() => setVaultDetailModal({ type: 'claim', claim: c })}
+                      className="py-4 px-2 -mx-2 rounded-xl hover:bg-[#F2E6D5]/40 dark:hover:bg-[#1C1613] transition-colors flex flex-col lg:flex-row lg:items-center justify-between gap-4 cursor-pointer"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono font-bold text-sm text-[#14110F] dark:text-[#FBF6EE]">
+                            {c.orderNumber}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full text-[10px] uppercase bg-[#B08D57]/20 text-[#8C6E3D] dark:text-[#DFCA9B]">
+                            {c.method}
+                          </span>
+                          {c.ocr?.channelDetected && (
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${
+                                c.ocr.channelDetected === 'unknown'
+                                  ? 'bg-zinc-500/15 text-zinc-600 dark:text-zinc-300'
+                                  : c.ocr.channelDetected === c.method
+                                  ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                                  : 'bg-red-500/20 text-red-600 dark:text-red-400 font-bold'
+                              }`}
+                            >
+                              {c.ocr.channelDetected === 'instapay'
+                                ? isArabic ? 'إيصال: انستاباي' : 'App: InstaPay'
+                                : c.ocr.channelDetected === 'vodafone_cash'
+                                ? isArabic ? 'إيصال: محفظة كاش' : 'App: Wallet'
+                                : isArabic ? 'إيصال: غير محدد' : 'App: Unknown'}
+                              {c.ocr.channelDetected !== 'unknown' && c.ocr.channelDetected !== c.method
+                                ? ' ⚠'
+                                : c.ocr.channelDetected === c.method
+                                ? ' ✓'
+                                : ''}
+                            </span>
+                          )}
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                              c.verificationStatus === 'pending_verification'
+                                ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                                : c.verificationStatus === 'rejected'
+                                ? 'bg-red-500/15 text-red-600 dark:text-red-400'
+                                : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                            }`}
+                          >
+                            {c.verificationStatus}
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-[#3A332D]/80 dark:text-[#DFCA9B]/80 flex flex-wrap gap-x-4 gap-y-1">
+                          <span>{isArabic ? 'المطلوب:' : 'Expected:'} <strong>{c.expectedAmount?.toLocaleString()} EGP</strong></span>
+                          {c.ocr?.detectedAmount && (
+                            <span>{isArabic ? 'قراءة OCR:' : 'OCR Amount:'} <strong>{c.ocr.detectedAmount} EGP</strong></span>
+                          )}
+                          {c.referenceId && (
+                            <span>{isArabic ? 'المرجع:' : 'Ref:'} <strong className="font-mono">{c.referenceId}</strong></span>
+                          )}
+                          {c.senderPhone && (
+                            <span>{isArabic ? 'المرسل:' : 'Sender:'} <strong className="font-mono">{c.senderPhone}</strong></span>
+                          )}
+                          {c.screenshotHash && (
+                            <span className="font-mono text-[10px] opacity-75">
+                              SHA256: {c.screenshotHash.slice(0, 14)}…
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      {c.verificationStatus === 'pending_verification' && (
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            disabled={vaultBusy}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleVerifyClaim(c.orderNumber, 'approve_claim');
+                            }}
+                            className="px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium cursor-pointer"
+                          >
+                            {isArabic ? 'اعتماد الدفع وقبول الطلب' : 'Approve Payment'}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={vaultBusy}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleVerifyClaim(c.orderNumber, 'reject_claim');
+                            }}
+                            className="px-4 py-2 rounded-full border border-red-400 text-red-600 dark:text-red-400 hover:bg-red-500/10 text-xs font-medium cursor-pointer"
+                          >
+                            {isArabic ? 'رفض' : 'Reject'}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Recent Financial Audit Trail */}
+            {vaultData?.auditLog?.length > 0 && (
+              <div className="p-6 rounded-3xl bg-[#FBF6EE] dark:bg-[#14100E] border border-[#B08D57]/30 space-y-3">
+                <h4 className="font-serif text-lg text-[#14110F] dark:text-[#FBF6EE]">
+                  {isArabic ? 'سجل التدقيق المالي المشفر (HMAC-SHA256)' : 'Tamper-Evident Financial Audit Log'}
+                </h4>
+                <div className="max-h-64 overflow-y-auto divide-y divide-[#B08D57]/15 text-[11px]">
+                  {vaultData.auditLog.slice(0, 25).map((entry: any) => (
+                    <div key={entry.id} className="py-2 flex items-center justify-between gap-3">
+                      <div>
+                        <span className="font-mono font-bold text-[#6B0F26] dark:text-[#DFCA9B]">{entry.event}</span>
+                        <span className="mx-2 text-[#B08D57]">·</span>
+                        <span className="font-mono">{entry.orderNumber}</span>
+                        <span className="block text-[#8C6E3D] dark:text-[#DFCA9B]/70">{entry.details}</span>
+                      </div>
+                      <div className="text-end shrink-0 font-mono text-[10px] text-[#8C6E3D] dark:text-[#DFCA9B]/60">
+                        <span>#{entry.seq} · {entry.entryHash?.slice(0, 10)}…</span>
+                        <span className="block">{new Date(entry.timestamp).toLocaleTimeString()}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Payment Vault Detail Modal */}
+            {vaultDetailModal && (
+              <div
+                className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+                onClick={() => setVaultDetailModal(null)}
+              >
+                <div
+                  className="bg-[#FBF6EE] dark:bg-[#14100E] border border-[#B08D57]/40 rounded-3xl max-w-2xl w-full max-h-[85vh] overflow-hidden flex flex-col shadow-2xl"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div className="p-5 sm:p-6 border-b border-[#B08D57]/20 flex items-center justify-between bg-[#F2E6D5]/60 dark:bg-[#1C1613]">
+                    <div>
+                      <span className="text-[10px] uppercase tracking-widest text-[#B08D57] font-semibold block">
+                        {isArabic ? 'تفاصيل الخزينة والتحقق' : 'Payment Vault Details'}
+                      </span>
+                      <h3 className="font-serif text-xl text-[#14110F] dark:text-[#FBF6EE]">
+                        {vaultDetailModal.type === 'channel' &&
+                          (isArabic ? vaultDetailModal.channelData.labelAr : vaultDetailModal.channelData.labelEn)}
+                        {vaultDetailModal.type === 'paymob' &&
+                          (isArabic ? 'تفاصيل بوابة Paymob Egypt (فيزا / ماستركارد / ميزة)' : 'Paymob Egypt Gateway Details')}
+                        {vaultDetailModal.type === 'sms_webhook' &&
+                          (isArabic ? 'تفاصيل الربط الآلي لرسائل الموبايل وسجل SMS' : 'Android SMS Webhook & Ledger')}
+                        {vaultDetailModal.type === 'audit_chain' &&
+                          (isArabic ? 'سجل التدقيق المالي المشفر (HMAC Chain)' : 'Cryptographic Audit Chain')}
+                        {vaultDetailModal.type === 'db_engine' &&
+                          (isArabic ? 'تفاصيل قاعدة البيانات العلائقية (SQLite WAL)' : 'Relational Database Engine Metrics')}
+                        {vaultDetailModal.type === 'claim' &&
+                          `${isArabic ? 'تفاصيل إيصال الطلب' : 'Claim Details'} — ${vaultDetailModal.claim.orderNumber}`}
+                      </h3>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setVaultDetailModal(null)}
+                      className="p-2 rounded-full hover:bg-[#B08D57]/20 text-[#14110F] dark:text-[#FBF6EE] cursor-pointer"
+                    >
+                      <X size={18} />
+                    </button>
+                  </div>
+
+                  <div className="p-5 sm:p-6 overflow-y-auto space-y-4 text-xs">
+                    {vaultDetailModal.type === 'channel' && (() => {
+                      const ch = vaultDetailModal.channelData;
+                      const matchedOrders = nonCancelledOrders.filter((o) => {
+                        const raw = (o.payment || 'cod').toLowerCase();
+                        if (ch.channel === 'instapay') return raw.includes('instapay');
+                        if (ch.channel === 'vodafone_cash') return raw.includes('vodafone') || raw.includes('wallet');
+                        if (ch.channel === 'card') return raw.includes('card') || raw.includes('paymob') || raw.includes('visa');
+                        return raw === 'cod';
+                      });
+                      return (
+                        <>
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                            <div className="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/30">
+                              <span className="text-[10px] text-emerald-700 dark:text-emerald-300 block">
+                                {isArabic ? 'مبالغ مؤكدة' : 'Verified'}
+                              </span>
+                              <strong className="font-mono text-sm text-emerald-700 dark:text-emerald-300">
+                                {Number(ch.verifiedAmount || 0).toLocaleString()} EGP
+                              </strong>
+                            </div>
+                            <div className="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/30">
+                              <span className="text-[10px] text-amber-700 dark:text-amber-300 block">
+                                {isArabic ? 'مبالغ معلقة' : 'Pending'}
+                              </span>
+                              <strong className="font-mono text-sm text-amber-700 dark:text-amber-300">
+                                {Number(ch.pendingAmount || 0).toLocaleString()} EGP
+                              </strong>
+                            </div>
+                            <div className="p-3 rounded-2xl bg-[#F2E6D5]/50 dark:bg-[#1C1613] border border-[#B08D57]/25">
+                              <span className="text-[10px] text-[#8C6E3D] dark:text-[#DFCA9B] block">
+                                {isArabic ? 'الطلبات المؤكدة' : 'Verified Orders'}
+                              </span>
+                              <strong className="font-mono text-sm">{ch.verifiedCount || 0}</strong>
+                            </div>
+                            <div className="p-3 rounded-2xl bg-[#F2E6D5]/50 dark:bg-[#1C1613] border border-[#B08D57]/25">
+                              <span className="text-[10px] text-[#8C6E3D] dark:text-[#DFCA9B] block">
+                                {isArabic ? 'الطلبات المعلقة' : 'Pending Orders'}
+                              </span>
+                              <strong className="font-mono text-sm">{ch.pendingCount || 0}</strong>
+                            </div>
+                          </div>
+
+                          {matchedOrders.length === 0 ? (
+                            <p className="py-8 text-center text-[#8C6E3D] dark:text-[#DFCA9B]/70">
+                              {isArabic ? 'لا توجد طلبات مسجلة عبر هذه القناة بعد' : 'No orders recorded on this channel yet'}
+                            </p>
+                          ) : (
+                            <div className="divide-y divide-[#B08D57]/15">
+                              {matchedOrders.map((o) => (
+                                <div key={o.id} className="py-3 flex items-center justify-between gap-3">
+                                  <div>
+                                    <span className="font-mono font-bold text-[#14110F] dark:text-[#FBF6EE]">{o.id}</span>
+                                    <span className="mx-2 text-[#B08D57]">·</span>
+                                    <span>{o.customer} ({o.phone})</span>
+                                    <span className="block text-[11px] text-[#8C6E3D] dark:text-[#DFCA9B]/70">
+                                      {o.status} · {o.date} {o.paymentRef ? `· Ref: ${o.paymentRef}` : ''}
+                                    </span>
+                                  </div>
+                                  <span className="font-mono font-bold text-[#6B0F26] dark:text-[#DFCA9B]">
+                                    {o.total.toLocaleString()} EGP
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </>
+                      );
+                    })()}
+
+                    {vaultDetailModal.type === 'paymob' && (
+                      <div className="space-y-3">
+                        <div className="p-4 rounded-2xl bg-[#F2E6D5]/40 dark:bg-[#1C1613] border border-[#B08D57]/25 space-y-2">
+                          <div className="flex justify-between">
+                            <span>{isArabic ? 'حالة مفاتيح التشغيل (API + Integration + Iframe):' : 'API & Iframe Credentials:'}</span>
+                            <strong className={vaultData?.gatewayStatus?.paymobConfigured ? 'text-emerald-500' : 'text-amber-500'}>
+                              {vaultData?.gatewayStatus?.paymobConfigured ? '✓ Ready' : 'Missing in .env.local'}
+                            </strong>
+                          </div>
+                          <div className="flex justify-between">
+                            <span>{isArabic ? 'حالة توقيع الأمان (PAYMOB_HMAC_SECRET):' : 'HMAC-SHA512 Secret:'}</span>
+                            <strong className={vaultData?.gatewayStatus?.paymobHmacConfigured ? 'text-emerald-500' : 'text-amber-500'}>
+                              {vaultData?.gatewayStatus?.paymobHmacConfigured ? '✓ Armed' : 'Missing in .env.local'}
+                            </strong>
+                          </div>
+                        </div>
+
+                        <div className="p-4 rounded-2xl bg-[#F2E6D5]/40 dark:bg-[#1C1613] border border-[#B08D57]/25 space-y-2">
+                          <span className="font-semibold block">
+                            {isArabic ? 'الروابط المطلوب وضعها داخل لوحة تحكم Paymob:' : 'Callback URLs to register in Paymob Dashboard:'}
+                          </span>
+                          <code dir="ltr" className="block p-2 rounded bg-black/15 dark:bg-black/40 font-mono text-[11px] break-all">
+                            Transaction Processed Callback (POST): /api/v1/payments/paymob/callback
+                          </code>
+                          <code dir="ltr" className="block p-2 rounded bg-black/15 dark:bg-black/40 font-mono text-[11px] break-all">
+                            Transaction Response Callback (GET): /api/v1/payments/paymob/callback
+                          </code>
+                          <p className="text-[11px] text-[#8C6E3D] dark:text-[#DFCA9B]/80">
+                            {isArabic
+                              ? 'بعد إضافة مفاتيح PAYMOB_API_KEY و PAYMOB_INTEGRATION_ID و PAYMOB_IFRAME_ID و PAYMOB_HMAC_SECRET في frontend/.env.local وإعادة تشغيل السيرفر، تعمل بطاقات فيزا وماستركارد وميزة تلقائياً بتوثيق 3D-Secure.'
+                              : 'Add the 4 Paymob keys to frontend/.env.local and restart the server to activate live Visa/Mastercard/Meeza 3DS checkout.'}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+
+                    {vaultDetailModal.type === 'sms_webhook' && (
+                      <div className="space-y-4">
+                        <div className="p-4 rounded-2xl bg-[#F2E6D5]/40 dark:bg-[#1C1613] border border-[#B08D57]/25 space-y-2">
+                          <span className="font-semibold block">
+                            {isArabic ? 'إعداد الربط التلقائي من هاتف الأندرويد (SMS Forwarder / MacroDroid):' : 'Android SMS Forwarder Configuration:'}
+                          </span>
+                          <code dir="ltr" className="block p-2 rounded bg-black/15 dark:bg-black/40 font-mono text-[11px] break-all">
+                            URL: POST /api/v1/payments/sms-webhook
+                          </code>
+                          <code dir="ltr" className="block p-2 rounded bg-black/15 dark:bg-black/40 font-mono text-[11px] break-all">
+                            Header: x-webhook-secret: &lt;PAYMENT_SMS_WEBHOOK_SECRET&gt;
+                          </code>
+                          <code dir="ltr" className="block p-2 rounded bg-black/15 dark:bg-black/40 font-mono text-[11px] break-all">
+                            Body JSON: &#123; &quot;message&quot;: &quot;%sms_body%&quot;, &quot;sender&quot;: &quot;%from%&quot; &#125;
+                          </code>
+                        </div>
+
+                        <div>
+                          <span className="font-semibold block mb-2">
+                            {isArabic ? `سجل رسائل الـ SMS المستلمة (${vaultData?.smsLedger?.length || 0})` : `Received SMS Ledger (${vaultData?.smsLedger?.length || 0})`}
+                          </span>
+                          {!vaultData?.smsLedger?.length ? (
+                            <p className="py-6 text-center text-[#8C6E3D] dark:text-[#DFCA9B]/70">
+                              {isArabic ? 'لم تصل أي رسائل تحويل بعد' : 'No SMS entries recorded yet'}
+                            </p>
+                          ) : (
+                            <div className="divide-y divide-[#B08D57]/15">
+                              {vaultData.smsLedger.map((sms: any) => (
+                                <div key={sms.id} className="py-2.5 flex items-center justify-between gap-3">
+                                  <div>
+                                    <span className="font-mono font-bold">{sms.amount?.toLocaleString()} EGP</span>
+                                    <span className="mx-2 text-[#B08D57]">·</span>
+                                    <span>{sms.channel}</span>
+                                    {sms.referenceId && <span className="mx-2 font-mono text-[10px]">Ref: {sms.referenceId}</span>}
+                                    <p className="text-[11px] text-[#8C6E3D] dark:text-[#DFCA9B]/70">{sms.maskedPreview}</p>
+                                  </div>
+                                  <span
+                                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                                      sms.status === 'matched'
+                                        ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                                        : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                                    }`}
+                                  >
+                                    {sms.status === 'matched' ? `✓ ${sms.matchedOrderNumber}` : 'Unmatched'}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    {vaultDetailModal.type === 'audit_chain' && (
+                      <div className="space-y-3">
+                        <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between">
+                          <span>{isArabic ? 'نتيجة فحص السلامة التشفيري للسلسلة:' : 'Chain Verification Result:'}</span>
+                          <strong className="font-mono text-emerald-600 dark:text-emerald-300">
+                            {vaultData?.chainIntegrity?.valid !== false ? '✓ INTACT & TAMPER-FREE' : '⚠ INTEGRITY ERROR'}
+                          </strong>
+                        </div>
+                        {!vaultData?.auditLog?.length ? (
+                          <p className="py-6 text-center text-[#8C6E3D] dark:text-[#DFCA9B]/70">
+                            {isArabic ? 'لا توجد قيود تدقيق مسجلة بعد — ستظهر هنا مع أول طلب أو معاملة' : 'No audit entries yet'}
+                          </p>
+                        ) : (
+                          <div className="divide-y divide-[#B08D57]/15">
+                            {vaultData.auditLog.map((entry: any) => (
+                              <div key={entry.id} className="py-2.5 space-y-1">
+                                <div className="flex justify-between">
+                                  <span className="font-mono font-bold text-[#6B0F26] dark:text-[#DFCA9B]">
+                                    #{entry.seq} · {entry.event} ({entry.orderNumber})
+                                  </span>
+                                  <span className="font-mono text-[10px] opacity-75">
+                                    {new Date(entry.timestamp).toLocaleString()}
+                                  </span>
+                                </div>
+                                <p className="text-[11px] text-[#3A332D]/80 dark:text-[#DFCA9B]/80">{entry.details}</p>
+                                <p className="font-mono text-[10px] opacity-60 break-all">
+                                  Hash: {entry.entryHash}
+                                </p>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {vaultDetailModal.type === 'db_engine' && vaultData?.dbTelemetry && (
+                      <div className="space-y-4">
+                        <div className="p-4 rounded-2xl bg-[#F2E6D5]/40 dark:bg-[#1C1613] border border-[#B08D57]/25 space-y-1.5">
+                          <div className="flex justify-between">
+                            <span>{isArabic ? 'المحرك:' : 'Engine:'}</span>
+                            <strong>{vaultData.dbTelemetry.engine}</strong>
+                          </div>
+                          <div className="flex justify-between">
+                            <span>{isArabic ? 'وضع التزامن:' : 'Journal Mode:'}</span>
+                            <strong className="font-mono text-emerald-500">{vaultData.dbTelemetry.journalMode}</strong>
+                          </div>
+                          <div className="flex justify-between">
+                            <span>{isArabic ? 'حجم ملف قاعدة البيانات:' : 'Database Size:'}</span>
+                            <strong className="font-mono">{vaultData.dbTelemetry.dbSizeKb} KB</strong>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                          {Object.entries(vaultData.dbTelemetry.counts || {}).map(([tbl, cnt]: [string, any]) => (
+                            <div key={tbl} className="p-3 rounded-2xl bg-[#F2E6D5]/50 dark:bg-[#1C1613] border border-[#B08D57]/25 text-center">
+                              <span className="text-[10px] uppercase tracking-wider text-[#8C6E3D] dark:text-[#DFCA9B] block">{tbl}</span>
+                              <strong className="font-mono text-lg text-[#14110F] dark:text-[#FBF6EE]">{cnt}</strong>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {vaultDetailModal.type === 'claim' && (() => {
+                      const c = vaultDetailModal.claim;
+                      return (
+                        <div className="space-y-3">
+                          <div className="p-4 rounded-2xl bg-[#F2E6D5]/40 dark:bg-[#1C1613] border border-[#B08D57]/25 space-y-2">
+                            <div className="flex justify-between"><span>Order #:</span><strong className="font-mono">{c.orderNumber}</strong></div>
+                            <div className="flex justify-between"><span>Method:</span><strong>{c.method}</strong></div>
+                            <div className="flex justify-between"><span>Expected Amount:</span><strong className="font-mono">{c.expectedAmount?.toLocaleString()} EGP</strong></div>
+                            <div className="flex justify-between"><span>Reference ID:</span><strong className="font-mono">{c.referenceId || '—'}</strong></div>
+                            <div className="flex justify-between"><span>Sender Phone/IPA:</span><strong className="font-mono">{c.senderPhone || '—'}</strong></div>
+                            <div className="flex justify-between"><span>Status:</span><strong>{c.verificationStatus}</strong></div>
+                            {c.ocr && (
+                              <>
+                                <div className="flex justify-between">
+                                  <span>{isArabic ? 'التطبيق المكتشف من الصورة:' : 'Detected Screenshot App:'}</span>
+                                  <strong
+                                    className={
+                                      c.ocr.channelDetected &&
+                                      c.ocr.channelDetected !== 'unknown' &&
+                                      c.ocr.channelDetected !== c.method
+                                        ? 'text-red-500'
+                                        : ''
+                                    }
+                                  >
+                                    {c.ocr.channelDetected === 'instapay'
+                                      ? 'InstaPay'
+                                      : c.ocr.channelDetected === 'vodafone_cash'
+                                      ? 'Vodafone Cash / Wallet'
+                                      : 'Unknown'}
+                                    {c.ocr.channelConfidence ? ` (${c.ocr.channelConfidence})` : ''}
+                                  </strong>
+                                </div>
+                                {Array.isArray(c.ocr.channelEvidence) && c.ocr.channelEvidence.length > 0 && (
+                                  <div className="flex justify-between gap-4">
+                                    <span>{isArabic ? 'دلالات التعرف:' : 'Detection Clues:'}</span>
+                                    <span className="font-mono text-[11px] text-end">
+                                      {c.ocr.channelEvidence.join(' · ')}
+                                    </span>
+                                  </div>
+                                )}
+                                <div className="flex justify-between"><span>OCR Amount:</span><strong className="font-mono">{c.ocr.detectedAmount ?? 'N/A'}</strong></div>
+                                <div className="flex justify-between"><span>OCR Confidence:</span><strong className="font-mono">{c.ocr.confidence}%</strong></div>
+                                <div className="flex justify-between"><span>Recipient Matched:</span><strong>{c.ocr.recipientMatched ? 'Yes' : 'No'}</strong></div>
+                              </>
+                            )}
+                            {c.screenshotHash && (
+                              <div className="pt-2 border-t border-[#B08D57]/20">
+                                <span className="text-[10px] text-[#8C6E3D] dark:text-[#DFCA9B] block">SHA-256 Receipt Fingerprint:</span>
+                                <code className="font-mono text-[10px] break-all">{c.screenshotHash}</code>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })()}
+                  </div>
+
+                  <div className="p-4 border-t border-[#B08D57]/20 bg-[#F2E6D5]/40 dark:bg-[#1C1613] flex items-center justify-end gap-3">
+                    {vaultDetailModal.type === 'claim' && vaultDetailModal.claim.verificationStatus === 'pending_verification' && (
+                      <>
+                        <button
+                          type="button"
+                          disabled={vaultBusy}
+                          onClick={async () => {
+                            await handleVerifyClaim(vaultDetailModal.claim.orderNumber, 'approve_claim');
+                            setVaultDetailModal(null);
+                          }}
+                          className="px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium cursor-pointer"
+                        >
+                          {isArabic ? 'اعتماد الدفع' : 'Approve Payment'}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={vaultBusy}
+                          onClick={async () => {
+                            await handleVerifyClaim(vaultDetailModal.claim.orderNumber, 'reject_claim');
+                            setVaultDetailModal(null);
+                          }}
+                          className="px-4 py-2 rounded-full border border-red-400 text-red-500 text-xs font-medium cursor-pointer"
+                        >
+                          {isArabic ? 'رفض' : 'Reject'}
+                        </button>
+                      </>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setVaultDetailModal(null)}
+                      className="px-4 py-2 rounded-full border border-[#B08D57]/40 text-xs text-[#14110F] dark:text-[#FBF6EE] hover:bg-[#B08D57]/10 cursor-pointer transition-colors"
+                    >
+                      {isArabic ? 'إغلاق' : 'Close'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB 7: SECURITY CENTER & ANTI-HACKING FIREWALL */}
         {activeTab === 'security' && (
           <div className="space-y-8">
             {/* Active Defense Badges */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="p-5 rounded-3xl bg-[#F1EADA]/60 dark:bg-[#161210] border border-emerald-500/30 space-y-2">
+              <div className="p-5 rounded-3xl bg-[#F2E6D5]/60 dark:bg-[#260711] border border-emerald-500/30 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] uppercase tracking-widest text-emerald-700 dark:text-emerald-400 font-bold">
                     {isArabic ? 'جلسات HttpOnly المشفرة' : 'HMAC-SHA256 Sessions'}
                   </span>
                   <ShieldCheck size={18} className="text-emerald-600 dark:text-emerald-400" />
                 </div>
-                <h4 className="font-serif text-xl text-[#14110F] dark:text-[#FDFBF7]">
+                <h4 className="font-serif text-xl text-[#14110F] dark:text-[#FBF6EE]">
                   {isArabic ? `نشط · دورة رقم #${securityData?.sessionEpoch || 1}` : `Active · Epoch #${securityData?.sessionEpoch || 1}`}
                 </h4>
                 <p className="text-[11px] text-[#8C6E3D] dark:text-[#DFCA9B]/80">
@@ -2491,14 +4288,14 @@ export default function AdminDashboardPage() {
                 </p>
               </div>
 
-              <div className="p-5 rounded-3xl bg-[#F1EADA]/60 dark:bg-[#161210] border border-[#B08D57]/30 space-y-2">
+              <div className="p-5 rounded-3xl bg-[#F2E6D5]/60 dark:bg-[#260711] border border-[#B08D57]/30 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] uppercase tracking-widest text-[#B08D57] font-bold">
                     {isArabic ? 'حماية التخمين (Brute-Force)' : 'Brute-Force Lockout'}
                   </span>
-                  <Lock size={18} className="text-[#6B1D2F] dark:text-[#DFCA9B]" />
+                  <Lock size={18} className="text-[#6B0F26] dark:text-[#DFCA9B]" />
                 </div>
-                <h4 className="font-serif text-xl text-[#14110F] dark:text-[#FDFBF7]">
+                <h4 className="font-serif text-xl text-[#14110F] dark:text-[#FBF6EE]">
                   {securityData?.activeLockouts?.length || 0} {isArabic ? 'حظر مؤقت نشط' : 'Active Lockouts'}
                 </h4>
                 <p className="text-[11px] text-[#8C6E3D] dark:text-[#DFCA9B]/80">
@@ -2506,14 +4303,14 @@ export default function AdminDashboardPage() {
                 </p>
               </div>
 
-              <div className="p-5 rounded-3xl bg-[#F1EADA]/60 dark:bg-[#161210] border border-[#B08D57]/30 space-y-2">
+              <div className="p-5 rounded-3xl bg-[#F2E6D5]/60 dark:bg-[#260711] border border-[#B08D57]/30 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] uppercase tracking-widest text-[#B08D57] font-bold">
                     {isArabic ? 'جدار الحماية و CSRF / XSS' : 'Edge WAF & Headers'}
                   </span>
                   <Shield size={18} className="text-emerald-600 dark:text-emerald-400" />
                 </div>
-                <h4 className="font-serif text-xl text-[#14110F] dark:text-[#FDFBF7]">
+                <h4 className="font-serif text-xl text-[#14110F] dark:text-[#FBF6EE]">
                   {isArabic ? 'مُفعّل بالكامل (CSP + WAF)' : 'Enforced (CSP + CSRF)'}
                 </h4>
                 <p className="text-[11px] text-[#8C6E3D] dark:text-[#DFCA9B]/80">
@@ -2521,14 +4318,14 @@ export default function AdminDashboardPage() {
                 </p>
               </div>
 
-              <div className="p-5 rounded-3xl bg-[#F1EADA]/60 dark:bg-[#161210] border border-red-500/30 space-y-2">
+              <div className="p-5 rounded-3xl bg-[#F2E6D5]/60 dark:bg-[#260711] border border-red-500/30 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] uppercase tracking-widest text-red-700 dark:text-red-400 font-bold">
                     {isArabic ? 'قائمة الحظر الدائمة' : 'Firewall Blocklist'}
                   </span>
                   <Ban size={18} className="text-red-600 dark:text-red-400" />
                 </div>
-                <h4 className="font-serif text-xl text-[#14110F] dark:text-[#FDFBF7]">
+                <h4 className="font-serif text-xl text-[#14110F] dark:text-[#FBF6EE]">
                   {securityData?.blockedIps?.length || 0} {isArabic ? 'عنوان محظور' : 'Blocked IPs'}
                 </h4>
                 <p className="text-[11px] text-[#8C6E3D] dark:text-[#DFCA9B]/80">
@@ -2539,10 +4336,10 @@ export default function AdminDashboardPage() {
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* Rotate Master Access Key & Panic Session Reset */}
-              <div className="p-6 rounded-3xl bg-[#FDFBF7] dark:bg-[#14100E] border border-[#B08D57]/30 shadow-sm space-y-5">
+              <div className="p-6 rounded-3xl bg-[#FBF6EE] dark:bg-[#14100E] border border-[#B08D57]/30 shadow-sm space-y-5">
                 <div className="flex items-center justify-between border-b border-[#B08D57]/20 pb-3">
                   <div>
-                    <h4 className="font-serif text-xl text-[#14110F] dark:text-[#FDFBF7]">
+                    <h4 className="font-serif text-xl text-[#14110F] dark:text-[#FBF6EE]">
                       {isArabic ? 'تغيير مفتاح المرور السري (Master Key)' : 'Rotate Admin Master Key'}
                     </h4>
                     <p className="text-[11px] text-[#8C6E3D] dark:text-[#DFCA9B]/80">
@@ -2564,7 +4361,7 @@ export default function AdminDashboardPage() {
                       required
                       value={currentKeyInput}
                       onChange={(e) => setCurrentKeyInput(e.target.value)}
-                      className="w-full p-2.5 rounded-xl border border-[#B08D57]/40 bg-white dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7]"
+                      className="w-full p-2.5 rounded-xl border border-[#B08D57]/40 bg-white dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE]"
                       placeholder="••••••••••••"
                     />
                   </div>
@@ -2580,7 +4377,7 @@ export default function AdminDashboardPage() {
                         minLength={10}
                         value={newKeyInput}
                         onChange={(e) => setNewKeyInput(e.target.value)}
-                        className="w-full p-2.5 rounded-xl border border-[#B08D57]/40 bg-white dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7]"
+                        className="w-full p-2.5 rounded-xl border border-[#B08D57]/40 bg-white dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE]"
                         placeholder="Aa123456!@"
                       />
                     </div>
@@ -2594,7 +4391,7 @@ export default function AdminDashboardPage() {
                         minLength={10}
                         value={confirmNewKeyInput}
                         onChange={(e) => setConfirmNewKeyInput(e.target.value)}
-                        className="w-full p-2.5 rounded-xl border border-[#B08D57]/40 bg-white dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7]"
+                        className="w-full p-2.5 rounded-xl border border-[#B08D57]/40 bg-white dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE]"
                         placeholder="••••••••••••"
                       />
                     </div>
@@ -2615,7 +4412,7 @@ export default function AdminDashboardPage() {
                   <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
                     <button
                       type="submit"
-                      className="px-5 py-2.5 rounded-full bg-[#6B1D2F] hover:bg-[#8A1D2E] text-white text-xs font-medium uppercase tracking-wider cursor-pointer transition-colors shadow-sm"
+                      className="px-5 py-2.5 rounded-full bg-[#6B0F26] hover:bg-[#8B1835] text-white text-xs font-medium uppercase tracking-wider cursor-pointer transition-colors shadow-sm"
                     >
                       {isArabic ? 'حفظ وتحديث المفتاح' : 'Rotate Master Key'}
                     </button>
@@ -2632,10 +4429,10 @@ export default function AdminDashboardPage() {
               </div>
 
               {/* Manual IP Blocklist */}
-              <div className="p-6 rounded-3xl bg-[#FDFBF7] dark:bg-[#14100E] border border-[#B08D57]/30 shadow-sm space-y-5">
+              <div className="p-6 rounded-3xl bg-[#FBF6EE] dark:bg-[#14100E] border border-[#B08D57]/30 shadow-sm space-y-5">
                 <div className="flex items-center justify-between border-b border-[#B08D57]/20 pb-3">
                   <div>
-                    <h4 className="font-serif text-xl text-[#14110F] dark:text-[#FDFBF7]">
+                    <h4 className="font-serif text-xl text-[#14110F] dark:text-[#FBF6EE]">
                       {isArabic ? 'إدارة حظر عناوين الشبكة (IP Firewall)' : 'IP Access Blocklist'}
                     </h4>
                     <p className="text-[11px] text-[#8C6E3D] dark:text-[#DFCA9B]/80">
@@ -2651,7 +4448,7 @@ export default function AdminDashboardPage() {
                     value={ipBlockInput}
                     onChange={(e) => setIpBlockInput(e.target.value)}
                     placeholder="e.g. 192.168.1.50"
-                    className="flex-1 p-2.5 rounded-xl border border-[#B08D57]/40 bg-white dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7] font-mono"
+                    className="flex-1 p-2.5 rounded-xl border border-[#B08D57]/40 bg-white dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE] font-mono"
                   />
                   <button
                     type="button"
@@ -2671,7 +4468,7 @@ export default function AdminDashboardPage() {
                     securityData.blockedIps.map((ipAddr) => (
                       <div
                         key={ipAddr}
-                        className="flex items-center justify-between p-2.5 rounded-xl bg-[#F1EADA]/40 dark:bg-[#1C1613] border border-red-500/20 text-xs"
+                        className="flex items-center justify-between p-2.5 rounded-xl bg-[#F2E6D5]/40 dark:bg-[#1C1613] border border-red-500/20 text-xs"
                       >
                         <span className="font-mono font-semibold text-red-700 dark:text-red-300">{ipAddr}</span>
                         <button
@@ -2689,12 +4486,12 @@ export default function AdminDashboardPage() {
             </div>
 
             {/* Live Security Audit Logs */}
-            <div className="bg-[#FDFBF7] dark:bg-[#14100E] rounded-3xl border border-[#B08D57]/30 overflow-hidden shadow-sm">
-              <div className="p-5 border-b border-[#B08D57]/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#F1EADA]/50 dark:bg-[#161210]">
+            <div className="bg-[#FBF6EE] dark:bg-[#14100E] rounded-3xl border border-[#B08D57]/30 overflow-hidden shadow-sm">
+              <div className="p-5 border-b border-[#B08D57]/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#F2E6D5]/50 dark:bg-[#260711]">
                 <div className="flex items-center gap-2.5">
-                  <ShieldAlert size={18} className="text-[#6B1D2F] dark:text-[#DFCA9B]" />
+                  <ShieldAlert size={18} className="text-[#6B0F26] dark:text-[#DFCA9B]" />
                   <div>
-                    <h4 className="font-serif text-lg text-[#14110F] dark:text-[#FDFBF7]">
+                    <h4 className="font-serif text-lg text-[#14110F] dark:text-[#FBF6EE]">
                       {isArabic ? 'سجل الحماية ومحاولات الاختراق المباشر' : 'Live Security Audit Logs'}
                     </h4>
                     <span className="text-[11px] text-[#8C6E3D] dark:text-[#DFCA9B]/70">
@@ -2726,7 +4523,7 @@ export default function AdminDashboardPage() {
               <div className="overflow-x-auto max-h-96 overflow-y-auto">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
-                    <tr className="bg-[#F1EADA]/40 dark:bg-[#1C1613] border-b border-[#B08D57]/20 text-[#8C6E3D] dark:text-[#DFCA9B] uppercase tracking-wider font-display">
+                    <tr className="bg-[#F2E6D5]/40 dark:bg-[#1C1613] border-b border-[#B08D57]/20 text-[#8C6E3D] dark:text-[#DFCA9B] uppercase tracking-wider font-display">
                       <th className="py-3 px-4">{isArabic ? 'المستوى' : 'Severity'}</th>
                       <th className="py-3 px-4">{isArabic ? 'الحدث' : 'Event'}</th>
                       <th className="py-3 px-4">{isArabic ? 'عنوان الشبكة' : 'IP'}</th>
@@ -2743,7 +4540,7 @@ export default function AdminDashboardPage() {
                       </tr>
                     ) : (
                       securityData.logs.map((log) => (
-                        <tr key={log.id} className="hover:bg-[#F1EADA]/25 dark:hover:bg-[#1C1613]/50">
+                        <tr key={log.id} className="hover:bg-[#F2E6D5]/25 dark:hover:bg-[#1C1613]/50">
                           <td className="py-3 px-4">
                             <span
                               className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
@@ -2757,16 +4554,16 @@ export default function AdminDashboardPage() {
                               {log.severity}
                             </span>
                           </td>
-                          <td className="py-3 px-4 font-mono font-semibold text-[#14110F] dark:text-[#FDFBF7]">
+                          <td className="py-3 px-4 font-mono font-semibold text-[#14110F] dark:text-[#FBF6EE]">
                             <span>{log.event}</span>
                             <span className="block text-[10px] text-stone-400 font-normal">
                               {new Date(log.timestamp).toLocaleString()}
                             </span>
                           </td>
-                          <td className="py-3 px-4 font-mono text-[#6B1D2F] dark:text-[#DFCA9B]">
+                          <td className="py-3 px-4 font-mono text-[#6B0F26] dark:text-[#DFCA9B]">
                             {log.ip}
                           </td>
-                          <td className="py-3 px-4 text-[#3A332D] dark:text-[#FDFBF7]/80">
+                          <td className="py-3 px-4 text-[#3A332D] dark:text-[#FBF6EE]/80">
                             <span className="block font-medium">{log.details}</span>
                             <span className="text-[10px] font-mono text-stone-400">{log.path}</span>
                           </td>
@@ -2790,16 +4587,329 @@ export default function AdminDashboardPage() {
             </div>
           </div>
         )}
+
+        {/* TAB 9: SYSTEM SENTINEL & SELF-HEALING MONITOR */}
+        {activeTab === 'sentinel' && (
+          <div className="space-y-6">
+            {/* KPI Summary Cards */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="p-5 rounded-3xl bg-[#FBF6EE] dark:bg-[#14100E] border border-[#B08D57]/30 space-y-1">
+                <span className="text-[11px] uppercase tracking-wider text-[#8C6E3D] dark:text-[#DFCA9B]/75">
+                  {isArabic ? 'مشاكل مفتوحة' : 'Open Incidents'}
+                </span>
+                <p className="font-serif text-3xl text-red-600 dark:text-red-400">
+                  {sentinelData?.summary?.openCount ?? 0}
+                </p>
+              </div>
+              <div className="p-5 rounded-3xl bg-[#FBF6EE] dark:bg-[#14100E] border border-[#B08D57]/30 space-y-1">
+                <span className="text-[11px] uppercase tracking-wider text-[#8C6E3D] dark:text-[#DFCA9B]/75">
+                  {isArabic ? 'إصلاح تلقائي آمن' : 'Safe Auto-Heals'}
+                </span>
+                <p className="font-serif text-3xl text-emerald-600 dark:text-emerald-400">
+                  {sentinelData?.summary?.healActionsCount ?? 0}
+                </p>
+              </div>
+              <div className="p-5 rounded-3xl bg-[#FBF6EE] dark:bg-[#14100E] border border-[#B08D57]/30 space-y-1">
+                <span className="text-[11px] uppercase tracking-wider text-[#8C6E3D] dark:text-[#DFCA9B]/75">
+                  {isArabic ? 'أعطال حرجة' : 'Critical Alerts'}
+                </span>
+                <p className="font-serif text-3xl text-amber-600 dark:text-amber-400">
+                  {sentinelData?.summary?.criticalCount ?? 0}
+                </p>
+              </div>
+              <div className="p-5 rounded-3xl bg-[#FBF6EE] dark:bg-[#14100E] border border-[#B08D57]/30 space-y-1">
+                <span className="text-[11px] uppercase tracking-wider text-[#8C6E3D] dark:text-[#DFCA9B]/75">
+                  {isArabic ? 'إجمالي التكرارات المجمّعة' : 'Grouped Occurrences'}
+                </span>
+                <p className="font-serif text-3xl text-[#14110F] dark:text-[#FBF6EE]">
+                  {sentinelData?.summary?.totalOccurrences ?? 0}
+                </p>
+              </div>
+            </div>
+
+            {/* Notification Channels & Safe Recovery Controls */}
+            <div className="p-6 rounded-3xl bg-[#FBF6EE] dark:bg-[#14100E] border border-[#B08D57]/30 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div className="space-y-2">
+                <h4 className="font-serif text-xl text-[#14110F] dark:text-[#FBF6EE]">
+                  {isArabic
+                    ? 'قنوات الإبلاغ الفوري والإصلاح الذاتي الآمن'
+                    : 'Alert Channels & Safe Self-Healing'}
+                </h4>
+                <div className="flex flex-wrap gap-2 text-[11px]">
+                  {(['webhook', 'telegram', 'email'] as const).map((ch) => {
+                    const active = Boolean(sentinelData?.channels?.[ch]);
+                    return (
+                      <span
+                        key={ch}
+                        className={`px-3 py-1 rounded-full font-mono uppercase ${
+                          active
+                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
+                            : 'bg-zinc-500/10 text-zinc-600 dark:text-zinc-400 border border-zinc-500/20'
+                        }`}
+                      >
+                        {ch}: {active ? 'ARMED' : 'ENV NEEDED'}
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={sentinelBusy}
+                  onClick={refreshSentinel}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#B08D57]/40 text-xs hover:bg-[#B08D57]/15 cursor-pointer"
+                >
+                  <RefreshCw size={13} />
+                  <span>{isArabic ? 'تحديث' : 'Refresh'}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={sentinelBusy}
+                  onClick={() => handleSentinelAction('test_notification')}
+                  className="px-4 py-2 rounded-full bg-[#6B0F26] hover:bg-[#500A1B] text-white text-xs font-medium cursor-pointer"
+                >
+                  {isArabic ? 'اختبار قناة الإبلاغ' : 'Send Test Alert'}
+                </button>
+                <button
+                  type="button"
+                  disabled={sentinelBusy}
+                  onClick={() => handleSentinelAction('run_safe_wal_heal')}
+                  className="px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium cursor-pointer"
+                >
+                  {isArabic ? 'فحص وصيانة WAL الآمنة' : 'Safe WAL Heal'}
+                </button>
+                <button
+                  type="button"
+                  disabled={sentinelBusy}
+                  onClick={() => handleSentinelAction('clear_resolved')}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-red-400/50 text-red-600 dark:text-red-400 text-xs hover:bg-red-500/10 cursor-pointer"
+                >
+                  <Trash2 size={13} />
+                  <span>{isArabic ? 'مسح المحلولة' : 'Clear Resolved'}</span>
+                </button>
+              </div>
+            </div>
+
+            {sentinelFeedback && (
+              <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-700 dark:text-emerald-300">
+                {sentinelFeedback}
+              </div>
+            )}
+
+            {/* Owner Gemini AI Operations Brain & Telegram Bot Guide */}
+            <div className="p-6 rounded-3xl bg-[#FBF6EE] dark:bg-[#14100E] border border-[#B08D57]/35 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 className="font-serif text-xl text-[#14110F] dark:text-[#FBF6EE]">
+                    {isArabic
+                      ? 'مساعد المدير الذكي (Gemini AI + بوت التلجرام التفاعلي)'
+                      : 'Owner AI Operations Assistant (Gemini + 2-Way Telegram Bot)'}
+                  </h4>
+                  <p className="text-xs text-[#8C6E3D] dark:text-[#DFCA9B]/75">
+                    {isArabic
+                      ? 'اسأل عن كميات المخزون، النواقص، مبيعات انستاباي وفودافون كاش، أو حالة السيستم لحظياً — ونفس العقل الذكي يرد عليك عبر التلجرام.'
+                      : 'Ask live questions about product quantities, low stock, InstaPay/Vodafone Cash totals, or Sentinel health.'}
+                  </p>
+                </div>
+                <span className="px-3 py-1 rounded-full text-[10px] font-mono bg-[#6B0F26]/15 text-[#6B0F26] dark:text-[#DFCA9B]">
+                  Webhook: POST /api/v1/telegram/webhook
+                </span>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                {(isArabic
+                  ? ['كمية المنتجات المتبقية والنواقص؟', 'إجمالي مبيعات انستاباي وفودافون كاش؟', 'حالة الطلبات المعلقة وأعطال السيستم؟']
+                  : ['Show stock & low-stock items', 'InstaPay vs Vodafone Cash revenue?', 'Any open Sentinel errors?']
+                ).map((sampleQ) => (
+                  <button
+                    key={sampleQ}
+                    type="button"
+                    onClick={(ev) => handleOwnerAiAsk(ev as any, sampleQ)}
+                    className="px-3 py-1.5 rounded-full border border-[#B08D57]/40 bg-[#F2E6D5]/40 dark:bg-[#1C1613] text-[11px] text-[#3A332D] dark:text-[#DFCA9B] hover:border-[#6B0F26] cursor-pointer"
+                  >
+                    {sampleQ}
+                  </button>
+                ))}
+              </div>
+
+              <form onSubmit={(e) => handleOwnerAiAsk(e)} className="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="text"
+                  value={ownerAiQuestion}
+                  onChange={(e) => setOwnerAiQuestion(e.target.value)}
+                  placeholder={
+                    isArabic
+                      ? 'اسأل مثلاً: فاضل كام قطعة من Lip Gloss؟ أو كم طلب النهاردة؟'
+                      : 'Ask e.g. How many units left of Lip Gloss? Or today revenue?'
+                  }
+                  className="flex-1 px-4 py-2.5 rounded-2xl bg-[#F2E6D5]/40 dark:bg-[#1C1613] border border-[#B08D57]/35 text-xs text-[#14110F] dark:text-[#FBF6EE] focus:outline-none focus:border-[#6B0F26]"
+                />
+                <button
+                  type="submit"
+                  disabled={ownerAiLoading || !ownerAiQuestion.trim()}
+                  className="px-6 py-2.5 rounded-full bg-[#6B0F26] hover:bg-[#500A1B] disabled:opacity-50 text-white text-xs font-medium cursor-pointer shrink-0"
+                >
+                  {ownerAiLoading
+                    ? isArabic ? 'جاري التحليل...' : 'Analyzing...'
+                    : isArabic ? 'اسأل Gemini AI' : 'Ask Gemini AI'}
+                </button>
+              </form>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[#B08D57]/20">
+                <div className="text-[11px] text-[#8C6E3D] dark:text-[#DFCA9B]/80">
+                  {isArabic
+                    ? 'لربط التلجرام: أرسل /start للبوت في تليجرام ثم اضغط زر الربط التلقائي:'
+                    : 'Telegram setup: send /start to your bot in Telegram, then click Auto-Link:'}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={sentinelBusy}
+                    onClick={() => handleSentinelAction('link_telegram_chat')}
+                    className="px-3.5 py-1.5 rounded-full bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-medium cursor-pointer"
+                  >
+                    {sentinelData?.channels?.telegramChatLinked
+                      ? isArabic ? 'إعادة ربط حساب التلجرام ✓' : 'Relink Telegram ✓'
+                      : isArabic ? 'اكتشاف وربط التلجرام تلقائياً' : 'Auto-Link Telegram Chat'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={sentinelBusy}
+                    onClick={() => handleSentinelAction('sync_telegram_updates')}
+                    className="px-3.5 py-1.5 rounded-full border border-sky-500/50 text-sky-700 dark:text-sky-300 hover:bg-sky-500/10 text-[11px] font-medium cursor-pointer"
+                  >
+                    {isArabic ? 'مزامنة والرد على رسائل التلجرام الآن' : 'Sync & Reply Telegram Now'}
+                  </button>
+                </div>
+              </div>
+
+              {ownerAiAnswer && (
+                <div className="p-4 rounded-2xl bg-[#F2E6D5]/50 dark:bg-[#1C1613] border border-[#B08D57]/30 text-xs whitespace-pre-wrap leading-relaxed text-[#14110F] dark:text-[#FBF6EE]">
+                  {ownerAiAnswer}
+                </div>
+              )}
+            </div>
+
+            {/* Grouped Incidents Table */}
+            <div className="p-6 rounded-3xl bg-[#FBF6EE] dark:bg-[#14100E] border border-[#B08D57]/30 space-y-4">
+              <h4 className="font-serif text-lg text-[#14110F] dark:text-[#FBF6EE]">
+                {isArabic
+                  ? 'الأعطال والتقارير المجمّعة (Frontend · API · DB · Webhooks)'
+                  : 'Deduplicated Incident Reports'}
+              </h4>
+              {!sentinelData?.incidents?.length ? (
+                <p className="py-8 text-center text-xs text-[#8C6E3D] dark:text-[#DFCA9B]/70">
+                  {isArabic ? 'النظام سليم — لا توجد أخطاء مسجلة حالياً ✓' : 'All systems healthy — no incidents logged yet ✓'}
+                </p>
+              ) : (
+                <div className="divide-y divide-[#B08D57]/20 text-xs">
+                  {sentinelData.incidents.map((inc: any) => (
+                    <div key={inc.fingerprint} className="py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                      <div className="space-y-1.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-mono uppercase bg-[#B08D57]/20 text-[#8C6E3D] dark:text-[#DFCA9B]">
+                            {inc.layer}
+                          </span>
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                              inc.severity === 'critical'
+                                ? 'bg-red-500/20 text-red-600 dark:text-red-400'
+                                : inc.severity === 'warning'
+                                ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300'
+                                : 'bg-zinc-500/15 text-zinc-700 dark:text-zinc-300'
+                            }`}
+                          >
+                            {inc.severity}
+                          </span>
+                          <span className="font-mono font-bold text-[#14110F] dark:text-[#FBF6EE]">
+                            {inc.errorType}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full bg-[#6B0F26]/15 text-[#6B0F26] dark:text-[#DFCA9B] font-mono text-[10px] font-bold">
+                            ×{inc.occurrences}
+                          </span>
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                              inc.status === 'resolved'
+                                ? 'bg-zinc-500/15 text-zinc-500'
+                                : inc.status === 'healed'
+                                ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                                : 'bg-red-500/15 text-red-600 dark:text-red-400'
+                            }`}
+                          >
+                            {inc.status}
+                          </span>
+                        </div>
+                        <p className="font-medium text-[#14110F] dark:text-[#FBF6EE]">{inc.message}</p>
+                        <p className="text-[11px] text-[#8C6E3D] dark:text-[#DFCA9B]/80">
+                          {isArabic ? 'السبب المحتمل:' : 'Probable cause:'}{' '}
+                          {isArabic ? inc.probableCauseAr : inc.probableCause}
+                        </p>
+                        <div className="text-[10px] font-mono text-[#8C6E3D]/80 dark:text-[#DFCA9B]/60 flex flex-wrap gap-3">
+                          <span>Route: {inc.route}</span>
+                          <span>Last seen: {new Date(inc.lastSeen).toLocaleString()}</span>
+                        </div>
+                      </div>
+
+                      {inc.status !== 'resolved' && (
+                        <button
+                          type="button"
+                          disabled={sentinelBusy}
+                          onClick={() => handleSentinelAction('resolve_incident', inc.fingerprint)}
+                          className="px-4 py-2 rounded-full border border-emerald-500/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-600 hover:text-white text-xs font-medium cursor-pointer shrink-0 transition-colors"
+                        >
+                          {isArabic ? 'تحديد كمحلول' : 'Mark Resolved'}
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Safe Self-Healing Audit Logs */}
+            {sentinelData?.healLogs?.length > 0 && (
+              <div className="p-6 rounded-3xl bg-[#FBF6EE] dark:bg-[#14100E] border border-[#B08D57]/30 space-y-3">
+                <h4 className="font-serif text-lg text-[#14110F] dark:text-[#FBF6EE]">
+                  {isArabic ? 'سجل إجراءات الإصلاح التلقائي الآمن' : 'Safe Self-Healing Action Log'}
+                </h4>
+                <div className="max-h-60 overflow-y-auto divide-y divide-[#B08D57]/15 text-[11px]">
+                  {sentinelData.healLogs.map((h: any) => (
+                    <div key={h.id} className="py-2.5 flex items-center justify-between gap-3">
+                      <div>
+                        <span className="font-mono font-bold text-emerald-700 dark:text-emerald-400">
+                          {h.action}
+                        </span>
+                        <span className="mx-2 text-[#B08D57]">·</span>
+                        <span className="font-mono">{h.target}</span>
+                        <span className="block text-[#8C6E3D] dark:text-[#DFCA9B]/75">{h.reason}</span>
+                      </div>
+                      <div className="text-end shrink-0 font-mono text-[10px]">
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 uppercase">
+                          {h.outcome}
+                        </span>
+                        <span className="block mt-1 text-[#8C6E3D]/70">
+                          {new Date(h.timestamp).toLocaleTimeString()}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* COMPREHENSIVE PRODUCT MODAL: ADD / EDIT */}
       {isProductModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-[#FDFBF7] dark:bg-[#14100E] text-[#14110F] dark:text-[#FDFBF7] rounded-3xl max-w-3xl w-full p-6 sm:p-8 space-y-6 border border-[#B08D57]/40 my-8 shadow-2xl max-h-[90vh] overflow-y-auto">
+          <div className="bg-[#FBF6EE] dark:bg-[#14100E] text-[#14110F] dark:text-[#FBF6EE] rounded-3xl max-w-3xl w-full p-6 sm:p-8 space-y-6 border border-[#B08D57]/40 my-8 shadow-2xl max-h-[90vh] overflow-y-auto">
             {/* Modal Header */}
             <div className="flex items-center justify-between border-b border-[#B08D57]/20 pb-4">
               <div>
-                <h3 className="font-serif text-2xl text-[#14110F] dark:text-[#FDFBF7]">
+                <h3 className="font-serif text-2xl text-[#14110F] dark:text-[#FBF6EE]">
                   {modalMode === 'add'
                     ? isArabic ? 'إضافة منتج أو عطر جديد للدار' : 'Add New Maison Creation'
                     : isArabic ? `تعديل شامل للمنتج: ${productForm.name_ar}` : `Edit Creation: ${productForm.name_en}`}
@@ -2812,7 +4922,7 @@ export default function AdminDashboardPage() {
               </div>
               <button
                 onClick={() => setIsProductModalOpen(false)}
-                className="p-2 rounded-full hover:bg-[#F1EADA] dark:hover:bg-[#1C1613] text-[#14110F]/70 dark:text-[#FDFBF7]/70"
+                className="p-2 rounded-full hover:bg-[#F2E6D5] dark:hover:bg-[#1C1613] text-[#14110F]/70 dark:text-[#FBF6EE]/70"
               >
                 <X size={20} />
               </button>
@@ -2825,8 +4935,8 @@ export default function AdminDashboardPage() {
                 onClick={() => setModalActiveTab('details')}
                 className={`px-4 py-1.5 rounded-full text-xs uppercase tracking-wider font-medium cursor-pointer ${
                   modalActiveTab === 'details'
-                    ? 'bg-[#6B1D2F] text-white'
-                    : 'bg-[#F1EADA] dark:bg-[#1C1613] text-[#8C6E3D] dark:text-[#DFCA9B]'
+                    ? 'bg-[#6B0F26] text-white'
+                    : 'bg-[#F2E6D5] dark:bg-[#1C1613] text-[#8C6E3D] dark:text-[#DFCA9B]'
                 }`}
               >
                 {isArabic ? 'البيانات والوصف' : 'General & Story'}
@@ -2836,8 +4946,8 @@ export default function AdminDashboardPage() {
                 onClick={() => setModalActiveTab('variants')}
                 className={`px-4 py-1.5 rounded-full text-xs uppercase tracking-wider font-medium cursor-pointer ${
                   modalActiveTab === 'variants'
-                    ? 'bg-[#6B1D2F] text-white'
-                    : 'bg-[#F1EADA] dark:bg-[#1C1613] text-[#8C6E3D] dark:text-[#DFCA9B]'
+                    ? 'bg-[#6B0F26] text-white'
+                    : 'bg-[#F2E6D5] dark:bg-[#1C1613] text-[#8C6E3D] dark:text-[#DFCA9B]'
                 }`}
               >
                 {isArabic ? `الأحجام والأسعار (${productForm.variants.length})` : `Variants & Sizes (${productForm.variants.length})`}
@@ -2847,8 +4957,8 @@ export default function AdminDashboardPage() {
                 onClick={() => setModalActiveTab('images')}
                 className={`px-4 py-1.5 rounded-full text-xs uppercase tracking-wider font-medium cursor-pointer ${
                   modalActiveTab === 'images'
-                    ? 'bg-[#6B1D2F] text-white'
-                    : 'bg-[#F1EADA] dark:bg-[#1C1613] text-[#8C6E3D] dark:text-[#DFCA9B]'
+                    ? 'bg-[#6B0F26] text-white'
+                    : 'bg-[#F2E6D5] dark:bg-[#1C1613] text-[#8C6E3D] dark:text-[#DFCA9B]'
                 }`}
               >
                 {isArabic ? 'الصور والمظهر' : 'Images & Assets'}
@@ -2858,8 +4968,8 @@ export default function AdminDashboardPage() {
                 onClick={() => setModalActiveTab('reviews')}
                 className={`px-4 py-1.5 rounded-full text-xs uppercase tracking-wider font-medium cursor-pointer ${
                   modalActiveTab === 'reviews'
-                    ? 'bg-[#6B1D2F] text-white'
-                    : 'bg-[#F1EADA] dark:bg-[#1C1613] text-[#8C6E3D] dark:text-[#DFCA9B]'
+                    ? 'bg-[#6B0F26] text-white'
+                    : 'bg-[#F2E6D5] dark:bg-[#1C1613] text-[#8C6E3D] dark:text-[#DFCA9B]'
                 }`}
               >
                 {isArabic ? `التقييمات والكومنتات (${productForm.reviews.length})` : `Reviews & Comments (${productForm.reviews.length})`}
@@ -2869,8 +4979,8 @@ export default function AdminDashboardPage() {
                 onClick={() => setModalActiveTab('notes' as any)}
                 className={`px-4 py-1.5 rounded-full text-xs uppercase tracking-wider font-medium cursor-pointer ${
                   (modalActiveTab as any) === 'notes'
-                    ? 'bg-[#6B1D2F] text-white'
-                    : 'bg-[#F1EADA] dark:bg-[#1C1613] text-[#8C6E3D] dark:text-[#DFCA9B]'
+                    ? 'bg-[#6B0F26] text-white'
+                    : 'bg-[#F2E6D5] dark:bg-[#1C1613] text-[#8C6E3D] dark:text-[#DFCA9B]'
                 }`}
               >
                 {isArabic ? 'النوتات والثبات والفوحان' : 'Notes & Performance'}
@@ -2891,7 +5001,7 @@ export default function AdminDashboardPage() {
                         required
                         value={productForm.name_en}
                         onChange={(e) => setProductForm({ ...productForm, name_en: e.target.value })}
-                        className="w-full p-2.5 rounded-xl border border-[#B08D57]/40 bg-white dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7]"
+                        className="w-full p-2.5 rounded-xl border border-[#B08D57]/40 bg-white dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE]"
                         placeholder="e.g. La Fleur du Nil"
                       />
                     </div>
@@ -2904,7 +5014,7 @@ export default function AdminDashboardPage() {
                         required
                         value={productForm.name_ar}
                         onChange={(e) => setProductForm({ ...productForm, name_ar: e.target.value })}
-                        className="w-full p-2.5 rounded-xl border border-[#B08D57]/40 bg-white dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7]"
+                        className="w-full p-2.5 rounded-xl border border-[#B08D57]/40 bg-white dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE]"
                         placeholder="مثال: زهرة النيل"
                       />
                     </div>
@@ -2918,7 +5028,7 @@ export default function AdminDashboardPage() {
                       <select
                         value={productForm.category_slug}
                         onChange={(e) => setProductForm({ ...productForm, category_slug: e.target.value })}
-                        className="w-full p-2.5 rounded-xl border border-[#B08D57]/40 bg-white dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7] cursor-pointer"
+                        className="w-full p-2.5 rounded-xl border border-[#B08D57]/40 bg-white dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE] cursor-pointer"
                       >
                         {categories.map((c) => (
                           <option key={c.slug} value={c.slug}>
@@ -2935,7 +5045,7 @@ export default function AdminDashboardPage() {
                       <select
                         value={productForm.product_type}
                         onChange={(e) => setProductForm({ ...productForm, product_type: e.target.value as any })}
-                        className="w-full p-2.5 rounded-xl border border-[#B08D57]/40 bg-white dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7] cursor-pointer"
+                        className="w-full p-2.5 rounded-xl border border-[#B08D57]/40 bg-white dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE] cursor-pointer"
                       >
                         <option value="perfume">عطر (Perfume)</option>
                         <option value="lipgloss">ليب غلوس وكوتور الشفاه (Lip Gloss)</option>
@@ -2953,16 +5063,16 @@ export default function AdminDashboardPage() {
                         type="text"
                         value={productForm.concentration}
                         onChange={(e) => setProductForm({ ...productForm, concentration: e.target.value })}
-                        className="w-full p-2.5 rounded-xl border border-[#B08D57]/40 bg-white dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7]"
+                        className="w-full p-2.5 rounded-xl border border-[#B08D57]/40 bg-white dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE]"
                         placeholder="e.g. Extrait de Parfum (35%)"
                       />
                     </div>
                   </div>
 
                   {/* Homepage Featured Toggle */}
-                  <div className="p-4 rounded-2xl bg-[#F1EADA]/50 dark:bg-[#1C1613] border border-[#B08D57]/30 flex items-center justify-between">
+                  <div className="p-4 rounded-2xl bg-[#F2E6D5]/50 dark:bg-[#1C1613] border border-[#B08D57]/30 flex items-center justify-between">
                     <div>
-                      <span className="font-semibold text-sm text-[#14110F] dark:text-[#FDFBF7] block">
+                      <span className="font-semibold text-sm text-[#14110F] dark:text-[#FBF6EE] block">
                         {isArabic ? 'العرض في واجهة الصفحة الرئيسية (Homepage Showcase)' : 'Showcase on Homepage'}
                       </span>
                       <p className="text-[11px] text-[#8C6E3D] dark:text-[#DFCA9B]/80">
@@ -2978,7 +5088,7 @@ export default function AdminDashboardPage() {
                         onChange={(e) => setProductForm({ ...productForm, featured_on_home: e.target.checked })}
                         className="sr-only peer"
                       />
-                      <div className="w-11 h-6 bg-stone-300 peer-focus:outline-none rounded-full peer dark:bg-stone-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-stone-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#6B1D2F]"></div>
+                      <div className="w-11 h-6 bg-stone-300 peer-focus:outline-none rounded-full peer dark:bg-stone-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-stone-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#6B0F26]"></div>
                     </label>
                   </div>
 
@@ -2990,7 +5100,7 @@ export default function AdminDashboardPage() {
                       type="text"
                       value={productForm.tagline_ar}
                       onChange={(e) => setProductForm({ ...productForm, tagline_ar: e.target.value })}
-                      className="w-full p-2.5 rounded-xl border border-[#B08D57]/40 bg-white dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7]"
+                      className="w-full p-2.5 rounded-xl border border-[#B08D57]/40 bg-white dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE]"
                       placeholder="وصف شعري قصير جذاب"
                     />
                   </div>
@@ -3003,7 +5113,7 @@ export default function AdminDashboardPage() {
                       rows={3}
                       value={productForm.story_ar}
                       onChange={(e) => setProductForm({ ...productForm, story_ar: e.target.value })}
-                      className="w-full p-2.5 rounded-xl border border-[#B08D57]/40 bg-white dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7]"
+                      className="w-full p-2.5 rounded-xl border border-[#B08D57]/40 bg-white dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE]"
                       placeholder="التفاصيل الكاملة للمنتج ومكوناته..."
                     />
                   </div>
@@ -3015,7 +5125,7 @@ export default function AdminDashboardPage() {
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h4 className="font-semibold text-sm text-[#14110F] dark:text-[#FDFBF7]">
+                      <h4 className="font-semibold text-sm text-[#14110F] dark:text-[#FBF6EE]">
                         {isArabic ? 'أحجام وأسعار المنتج' : 'Product Sizing & Pricing Variants'}
                       </h4>
                       <p className="text-[11px] text-[#8C6E3D] dark:text-[#DFCA9B]/80">
@@ -3038,10 +5148,10 @@ export default function AdminDashboardPage() {
                     {productForm.variants.map((v, idx) => (
                       <div
                         key={v.id || idx}
-                        className="p-4 rounded-2xl bg-[#F1EADA]/50 dark:bg-[#1C1613] border border-[#B08D57]/30 space-y-3"
+                        className="p-4 rounded-2xl bg-[#F2E6D5]/50 dark:bg-[#1C1613] border border-[#B08D57]/30 space-y-3"
                       >
                         <div className="flex items-center justify-between">
-                          <span className="font-bold text-xs text-[#6B1D2F] dark:text-[#DFCA9B]">
+                          <span className="font-bold text-xs text-[#6B0F26] dark:text-[#DFCA9B]">
                             {isArabic ? `الحجم #${idx + 1}` : `Variant #${idx + 1}`}
                           </span>
                           {productForm.variants.length > 1 && (
@@ -3066,7 +5176,7 @@ export default function AdminDashboardPage() {
                               required
                               value={v.size_ml}
                               onChange={(e) => handleUpdateVariant(idx, 'size_ml', Number(e.target.value))}
-                              className="w-full p-2 rounded-lg border border-[#B08D57]/40 bg-white dark:bg-[#14100E] text-[#14110F] dark:text-[#FDFBF7] font-mono"
+                              className="w-full p-2 rounded-lg border border-[#B08D57]/40 bg-white dark:bg-[#14100E] text-[#14110F] dark:text-[#FBF6EE] font-mono"
                               placeholder="50"
                             />
                           </div>
@@ -3080,7 +5190,7 @@ export default function AdminDashboardPage() {
                               required
                               value={v.price}
                               onChange={(e) => handleUpdateVariant(idx, 'price', Number(e.target.value))}
-                              className="w-full p-2 rounded-lg border border-[#B08D57]/40 bg-white dark:bg-[#14100E] text-[#14110F] dark:text-[#FDFBF7] font-mono"
+                              className="w-full p-2 rounded-lg border border-[#B08D57]/40 bg-white dark:bg-[#14100E] text-[#14110F] dark:text-[#FBF6EE] font-mono"
                               placeholder="3600"
                             />
                           </div>
@@ -3095,7 +5205,7 @@ export default function AdminDashboardPage() {
                               onChange={(e) =>
                                 handleUpdateVariant(idx, 'compare_at_price', e.target.value ? Number(e.target.value) : null)
                               }
-                              className="w-full p-2 rounded-lg border border-[#B08D57]/40 bg-white dark:bg-[#14100E] text-[#14110F] dark:text-[#FDFBF7] font-mono"
+                              className="w-full p-2 rounded-lg border border-[#B08D57]/40 bg-white dark:bg-[#14100E] text-[#14110F] dark:text-[#FBF6EE] font-mono"
                               placeholder="اختياري"
                             />
                           </div>
@@ -3106,11 +5216,18 @@ export default function AdminDashboardPage() {
                             </label>
                             <input
                               type="number"
+                              min={0}
                               required
                               value={v.stock}
-                              onChange={(e) => handleUpdateVariant(idx, 'stock', Number(e.target.value))}
-                              className="w-full p-2 rounded-lg border border-[#B08D57]/40 bg-white dark:bg-[#14100E] text-[#14110F] dark:text-[#FDFBF7] font-mono"
-                              placeholder="25"
+                              onChange={(e) =>
+                                handleUpdateVariant(
+                                  idx,
+                                  'stock',
+                                  e.target.value === '' ? 0 : Math.max(0, Number(e.target.value))
+                                )
+                              }
+                              className="w-full p-2 rounded-lg border border-[#B08D57]/40 bg-white dark:bg-[#14100E] text-[#14110F] dark:text-[#FBF6EE] font-mono"
+                              placeholder="0"
                             />
                           </div>
                         </div>
@@ -3124,7 +5241,7 @@ export default function AdminDashboardPage() {
                               type="text"
                               value={v.name_ar || ''}
                               onChange={(e) => handleUpdateVariant(idx, 'name_ar', e.target.value)}
-                              className="w-full p-2 rounded-lg border border-[#B08D57]/40 bg-white dark:bg-[#14100E] text-[#14110F] dark:text-[#FDFBF7]"
+                              className="w-full p-2 rounded-lg border border-[#B08D57]/40 bg-white dark:bg-[#14100E] text-[#14110F] dark:text-[#FBF6EE]"
                               placeholder="مثال: ٥٠ مل القارورة التوقيعية"
                             />
                           </div>
@@ -3136,7 +5253,7 @@ export default function AdminDashboardPage() {
                               type="text"
                               value={v.sku || ''}
                               onChange={(e) => handleUpdateVariant(idx, 'sku', e.target.value)}
-                              className="w-full p-2 rounded-lg border border-[#B08D57]/40 bg-white dark:bg-[#14100E] text-[#14110F] dark:text-[#FDFBF7] font-mono"
+                              className="w-full p-2 rounded-lg border border-[#B08D57]/40 bg-white dark:bg-[#14100E] text-[#14110F] dark:text-[#FBF6EE] font-mono"
                               placeholder="LV-SKU-50"
                             />
                           </div>
@@ -3164,12 +5281,12 @@ export default function AdminDashboardPage() {
                           images: { ...productForm.images, bottle: e.target.value, hero: e.target.value },
                         })
                       }
-                      className="w-full p-2.5 rounded-xl border border-[#B08D57]/40 bg-white dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7] font-mono"
+                      className="w-full p-2.5 rounded-xl border border-[#B08D57]/40 bg-white dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE] font-mono"
                     />
                   </div>
 
                   {/* Preset Quick Images */}
-                  <div className="p-3 rounded-2xl bg-[#F1EADA]/40 dark:bg-[#1C1613] border border-[#B08D57]/20 space-y-2">
+                  <div className="p-3 rounded-2xl bg-[#F2E6D5]/40 dark:bg-[#1C1613] border border-[#B08D57]/20 space-y-2">
                     <span className="font-semibold text-[11px] text-[#8C6E3D] dark:text-[#DFCA9B] block">
                       {isArabic ? 'صور فاخرة جاهزة بلمسة واحدة:' : 'One-Click Luxury Presets:'}
                     </span>
@@ -3186,7 +5303,7 @@ export default function AdminDashboardPage() {
                             },
                           })
                         }
-                        className="px-3 py-1 rounded-full bg-white dark:bg-[#14100E] border border-[#B08D57]/40 text-[10px] hover:border-[#6B1D2F] cursor-pointer"
+                        className="px-3 py-1 rounded-full bg-white dark:bg-[#14100E] border border-[#B08D57]/40 text-[10px] hover:border-[#6B0F26] cursor-pointer"
                       >
                         قارورة عطر زجاجية فاخرة
                       </button>
@@ -3202,7 +5319,7 @@ export default function AdminDashboardPage() {
                             },
                           })
                         }
-                        className="px-3 py-1 rounded-full bg-white dark:bg-[#14100E] border border-[#B08D57]/40 text-[10px] hover:border-[#6B1D2F] cursor-pointer"
+                        className="px-3 py-1 rounded-full bg-white dark:bg-[#14100E] border border-[#B08D57]/40 text-[10px] hover:border-[#6B0F26] cursor-pointer"
                       >
                         صندوق ورنيشي أسود فاخر
                       </button>
@@ -3218,7 +5335,7 @@ export default function AdminDashboardPage() {
                             },
                           })
                         }
-                        className="px-3 py-1 rounded-full bg-white dark:bg-[#14100E] border border-[#B08D57]/40 text-[10px] hover:border-[#6B1D2F] cursor-pointer"
+                        className="px-3 py-1 rounded-full bg-white dark:bg-[#14100E] border border-[#B08D57]/40 text-[10px] hover:border-[#6B0F26] cursor-pointer"
                       >
                         هوية لوفينوس الملكية
                       </button>
@@ -3227,7 +5344,7 @@ export default function AdminDashboardPage() {
 
                   {/* Image Preview */}
                   <div className="flex items-center gap-4 p-4 rounded-2xl bg-white dark:bg-[#1C1613] border border-[#B08D57]/30">
-                    <div className="w-24 h-24 rounded-xl border border-[#B08D57]/40 overflow-hidden relative shrink-0 bg-[#F1EADA] dark:bg-[#14100E]">
+                    <div className="w-24 h-24 rounded-xl border border-[#B08D57]/40 overflow-hidden relative shrink-0 bg-[#F2E6D5] dark:bg-[#14100E]">
                       <img
                         src={productForm.images.bottle}
                         alt="Preview"
@@ -3238,7 +5355,7 @@ export default function AdminDashboardPage() {
                       />
                     </div>
                     <div>
-                      <span className="font-semibold text-xs block text-[#14110F] dark:text-[#FDFBF7]">
+                      <span className="font-semibold text-xs block text-[#14110F] dark:text-[#FBF6EE]">
                         {isArabic ? 'معاينة الصورة المعتمدة' : 'Image Preview'}
                       </span>
                       <p className="text-[11px] text-[#8C6E3D] dark:text-[#DFCA9B]/70 mt-1">
@@ -3252,8 +5369,8 @@ export default function AdminDashboardPage() {
               {/* TAB 4: REVIEWS & COMMENTS (New Requested Feature) */}
               {modalActiveTab === 'reviews' && (
                 <div className="space-y-4">
-                  <div className="p-4 rounded-2xl bg-[#F1EADA]/50 dark:bg-[#1C1613] border border-[#B08D57]/30 space-y-3">
-                    <span className="font-semibold text-xs text-[#14110F] dark:text-[#FDFBF7] block">
+                  <div className="p-4 rounded-2xl bg-[#F2E6D5]/50 dark:bg-[#1C1613] border border-[#B08D57]/30 space-y-3">
+                    <span className="font-semibold text-xs text-[#14110F] dark:text-[#FBF6EE] block">
                       {isArabic ? 'إضافة تقييم أو كومنت جديد للمنتج' : 'Add New Customer Review / Comment'}
                     </span>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -3265,7 +5382,7 @@ export default function AdminDashboardPage() {
                           type="text"
                           value={newReviewAuthor}
                           onChange={(e) => setNewReviewAuthor(e.target.value)}
-                          className="w-full p-2 rounded-lg border border-[#B08D57]/40 bg-white dark:bg-[#14100E] text-[#14110F] dark:text-[#FDFBF7]"
+                          className="w-full p-2 rounded-lg border border-[#B08D57]/40 bg-white dark:bg-[#14100E] text-[#14110F] dark:text-[#FBF6EE]"
                           placeholder="مثال: ياسمين المنشاوي"
                         />
                       </div>
@@ -3276,7 +5393,7 @@ export default function AdminDashboardPage() {
                         <select
                           value={newReviewRating}
                           onChange={(e) => setNewReviewRating(Number(e.target.value))}
-                          className="w-full p-2 rounded-lg border border-[#B08D57]/40 bg-white dark:bg-[#14100E] text-[#14110F] dark:text-[#FDFBF7] cursor-pointer"
+                          className="w-full p-2 rounded-lg border border-[#B08D57]/40 bg-white dark:bg-[#14100E] text-[#14110F] dark:text-[#FBF6EE] cursor-pointer"
                         >
                           <option value={5}>★★★★★ (5 Stars)</option>
                           <option value={4}>★★★★☆ (4 Stars)</option>
@@ -3292,14 +5409,14 @@ export default function AdminDashboardPage() {
                         rows={2}
                         value={newReviewText}
                         onChange={(e) => setNewReviewText(e.target.value)}
-                        className="w-full p-2 rounded-lg border border-[#B08D57]/40 bg-white dark:bg-[#14100E] text-[#14110F] dark:text-[#FDFBF7]"
+                        className="w-full p-2 rounded-lg border border-[#B08D57]/40 bg-white dark:bg-[#14100E] text-[#14110F] dark:text-[#FBF6EE]"
                         placeholder="اكتب تجربة العميل ورأيه هنا..."
                       />
                     </div>
                     <button
                       type="button"
                       onClick={handleAddReview}
-                      className="px-4 py-2 rounded-full bg-[#6B1D2F] text-white font-medium text-xs hover:bg-[#8A1D2E] transition-all cursor-pointer"
+                      className="px-4 py-2 rounded-full bg-[#6B0F26] text-white font-medium text-xs hover:bg-[#8B1835] transition-all cursor-pointer"
                     >
                       {isArabic ? 'إدراج التقييم للمنتج' : 'Insert Review'}
                     </button>
@@ -3324,7 +5441,7 @@ export default function AdminDashboardPage() {
                         >
                           <div>
                             <div className="flex items-center gap-2">
-                              <span className="font-bold text-[#14110F] dark:text-[#FDFBF7]">{rev.name}</span>
+                              <span className="font-bold text-[#14110F] dark:text-[#FBF6EE]">{rev.name}</span>
                               <div className="flex items-center text-amber-400">
                                 {Array.from({ length: rev.rating }).map((_, i) => (
                                   <Star key={i} size={11} className="fill-amber-400" />
@@ -3332,7 +5449,7 @@ export default function AdminDashboardPage() {
                               </div>
                               <span className="text-[10px] text-stone-400 font-mono">{rev.date}</span>
                             </div>
-                            <p className="text-[11px] text-[#3A332D] dark:text-[#FDFBF7]/80 mt-1 leading-relaxed">
+                            <p className="text-[11px] text-[#3A332D] dark:text-[#FBF6EE]/80 mt-1 leading-relaxed">
                               {isArabic ? rev.body_ar || rev.body_en : rev.body_en}
                             </p>
                           </div>
@@ -3354,9 +5471,9 @@ export default function AdminDashboardPage() {
               {/* TAB: OLFACTORY NOTES & PERFORMANCE (Requested by user) */}
               {(modalActiveTab as any) === 'notes' && (
                 <div className="space-y-4">
-                  <div className="p-4 rounded-2xl bg-[#F1EADA]/50 dark:bg-[#1C1613] border border-[#B08D57]/30 space-y-4">
+                  <div className="p-4 rounded-2xl bg-[#F2E6D5]/50 dark:bg-[#1C1613] border border-[#B08D57]/30 space-y-4">
                     <div>
-                      <h4 className="font-semibold text-sm text-[#14110F] dark:text-[#FDFBF7]">
+                      <h4 className="font-semibold text-sm text-[#14110F] dark:text-[#FBF6EE]">
                         {isArabic ? 'تقييم الأداء (الثبات والفوحان والتركيز)' : 'Performance Ratings (1 - 10)'}
                       </h4>
                       <p className="text-[11px] text-[#8C6E3D] dark:text-[#DFCA9B]/80">
@@ -3369,10 +5486,10 @@ export default function AdminDashboardPage() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="p-3 rounded-xl bg-white dark:bg-[#14100E] border border-[#B08D57]/20">
                         <div className="flex items-center justify-between mb-2">
-                          <label className="text-[11px] font-semibold text-[#14110F] dark:text-[#FDFBF7]">
+                          <label className="text-[11px] font-semibold text-[#14110F] dark:text-[#FBF6EE]">
                             {isArabic ? 'درجة الثبات (Longevity):' : 'Longevity:'}
                           </label>
-                          <span className="font-mono font-bold text-sm text-[#6B1D2F] dark:text-[#DFCA9B]">
+                          <span className="font-mono font-bold text-sm text-[#6B0F26] dark:text-[#DFCA9B]">
                             {productForm.longevity}/10
                           </span>
                         </div>
@@ -3382,7 +5499,7 @@ export default function AdminDashboardPage() {
                           max={10}
                           value={productForm.longevity}
                           onChange={(e) => setProductForm({ ...productForm, longevity: Number(e.target.value) })}
-                          className="w-full accent-[#6B1D2F] cursor-pointer"
+                          className="w-full accent-[#6B0F26] cursor-pointer"
                         />
                         <div className="flex justify-between text-[10px] text-stone-400 mt-1">
                           <span>5/10 (متوسط)</span>
@@ -3393,10 +5510,10 @@ export default function AdminDashboardPage() {
 
                       <div className="p-3 rounded-xl bg-white dark:bg-[#14100E] border border-[#B08D57]/20">
                         <div className="flex items-center justify-between mb-2">
-                          <label className="text-[11px] font-semibold text-[#14110F] dark:text-[#FDFBF7]">
+                          <label className="text-[11px] font-semibold text-[#14110F] dark:text-[#FBF6EE]">
                             {isArabic ? 'قوة الفوحان والانتشار (Sillage):' : 'Sillage:'}
                           </label>
-                          <span className="font-mono font-bold text-sm text-[#6B1D2F] dark:text-[#DFCA9B]">
+                          <span className="font-mono font-bold text-sm text-[#6B0F26] dark:text-[#DFCA9B]">
                             {productForm.sillage}/10
                           </span>
                         </div>
@@ -3406,7 +5523,7 @@ export default function AdminDashboardPage() {
                           max={10}
                           value={productForm.sillage}
                           onChange={(e) => setProductForm({ ...productForm, sillage: Number(e.target.value) })}
-                          className="w-full accent-[#6B1D2F] cursor-pointer"
+                          className="w-full accent-[#6B0F26] cursor-pointer"
                         />
                         <div className="flex justify-between text-[10px] text-stone-400 mt-1">
                           <span>5/10 (هادئ وحميمي)</span>
@@ -3418,9 +5535,9 @@ export default function AdminDashboardPage() {
                   </div>
 
                   {/* Notes Pyramid Inputs */}
-                  <div className="p-4 rounded-2xl bg-[#F1EADA]/50 dark:bg-[#1C1613] border border-[#B08D57]/30 space-y-4">
+                  <div className="p-4 rounded-2xl bg-[#F2E6D5]/50 dark:bg-[#1C1613] border border-[#B08D57]/30 space-y-4">
                     <div>
-                      <h4 className="font-semibold text-sm text-[#14110F] dark:text-[#FDFBF7]">
+                      <h4 className="font-semibold text-sm text-[#14110F] dark:text-[#FBF6EE]">
                         {isArabic ? 'الهرم العطري والنوتات (قمة، قلب، وقاعدة العطر)' : 'Olfactory Pyramid Notes'}
                       </h4>
                       <p className="text-[11px] text-[#8C6E3D] dark:text-[#DFCA9B]/80">
@@ -3438,7 +5555,7 @@ export default function AdminDashboardPage() {
                           type="text"
                           value={productForm.top_notes_ar}
                           onChange={(e) => setProductForm({ ...productForm, top_notes_ar: e.target.value })}
-                          className="w-full p-2 rounded-lg border border-[#B08D57]/30 bg-transparent text-[#14110F] dark:text-[#FDFBF7]"
+                          className="w-full p-2 rounded-lg border border-[#B08D57]/30 bg-transparent text-[#14110F] dark:text-[#FBF6EE]"
                           placeholder="مثال: برغموت صقلي، زهر البرتقال"
                         />
                       </div>
@@ -3450,7 +5567,7 @@ export default function AdminDashboardPage() {
                           type="text"
                           value={productForm.top_notes_en}
                           onChange={(e) => setProductForm({ ...productForm, top_notes_en: e.target.value })}
-                          className="w-full p-2 rounded-lg border border-[#B08D57]/30 bg-transparent text-[#14110F] dark:text-[#FDFBF7]"
+                          className="w-full p-2 rounded-lg border border-[#B08D57]/30 bg-transparent text-[#14110F] dark:text-[#FBF6EE]"
                           placeholder="e.g. Sicilian Bergamot, Neroli"
                         />
                       </div>
@@ -3466,7 +5583,7 @@ export default function AdminDashboardPage() {
                           type="text"
                           value={productForm.heart_notes_ar}
                           onChange={(e) => setProductForm({ ...productForm, heart_notes_ar: e.target.value })}
-                          className="w-full p-2 rounded-lg border border-[#B08D57]/30 bg-transparent text-[#14110F] dark:text-[#FDFBF7]"
+                          className="w-full p-2 rounded-lg border border-[#B08D57]/30 bg-transparent text-[#14110F] dark:text-[#FBF6EE]"
                           placeholder="مثال: ياسمين سامباك، ورد دمشقي"
                         />
                       </div>
@@ -3478,7 +5595,7 @@ export default function AdminDashboardPage() {
                           type="text"
                           value={productForm.heart_notes_en}
                           onChange={(e) => setProductForm({ ...productForm, heart_notes_en: e.target.value })}
-                          className="w-full p-2 rounded-lg border border-[#B08D57]/30 bg-transparent text-[#14110F] dark:text-[#FDFBF7]"
+                          className="w-full p-2 rounded-lg border border-[#B08D57]/30 bg-transparent text-[#14110F] dark:text-[#FBF6EE]"
                           placeholder="e.g. Sambac Jasmine, Damask Rose"
                         />
                       </div>
@@ -3494,7 +5611,7 @@ export default function AdminDashboardPage() {
                           type="text"
                           value={productForm.base_notes_ar}
                           onChange={(e) => setProductForm({ ...productForm, base_notes_ar: e.target.value })}
-                          className="w-full p-2 rounded-lg border border-[#B08D57]/30 bg-transparent text-[#14110F] dark:text-[#FDFBF7]"
+                          className="w-full p-2 rounded-lg border border-[#B08D57]/30 bg-transparent text-[#14110F] dark:text-[#FBF6EE]"
                           placeholder="مثال: خشب الصندل، عنبر، مسك نباتي"
                         />
                       </div>
@@ -3506,7 +5623,7 @@ export default function AdminDashboardPage() {
                           type="text"
                           value={productForm.base_notes_en}
                           onChange={(e) => setProductForm({ ...productForm, base_notes_en: e.target.value })}
-                          className="w-full p-2 rounded-lg border border-[#B08D57]/30 bg-transparent text-[#14110F] dark:text-[#FDFBF7]"
+                          className="w-full p-2 rounded-lg border border-[#B08D57]/30 bg-transparent text-[#14110F] dark:text-[#FBF6EE]"
                           placeholder="e.g. Sandalwood, Golden Ambergris, Musk"
                         />
                       </div>
@@ -3520,13 +5637,13 @@ export default function AdminDashboardPage() {
                 <button
                   type="button"
                   onClick={() => setIsProductModalOpen(false)}
-                  className="px-5 py-2.5 rounded-full border border-[#B08D57]/40 text-[#14110F] dark:text-[#FDFBF7] uppercase tracking-wider text-xs hover:bg-[#F1EADA] dark:hover:bg-[#1C1613] cursor-pointer"
+                  className="px-5 py-2.5 rounded-full border border-[#B08D57]/40 text-[#14110F] dark:text-[#FBF6EE] uppercase tracking-wider text-xs hover:bg-[#F2E6D5] dark:hover:bg-[#1C1613] cursor-pointer"
                 >
                   {isArabic ? 'إلغاء' : 'Cancel'}
                 </button>
                 <button
                   type="submit"
-                  className="px-6 py-2.5 rounded-full bg-[#6B1D2F] text-[#FDFBF7] uppercase tracking-wider text-xs hover:bg-[#8A1D2E] transition-all shadow-md font-medium cursor-pointer"
+                  className="px-6 py-2.5 rounded-full bg-[#6B0F26] text-[#FBF6EE] uppercase tracking-wider text-xs hover:bg-[#8B1835] transition-all shadow-md font-medium cursor-pointer"
                 >
                   {isArabic ? 'حفظ ونشر التعديلات' : 'Publish & Save'}
                 </button>
@@ -3539,9 +5656,9 @@ export default function AdminDashboardPage() {
       {/* MODAL: ADD / EDIT CATEGORY / LINE */}
       {isAddCategoryOpen && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#FDFBF7] dark:bg-[#14100E] text-[#14110F] dark:text-[#FDFBF7] rounded-3xl max-w-lg w-full p-6 sm:p-8 space-y-5 border border-[#B08D57]/30 shadow-2xl">
+          <div className="bg-[#FBF6EE] dark:bg-[#14100E] text-[#14110F] dark:text-[#FBF6EE] rounded-3xl max-w-lg w-full p-6 sm:p-8 space-y-5 border border-[#B08D57]/30 shadow-2xl">
             <div className="flex items-center justify-between border-b border-[#B08D57]/20 pb-4">
-              <h3 className="font-serif text-2xl text-[#14110F] dark:text-[#FDFBF7]">
+              <h3 className="font-serif text-2xl text-[#14110F] dark:text-[#FBF6EE]">
                 {editingCategorySlug
                   ? (isArabic ? 'تعديل بيانات خط الإنتاج' : 'Edit Maison Line')
                   : (isArabic ? 'إضافة خط إنتاج جديد للدار' : 'Add New Maison Line')}
@@ -3551,7 +5668,7 @@ export default function AdminDashboardPage() {
                   setIsAddCategoryOpen(false);
                   setEditingCategorySlug(null);
                 }}
-                className="p-2 rounded-full hover:bg-[#F1EADA] dark:hover:bg-[#1C1613] text-[#14110F]/70 dark:text-[#FDFBF7]/70 hover:text-[#14110F] dark:hover:text-[#FDFBF7]"
+                className="p-2 rounded-full hover:bg-[#F2E6D5] dark:hover:bg-[#1C1613] text-[#14110F]/70 dark:text-[#FBF6EE]/70 hover:text-[#14110F] dark:hover:text-[#FBF6EE]"
               >
                 <X size={20} />
               </button>
@@ -3569,7 +5686,7 @@ export default function AdminDashboardPage() {
                     placeholder="e.g. Soin Botanique"
                     value={categoryForm.name_en}
                     onChange={(e) => setCategoryForm({ ...categoryForm, name_en: e.target.value })}
-                    className="w-full p-2.5 rounded-xl border border-[#B08D57]/40 bg-white dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7]"
+                    className="w-full p-2.5 rounded-xl border border-[#B08D57]/40 bg-white dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE]"
                   />
                 </div>
                 <div>
@@ -3582,7 +5699,7 @@ export default function AdminDashboardPage() {
                     placeholder="مثال: العناية الفائقة بالبشرة والشفاه"
                     value={categoryForm.name_ar}
                     onChange={(e) => setCategoryForm({ ...categoryForm, name_ar: e.target.value })}
-                    className="w-full p-2.5 rounded-xl border border-[#B08D57]/40 bg-white dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7]"
+                    className="w-full p-2.5 rounded-xl border border-[#B08D57]/40 bg-white dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE]"
                   />
                 </div>
               </div>
@@ -3596,7 +5713,7 @@ export default function AdminDashboardPage() {
                   placeholder="e.g. Chapitre II — Rare Botanical Skincare"
                   value={categoryForm.tagline_en}
                   onChange={(e) => setCategoryForm({ ...categoryForm, tagline_en: e.target.value })}
-                  className="w-full p-2.5 rounded-xl border border-[#B08D57]/40 bg-white dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7]"
+                  className="w-full p-2.5 rounded-xl border border-[#B08D57]/40 bg-white dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE]"
                 />
               </div>
 
@@ -3609,7 +5726,7 @@ export default function AdminDashboardPage() {
                   placeholder="مثال: الفصل الثاني — إكسيرات نباتية نادرة وغلوس الشفاه"
                   value={categoryForm.tagline_ar}
                   onChange={(e) => setCategoryForm({ ...categoryForm, tagline_ar: e.target.value })}
-                  className="w-full p-2.5 rounded-xl border border-[#B08D57]/40 bg-white dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7]"
+                  className="w-full p-2.5 rounded-xl border border-[#B08D57]/40 bg-white dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE]"
                 />
               </div>
 
@@ -3621,7 +5738,7 @@ export default function AdminDashboardPage() {
                   rows={2}
                   value={categoryForm.description_ar}
                   onChange={(e) => setCategoryForm({ ...categoryForm, description_ar: e.target.value })}
-                  className="w-full p-2.5 rounded-xl border border-[#B08D57]/40 bg-white dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7]"
+                  className="w-full p-2.5 rounded-xl border border-[#B08D57]/40 bg-white dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE]"
                   placeholder="شرح عن هذا الخط ومكوناته الفاخرة..."
                 />
               </div>
@@ -3635,7 +5752,7 @@ export default function AdminDashboardPage() {
                     type="number"
                     value={categoryForm.sort_order}
                     onChange={(e) => setCategoryForm({ ...categoryForm, sort_order: Number(e.target.value) })}
-                    className="w-full p-2.5 rounded-xl border border-[#B08D57]/40 bg-white dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7]"
+                    className="w-full p-2.5 rounded-xl border border-[#B08D57]/40 bg-white dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE]"
                   />
                 </div>
                 <div className="pt-4">
@@ -3644,9 +5761,9 @@ export default function AdminDashboardPage() {
                       type="checkbox"
                       checked={categoryForm.is_active}
                       onChange={(e) => setCategoryForm({ ...categoryForm, is_active: e.target.checked })}
-                      className="w-4 h-4 rounded text-[#6B1D2F] border-[#B08D57]/40 focus:ring-0"
+                      className="w-4 h-4 rounded text-[#6B0F26] border-[#B08D57]/40 focus:ring-0"
                     />
-                    <span className="text-xs font-medium text-[#14110F] dark:text-[#FDFBF7]">
+                    <span className="text-xs font-medium text-[#14110F] dark:text-[#FBF6EE]">
                       {isArabic ? 'تفعيل وظهور في المتجر' : 'Active in Storefront'}
                     </span>
                   </label>
@@ -3660,13 +5777,13 @@ export default function AdminDashboardPage() {
                     setIsAddCategoryOpen(false);
                     setEditingCategorySlug(null);
                   }}
-                  className="px-5 py-2.5 rounded-full border border-[#B08D57]/40 text-[#14110F] dark:text-[#FDFBF7] uppercase tracking-wider text-xs hover:bg-[#F1EADA] dark:hover:bg-[#1C1613] cursor-pointer"
+                  className="px-5 py-2.5 rounded-full border border-[#B08D57]/40 text-[#14110F] dark:text-[#FBF6EE] uppercase tracking-wider text-xs hover:bg-[#F2E6D5] dark:hover:bg-[#1C1613] cursor-pointer"
                 >
                   {isArabic ? 'إلغاء' : 'Cancel'}
                 </button>
                 <button
                   type="submit"
-                  className="px-6 py-2.5 rounded-full bg-[#6B1D2F] text-[#FDFBF7] uppercase tracking-wider text-xs hover:bg-[#8A1D2E] transition-all shadow-md font-medium cursor-pointer"
+                  className="px-6 py-2.5 rounded-full bg-[#6B0F26] text-[#FBF6EE] uppercase tracking-wider text-xs hover:bg-[#8B1835] transition-all shadow-md font-medium cursor-pointer"
                 >
                   {editingCategorySlug
                     ? (isArabic ? 'تحديث الخط' : 'Update Line')
@@ -3680,17 +5797,17 @@ export default function AdminDashboardPage() {
       {/* MODAL: ORDER DETAILS (Requested by user: عند النقر على الأوردر تفتح تفاصيله والمنتجات المطلوبة) */}
       {selectedOrder && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#FDFBF7] dark:bg-[#14100E] text-[#14110F] dark:text-[#FDFBF7] rounded-3xl max-w-xl w-full p-6 sm:p-8 space-y-5 border border-[#B08D57]/40 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+          <div className="bg-[#FBF6EE] dark:bg-[#14100E] text-[#14110F] dark:text-[#FBF6EE] rounded-3xl max-w-xl w-full p-6 sm:p-8 space-y-5 border border-[#B08D57]/40 shadow-2xl relative max-h-[90vh] overflow-y-auto">
             {/* Header */}
             <div className="flex items-center justify-between border-b border-[#B08D57]/20 pb-4">
               <div>
                 <span className="text-[10px] uppercase tracking-widest text-[#B08D57] font-semibold block">
                   {isArabic ? 'تفاصيل الطلب والمنتجات' : 'Order Specification'}
                 </span>
-                <h3 className="font-serif text-2xl text-[#6B1D2F] dark:text-[#DFCA9B] flex items-center gap-2 mt-1">
+                <h3 className="font-serif text-2xl text-[#6B0F26] dark:text-[#DFCA9B] flex items-center gap-2 mt-1">
                   <span>{selectedOrder.id}</span>
                   {selectedOrder.is_new && (
-                    <span className="px-2 py-0.5 rounded-full bg-[#6B1D2F] text-white text-[10px] font-bold uppercase animate-pulse">
+                    <span className="px-2 py-0.5 rounded-full bg-[#6B0F26] text-white text-[10px] font-bold uppercase animate-pulse">
                       NEW
                     </span>
                   )}
@@ -3707,14 +5824,14 @@ export default function AdminDashboardPage() {
             </div>
 
             {/* Customer Information Card */}
-            <div className="p-4 rounded-2xl bg-[#F1EADA]/50 dark:bg-[#1C1613] border border-[#B08D57]/25 space-y-2">
+            <div className="p-4 rounded-2xl bg-[#F2E6D5]/50 dark:bg-[#1C1613] border border-[#B08D57]/25 space-y-2">
               <span className="text-[11px] uppercase tracking-wider text-[#8C6E3D] dark:text-[#DFCA9B] font-semibold block">
                 {isArabic ? 'بيانات العميل والتوصيل' : 'Customer & Shipping'}
               </span>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div>
                   <span className="text-stone-400 block text-[10px]">{isArabic ? 'اسم العميل' : 'Customer Name'}</span>
-                  <span className="font-bold text-[#14110F] dark:text-[#FDFBF7] text-sm">{selectedOrder.customer}</span>
+                  <span className="font-bold text-[#14110F] dark:text-[#FBF6EE] text-sm">{selectedOrder.customer}</span>
                 </div>
                 <div>
                   <span className="text-stone-400 block text-[10px]">{isArabic ? 'رقم الهاتف' : 'Phone'}</span>
@@ -3744,7 +5861,7 @@ export default function AdminDashboardPage() {
                         href={selectedOrder.map_url || (selectedOrder.map_coords ? `https://www.google.com/maps?q=${selectedOrder.map_coords.lat},${selectedOrder.map_coords.lng}` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(selectedOrder.gov + ', Egypt')}`)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#6B1D2F] hover:bg-[#8A1D2E] text-white text-[11px] font-medium shadow-sm transition-all hover:scale-105 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#6B0F26] hover:bg-[#8B1835] text-white text-[11px] font-medium shadow-sm transition-all hover:scale-105 cursor-pointer"
                         title={isArabic ? 'فتح موقع العميل مباشرة على خرائط جوجل' : 'Open Location on Google Maps'}
                       >
                         <MapPin size={13} className="text-[#DFCA9B]" />
@@ -3753,7 +5870,7 @@ export default function AdminDashboardPage() {
                       </a>
                     )}
                   </div>
-                  <span className="font-medium text-[#14110F] dark:text-[#FDFBF7] block mt-1">{selectedOrder.gov}</span>
+                  <span className="font-medium text-[#14110F] dark:text-[#FBF6EE] block mt-1">{selectedOrder.gov}</span>
                   {selectedOrder.map_coords && (
                     <span className="text-[10px] text-[#8C6E3D] dark:text-[#DFCA9B] font-mono block mt-0.5">
                       GPS: {selectedOrder.map_coords.lat.toFixed(5)}, {selectedOrder.map_coords.lng.toFixed(5)}
@@ -3783,11 +5900,11 @@ export default function AdminDashboardPage() {
                     return (
                       <div
                         key={idx}
-                        className="p-3 rounded-2xl bg-white dark:bg-[#1A1412] border border-[#B08D57]/30 flex items-center justify-between gap-3 shadow-sm hover:border-[#6B1D2F] transition-all"
+                        className="p-3 rounded-2xl bg-white dark:bg-[#1A1412] border border-[#B08D57]/30 flex items-center justify-between gap-3 shadow-sm hover:border-[#6B0F26] transition-all"
                       >
                         <div className="flex items-center gap-3">
                           {/* Product Image */}
-                          <div className="w-14 h-14 rounded-xl bg-[#F1EADA] dark:bg-[#14100E] border border-[#B08D57]/25 overflow-hidden shrink-0 relative">
+                          <div className="w-14 h-14 rounded-xl bg-[#F2E6D5] dark:bg-[#14100E] border border-[#B08D57]/25 overflow-hidden shrink-0 relative">
                             <Image
                               src={prodImage}
                               alt={item.name_en || 'Product'}
@@ -3804,7 +5921,7 @@ export default function AdminDashboardPage() {
                             <Link
                               href={prodHref}
                               target="_blank"
-                              className="font-bold text-xs sm:text-sm text-[#14110F] dark:text-[#FDFBF7] hover:text-[#6B1D2F] dark:hover:text-[#DFCA9B] flex items-center gap-1.5 transition-colors group"
+                              className="font-bold text-xs sm:text-sm text-[#14110F] dark:text-[#FBF6EE] hover:text-[#6B0F26] dark:hover:text-[#DFCA9B] flex items-center gap-1.5 transition-colors group"
                               title={isArabic ? 'انقر لفتح صفحة المنتج في المتجر' : 'View product page on website'}
                             >
                               <span>{isArabic ? item.name_ar || item.name_en : item.name_en}</span>
@@ -3812,11 +5929,11 @@ export default function AdminDashboardPage() {
                             </Link>
 
                             <div className="flex items-center gap-2 mt-1 text-[11px] text-stone-500">
-                              <span className="font-mono bg-[#F1EADA]/80 dark:bg-[#1C1613] px-2 py-0.5 rounded-full border border-[#B08D57]/20">
+                              <span className="font-mono bg-[#F2E6D5]/80 dark:bg-[#1C1613] px-2 py-0.5 rounded-full border border-[#B08D57]/20">
                                 {item.size_ml} ml
                               </span>
                               <span>× {item.quantity} قطعة</span>
-                              <span className="font-semibold text-[#6B1D2F] dark:text-[#DFCA9B] font-mono">
+                              <span className="font-semibold text-[#6B0F26] dark:text-[#DFCA9B] font-mono">
                                 {(item.price * item.quantity).toLocaleString()} EGP
                               </span>
                             </div>
@@ -3827,7 +5944,7 @@ export default function AdminDashboardPage() {
                         <Link
                           href={prodHref}
                           target="_blank"
-                          className="px-3 py-1.5 rounded-full border border-[#B08D57]/40 text-[#6B1D2F] dark:text-[#DFCA9B] hover:bg-[#6B1D2F] hover:text-white transition-all text-[11px] font-medium shrink-0 flex items-center gap-1"
+                          className="px-3 py-1.5 rounded-full border border-[#B08D57]/40 text-[#6B0F26] dark:text-[#DFCA9B] hover:bg-[#6B0F26] hover:text-white transition-all text-[11px] font-medium shrink-0 flex items-center gap-1"
                         >
                           <span>{isArabic ? 'معاينة المنتج' : 'View'}</span>
                           <ArrowUpRight size={12} />
@@ -3840,9 +5957,9 @@ export default function AdminDashboardPage() {
                 /* Fallback if older baseline order without items_detail */
                 <div className="p-4 rounded-2xl bg-white dark:bg-[#1A1412] border border-[#B08D57]/30 space-y-2">
                   <div className="flex items-start gap-3">
-                    <Package className="text-[#6B1D2F] dark:text-[#DFCA9B] shrink-0 mt-0.5" size={18} />
+                    <Package className="text-[#6B0F26] dark:text-[#DFCA9B] shrink-0 mt-0.5" size={18} />
                     <div className="space-y-1">
-                      <p className="font-medium text-xs sm:text-sm text-[#14110F] dark:text-[#FDFBF7] leading-relaxed">
+                      <p className="font-medium text-xs sm:text-sm text-[#14110F] dark:text-[#FBF6EE] leading-relaxed">
                         {selectedOrder.items}
                       </p>
                       <Link
@@ -3861,20 +5978,20 @@ export default function AdminDashboardPage() {
 
             {/* Financial & Status Summary */}
             <div className="grid grid-cols-2 gap-3 pt-2">
-              <div className="p-3.5 rounded-2xl bg-[#F1EADA]/60 dark:bg-[#1C1613] border border-[#B08D57]/25">
+              <div className="p-3.5 rounded-2xl bg-[#F2E6D5]/60 dark:bg-[#1C1613] border border-[#B08D57]/25">
                 <span className="text-[10px] uppercase tracking-wider text-stone-400 block">
                   {isArabic ? 'طريقة الدفع' : 'Payment Method'}
                 </span>
-                <span className="font-bold text-xs sm:text-sm text-[#14110F] dark:text-[#FDFBF7] block mt-0.5">
+                <span className="font-bold text-xs sm:text-sm text-[#14110F] dark:text-[#FBF6EE] block mt-0.5">
                   {selectedOrder.payment === 'COD' ? (isArabic ? 'دفع عند الاستلام (COD)' : 'Cash on Delivery') : (isArabic ? 'بطاقة بنكية إلكترونية' : 'Online Card')}
                 </span>
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-[#6B1D2F]/10 dark:bg-[#6B1D2F]/20 border border-[#6B1D2F]/30">
-                <span className="text-[10px] uppercase tracking-wider text-[#6B1D2F] dark:text-[#DFCA9B] block font-semibold">
+              <div className="p-3.5 rounded-2xl bg-[#6B0F26]/10 dark:bg-[#6B0F26]/20 border border-[#6B0F26]/30">
+                <span className="text-[10px] uppercase tracking-wider text-[#6B0F26] dark:text-[#DFCA9B] block font-semibold">
                   {isArabic ? 'إجمالي الأوردر' : 'Total Amount'}
                 </span>
-                <span className="font-serif font-bold text-base sm:text-lg text-[#6B1D2F] dark:text-[#DFCA9B] block mt-0.5">
+                <span className="font-serif font-bold text-base sm:text-lg text-[#6B0F26] dark:text-[#DFCA9B] block mt-0.5">
                   {selectedOrder.total.toLocaleString()} EGP
                 </span>
               </div>
@@ -3891,7 +6008,7 @@ export default function AdminDashboardPage() {
                     handleUpdateOrderStatus(selectedOrder.id, newStatus);
                     setSelectedOrder({ ...selectedOrder, status: newStatus as any });
                   }}
-                  className="bg-[#F1EADA] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7] border border-[#B08D57]/40 rounded-full text-xs px-3 py-1.5 cursor-pointer focus:outline-none"
+                  className="bg-[#F2E6D5] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE] border border-[#B08D57]/40 rounded-full text-xs px-3 py-1.5 cursor-pointer focus:outline-none"
                 >
                   <option value="Processing">Processing (قيد التجهيز)</option>
                   <option value="Shipped">Shipped (تم الشحن)</option>
@@ -3904,7 +6021,7 @@ export default function AdminDashboardPage() {
                 <Link
                   href={isArabic ? `/ar/orders/${selectedOrder.id}` : `/orders/${selectedOrder.id}`}
                   target="_blank"
-                  className="px-4 py-2 rounded-full border border-[#B08D57]/40 text-xs font-medium hover:bg-[#F1EADA] dark:hover:bg-[#1C1613] transition-colors flex items-center gap-1.5"
+                  className="px-4 py-2 rounded-full border border-[#B08D57]/40 text-xs font-medium hover:bg-[#F2E6D5] dark:hover:bg-[#1C1613] transition-colors flex items-center gap-1.5"
                 >
                   <span>{isArabic ? 'صفحة التتبع المباشر' : 'Live Tracking'}</span>
                   <ExternalLink size={12} />
@@ -3912,7 +6029,7 @@ export default function AdminDashboardPage() {
                 <button
                   type="button"
                   onClick={() => setSelectedOrder(null)}
-                  className="px-5 py-2 rounded-full bg-[#6B1D2F] hover:bg-[#8A1D2E] text-white text-xs uppercase tracking-wider font-medium cursor-pointer transition-colors shadow-sm"
+                  className="px-5 py-2 rounded-full bg-[#6B0F26] hover:bg-[#8B1835] text-white text-xs uppercase tracking-wider font-medium cursor-pointer transition-colors shadow-sm"
                 >
                   {isArabic ? 'إغلاق' : 'Close'}
                 </button>
@@ -3937,18 +6054,18 @@ export default function AdminDashboardPage() {
 
         return (
           <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="bg-[#FDFBF7] dark:bg-[#14100E] text-[#14110F] dark:text-[#FDFBF7] rounded-3xl max-w-2xl w-full p-6 sm:p-8 space-y-5 border border-[#B08D57]/40 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+            <div className="bg-[#FBF6EE] dark:bg-[#14100E] text-[#14110F] dark:text-[#FBF6EE] rounded-3xl max-w-2xl w-full p-6 sm:p-8 space-y-5 border border-[#B08D57]/40 shadow-2xl relative max-h-[90vh] overflow-y-auto">
               {/* Header */}
               <div className="flex items-center justify-between border-b border-[#B08D57]/20 pb-4">
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-full bg-[#6B1D2F] text-[#DFCA9B] font-serif font-bold text-lg flex items-center justify-center border border-[#B08D57]/40 shadow-md">
+                  <div className="w-12 h-12 rounded-full bg-[#6B0F26] text-[#DFCA9B] font-serif font-bold text-lg flex items-center justify-center border border-[#B08D57]/40 shadow-md">
                     {selectedPatron.name?.charAt(0) || 'P'}
                   </div>
                   <div>
                     <span className="text-[10px] uppercase tracking-widest text-[#B08D57] font-semibold block">
                       {isArabic ? 'ملف وسجل طلبات العميل' : 'Patron Profile & Orders History'}
                     </span>
-                    <h3 className="font-serif text-2xl text-[#14110F] dark:text-[#FDFBF7] mt-0.5">
+                    <h3 className="font-serif text-2xl text-[#14110F] dark:text-[#FBF6EE] mt-0.5">
                       {selectedPatron.name}
                     </h3>
                     <span className="text-[11px] text-stone-500 font-mono">
@@ -3967,25 +6084,25 @@ export default function AdminDashboardPage() {
 
               {/* Patron Info & Summary Cards */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="p-3.5 rounded-2xl bg-[#F1EADA]/60 dark:bg-[#1C1613] border border-[#B08D57]/25">
+                <div className="p-3.5 rounded-2xl bg-[#F2E6D5]/60 dark:bg-[#1C1613] border border-[#B08D57]/25">
                   <span className="text-[10px] uppercase tracking-wider text-stone-400 block">{isArabic ? 'بيانات الاتصال' : 'Contact'}</span>
-                  <span className="font-mono font-bold text-xs block text-[#14110F] dark:text-[#FDFBF7] mt-1">{selectedPatron.phone || '—'}</span>
+                  <span className="font-mono font-bold text-xs block text-[#14110F] dark:text-[#FBF6EE] mt-1">{selectedPatron.phone || '—'}</span>
                   {selectedPatron.email && (
                     <span className="text-[11px] text-stone-500 block truncate mt-0.5">{selectedPatron.email}</span>
                   )}
                 </div>
 
-                <div className="p-3.5 rounded-2xl bg-[#F1EADA]/60 dark:bg-[#1C1613] border border-[#B08D57]/25">
+                <div className="p-3.5 rounded-2xl bg-[#F2E6D5]/60 dark:bg-[#1C1613] border border-[#B08D57]/25">
                   <span className="text-[10px] uppercase tracking-wider text-stone-400 block">{isArabic ? 'العنوان والمحافظة' : 'Address'}</span>
-                  <span className="font-bold text-xs block text-[#14110F] dark:text-[#FDFBF7] mt-1">{selectedPatron.governorate || 'Cairo'}</span>
+                  <span className="font-bold text-xs block text-[#14110F] dark:text-[#FBF6EE] mt-1">{selectedPatron.governorate || 'Cairo'}</span>
                   <span className="text-[11px] text-stone-500 block truncate mt-0.5">{selectedPatron.address || '—'}</span>
                 </div>
 
-                <div className="p-3.5 rounded-2xl bg-[#6B1D2F]/10 dark:bg-[#6B1D2F]/20 border border-[#6B1D2F]/30">
-                  <span className="text-[10px] uppercase tracking-wider text-[#6B1D2F] dark:text-[#DFCA9B] font-semibold block">
+                <div className="p-3.5 rounded-2xl bg-[#6B0F26]/10 dark:bg-[#6B0F26]/20 border border-[#6B0F26]/30">
+                  <span className="text-[10px] uppercase tracking-wider text-[#6B0F26] dark:text-[#DFCA9B] font-semibold block">
                     {isArabic ? 'إجمالي المشتريات (Lifetime)' : 'Lifetime Value'}
                   </span>
-                  <span className="font-serif font-bold text-base text-[#6B1D2F] dark:text-[#DFCA9B] block mt-1">
+                  <span className="font-serif font-bold text-base text-[#6B0F26] dark:text-[#DFCA9B] block mt-1">
                     {totalLifetimeSpent.toLocaleString()} EGP
                   </span>
                   <span className="text-[10px] text-stone-400 block mt-0.5 font-mono">
@@ -4016,7 +6133,7 @@ export default function AdminDashboardPage() {
                 </div>
 
                 {patronOrders.length === 0 ? (
-                  <div className="p-6 text-center rounded-2xl bg-[#F1EADA]/30 dark:bg-[#1C1613]/40 border border-[#B08D57]/20 text-xs text-stone-400">
+                  <div className="p-6 text-center rounded-2xl bg-[#F2E6D5]/30 dark:bg-[#1C1613]/40 border border-[#B08D57]/20 text-xs text-stone-400">
                     {isArabic ? 'لا توجد طلبات مسجلة لهذا العميل حتى الآن' : 'No previous orders found for this patron'}
                   </div>
                 ) : (
@@ -4027,11 +6144,11 @@ export default function AdminDashboardPage() {
                         onClick={() => {
                           setSelectedOrder(ord);
                         }}
-                        className="p-3.5 rounded-2xl bg-white dark:bg-[#1A1412] border border-[#B08D57]/25 hover:border-[#6B1D2F] dark:hover:border-[#DFCA9B] transition-all cursor-pointer shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
+                        className="p-3.5 rounded-2xl bg-white dark:bg-[#1A1412] border border-[#B08D57]/25 hover:border-[#6B0F26] dark:hover:border-[#DFCA9B] transition-all cursor-pointer shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
                       >
                         <div className="space-y-1">
                           <div className="flex items-center gap-2">
-                            <span className="font-mono font-bold text-xs text-[#6B1D2F] dark:text-[#DFCA9B]">
+                            <span className="font-mono font-bold text-xs text-[#6B0F26] dark:text-[#DFCA9B]">
                               {ord.id}
                             </span>
                             <span
@@ -4049,13 +6166,13 @@ export default function AdminDashboardPage() {
                             </span>
                             <span className="text-[10px] text-stone-400 font-mono">{ord.date}</span>
                           </div>
-                          <p className="text-xs text-[#14110F] dark:text-[#FDFBF7] font-medium leading-snug">
+                          <p className="text-xs text-[#14110F] dark:text-[#FBF6EE] font-medium leading-snug">
                             {ord.items}
                           </p>
                         </div>
 
                         <div className="flex items-center gap-3 shrink-0 self-end sm:self-center">
-                          <span className="font-mono font-bold text-sm text-[#14110F] dark:text-[#FDFBF7]">
+                          <span className="font-mono font-bold text-sm text-[#14110F] dark:text-[#FBF6EE]">
                             {ord.total.toLocaleString()} EGP
                           </span>
                           <span className="text-[10px] uppercase tracking-wider text-[#B08D57] font-semibold underline">
@@ -4073,7 +6190,7 @@ export default function AdminDashboardPage() {
                 <button
                   type="button"
                   onClick={() => setSelectedPatron(null)}
-                  className="px-6 py-2 rounded-full bg-[#6B1D2F] hover:bg-[#8A1D2E] text-white text-xs uppercase tracking-wider font-medium cursor-pointer transition-colors shadow-sm"
+                  className="px-6 py-2 rounded-full bg-[#6B0F26] hover:bg-[#8B1835] text-white text-xs uppercase tracking-wider font-medium cursor-pointer transition-colors shadow-sm"
                 >
                   {isArabic ? 'إغلاق' : 'Close'}
                 </button>
@@ -4085,13 +6202,13 @@ export default function AdminDashboardPage() {
       {/* MODAL: ADD / EDIT COUPON */}
       {isCouponModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#FDFBF7] dark:bg-[#14100E] text-[#14110F] dark:text-[#FDFBF7] rounded-3xl max-w-lg w-full p-6 sm:p-8 space-y-5 border border-[#B08D57]/40 shadow-2xl relative">
+          <div className="bg-[#FBF6EE] dark:bg-[#14100E] text-[#14110F] dark:text-[#FBF6EE] rounded-3xl max-w-lg w-full p-6 sm:p-8 space-y-5 border border-[#B08D57]/40 shadow-2xl relative">
             <div className="flex items-center justify-between border-b border-[#B08D57]/20 pb-4">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-full bg-[#6B1D2F] text-white flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-full bg-[#6B0F26] text-white flex items-center justify-center shrink-0">
                   <Tag size={16} />
                 </div>
-                <h3 className="font-serif text-xl sm:text-2xl text-[#14110F] dark:text-[#FDFBF7]">
+                <h3 className="font-serif text-xl sm:text-2xl text-[#14110F] dark:text-[#FBF6EE]">
                   {editingCouponId
                     ? (isArabic ? 'تعديل كود الخصم' : 'Edit Coupon Code')
                     : (isArabic ? 'إضافة كود خصم جديد' : 'Create New Promo Code')}
@@ -4118,7 +6235,7 @@ export default function AdminDashboardPage() {
                     value={couponForm.code}
                     onChange={(e) => setCouponForm({ ...couponForm, code: e.target.value.toUpperCase() })}
                     placeholder="مثال: SUMMER25"
-                    className="w-full p-2.5 rounded-xl border border-[#B08D57]/40 bg-white dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7] font-mono font-bold tracking-wider"
+                    className="w-full p-2.5 rounded-xl border border-[#B08D57]/40 bg-white dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE] font-mono font-bold tracking-wider"
                   />
                 </div>
 
@@ -4129,7 +6246,7 @@ export default function AdminDashboardPage() {
                   <select
                     value={couponForm.type}
                     onChange={(e) => setCouponForm({ ...couponForm, type: e.target.value as any })}
-                    className="w-full p-2.5 rounded-xl border border-[#B08D57]/40 bg-white dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7] cursor-pointer"
+                    className="w-full p-2.5 rounded-xl border border-[#B08D57]/40 bg-white dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE] cursor-pointer"
                   >
                     <option value="percent">نسبة مئوية % (Percentage)</option>
                     <option value="fixed">مبلغ مالي ثابت ج.م (Fixed Amount)</option>
@@ -4148,7 +6265,7 @@ export default function AdminDashboardPage() {
                     required
                     value={couponForm.value}
                     onChange={(e) => setCouponForm({ ...couponForm, value: Number(e.target.value) })}
-                    className="w-full p-2.5 rounded-xl border border-[#B08D57]/40 bg-white dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7] font-mono"
+                    className="w-full p-2.5 rounded-xl border border-[#B08D57]/40 bg-white dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE] font-mono"
                   />
                 </div>
 
@@ -4162,7 +6279,7 @@ export default function AdminDashboardPage() {
                     value={couponForm.min_order}
                     onChange={(e) => setCouponForm({ ...couponForm, min_order: Number(e.target.value) })}
                     placeholder="مثال: 1000"
-                    className="w-full p-2.5 rounded-xl border border-[#B08D57]/40 bg-white dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7] font-mono"
+                    className="w-full p-2.5 rounded-xl border border-[#B08D57]/40 bg-white dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE] font-mono"
                   />
                 </div>
               </div>
@@ -4178,12 +6295,12 @@ export default function AdminDashboardPage() {
                     value={couponForm.max_uses}
                     onChange={(e) => setCouponForm({ ...couponForm, max_uses: e.target.value })}
                     placeholder="اتركه فارغاً لعدد غير محدود"
-                    className="w-full p-2.5 rounded-xl border border-[#B08D57]/40 bg-white dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7] font-mono"
+                    className="w-full p-2.5 rounded-xl border border-[#B08D57]/40 bg-white dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE] font-mono"
                   />
                 </div>
 
-                <div className="flex items-center justify-between p-3 rounded-xl bg-[#F1EADA]/50 dark:bg-[#1C1613] border border-[#B08D57]/30 self-end">
-                  <span className="font-semibold text-xs text-[#14110F] dark:text-[#FDFBF7]">
+                <div className="flex items-center justify-between p-3 rounded-xl bg-[#F2E6D5]/50 dark:bg-[#1C1613] border border-[#B08D57]/30 self-end">
+                  <span className="font-semibold text-xs text-[#14110F] dark:text-[#FBF6EE]">
                     {isArabic ? 'تفعيل الكود فوراً' : 'Active Immediately'}
                   </span>
                   <label className="relative inline-flex items-center cursor-pointer">
@@ -4193,7 +6310,7 @@ export default function AdminDashboardPage() {
                       onChange={(e) => setCouponForm({ ...couponForm, is_active: e.target.checked })}
                       className="sr-only peer"
                     />
-                    <div className="w-11 h-6 bg-stone-300 peer-focus:outline-none rounded-full peer dark:bg-stone-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-stone-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#6B1D2F]"></div>
+                    <div className="w-11 h-6 bg-stone-300 peer-focus:outline-none rounded-full peer dark:bg-stone-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-stone-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#6B0F26]"></div>
                   </label>
                 </div>
               </div>
@@ -4207,7 +6324,7 @@ export default function AdminDashboardPage() {
                   value={couponForm.description}
                   onChange={(e) => setCouponForm({ ...couponForm, description: e.target.value })}
                   placeholder="مثال: خصم الجمعة البيضاء لعملاء الدار"
-                  className="w-full p-2.5 rounded-xl border border-[#B08D57]/40 bg-white dark:bg-[#1C1613] text-[#14110F] dark:text-[#FDFBF7]"
+                  className="w-full p-2.5 rounded-xl border border-[#B08D57]/40 bg-white dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE]"
                 />
               </div>
 
@@ -4215,13 +6332,13 @@ export default function AdminDashboardPage() {
                 <button
                   type="button"
                   onClick={() => setIsCouponModalOpen(false)}
-                  className="px-5 py-2.5 rounded-full border border-[#B08D57]/40 text-[#14110F] dark:text-[#FDFBF7] uppercase tracking-wider text-xs hover:bg-[#F1EADA] dark:hover:bg-[#1C1613] cursor-pointer"
+                  className="px-5 py-2.5 rounded-full border border-[#B08D57]/40 text-[#14110F] dark:text-[#FBF6EE] uppercase tracking-wider text-xs hover:bg-[#F2E6D5] dark:hover:bg-[#1C1613] cursor-pointer"
                 >
                   {isArabic ? 'إلغاء' : 'Cancel'}
                 </button>
                 <button
                   type="submit"
-                  className="px-6 py-2.5 rounded-full bg-[#6B1D2F] text-[#FDFBF7] uppercase tracking-wider text-xs hover:bg-[#8A1D2E] transition-all shadow-md font-medium cursor-pointer"
+                  className="px-6 py-2.5 rounded-full bg-[#6B0F26] text-[#FBF6EE] uppercase tracking-wider text-xs hover:bg-[#8B1835] transition-all shadow-md font-medium cursor-pointer"
                 >
                   {isArabic ? 'حفظ وتفعيل الكود' : 'Save & Publish'}
                 </button>

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -66,18 +66,18 @@ export const WaitingListModal: React.FC<WaitingListModalProps> = ({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={resetAndClose}
-            className="fixed inset-0 bg-[#0D0A08]/85 backdrop-blur-xl"
+            className="fixed inset-0 bg-[#17040A]/85 backdrop-blur-xl"
           />
 
           <motion.div
             initial={{ opacity: 0, scale: 0.95, y: 15 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 15 }}
-            className="relative w-full max-w-md rounded-2xl border border-[#B08D57]/40 bg-[#FDFBF7] dark:bg-[#14100E] text-[#14110F] dark:text-[#FDFBF7] shadow-2xl overflow-hidden z-10 p-6 sm:p-8"
+            className="relative w-full max-w-md rounded-2xl border border-[#B08D57]/40 bg-[#FBF6EE] dark:bg-[#14100E] text-[#14110F] dark:text-[#FBF6EE] shadow-2xl overflow-hidden z-10 p-6 sm:p-8"
           >
             <button
               onClick={resetAndClose}
-              className="absolute top-5 right-5 p-2 rounded-full hover:bg-[#B08D57]/10 text-[#14110F]/70 dark:text-[#FDFBF7]/70 cursor-pointer"
+              className="absolute top-5 right-5 p-2 rounded-full hover:bg-[#B08D57]/10 text-[#14110F]/70 dark:text-[#FBF6EE]/70 cursor-pointer"
             >
               <X size={18} />
             </button>
@@ -98,7 +98,7 @@ export const WaitingListModal: React.FC<WaitingListModalProps> = ({
                   {variant.name_en || `${variant.size_ml} ml`} — {isArabic ? 'نفدت هذه الدفعة الحرفية' : 'Atelier batch currently reserved'}
                 </p>
 
-                <p className="text-xs text-[#14110F]/70 dark:text-[#FDFBF7]/70 mb-6">
+                <p className="text-xs text-[#14110F]/70 dark:text-[#FBF6EE]/70 mb-6">
                   {isArabic
                     ? 'نظراً لأن عطور لوفينوس تصاغ في دفعات حرفية محدودة، يسعدنا إدراجك في قائمة الحجز الفوري لتأكيد أولويتك مع إشعارك فور اكتمال تعتيق الدفعة القادمة.'
                     : 'Because our Extraits de Parfum mature in limited porcelain batches, register your priority allocation. You will receive private advance notification before public release.'}
@@ -106,7 +106,7 @@ export const WaitingListModal: React.FC<WaitingListModalProps> = ({
 
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div>
-                    <label className="block text-xs font-display tracking-wider uppercase text-[#14110F]/80 dark:text-[#FDFBF7]/80 mb-1">
+                    <label className="block text-xs font-display tracking-wider uppercase text-[#14110F]/80 dark:text-[#FBF6EE]/80 mb-1">
                       {isArabic ? 'الاسم الكريم' : 'Full Name'}
                     </label>
                     <input
@@ -120,7 +120,7 @@ export const WaitingListModal: React.FC<WaitingListModalProps> = ({
                   </div>
 
                   <div>
-                    <label className="block text-xs font-display tracking-wider uppercase text-[#14110F]/80 dark:text-[#FDFBF7]/80 mb-1">
+                    <label className="block text-xs font-display tracking-wider uppercase text-[#14110F]/80 dark:text-[#FBF6EE]/80 mb-1">
                       {isArabic ? 'رقم الهاتف أو الواتساب / البريد' : 'WhatsApp Phone / Email'}
                     </label>
                     <input
@@ -136,7 +136,7 @@ export const WaitingListModal: React.FC<WaitingListModalProps> = ({
 
                   <button
                     type="submit"
-                    className="w-full mt-2 py-3 px-6 rounded-full bg-[#6B1D2F] hover:bg-[#8A1D2E] text-[#FDFBF7] text-xs font-display uppercase tracking-widest transition-all cursor-pointer shadow-lg"
+                    className="w-full mt-2 py-3 px-6 rounded-full bg-[#6B0F26] hover:bg-[#8B1835] text-[#FBF6EE] text-xs font-display uppercase tracking-widest transition-all cursor-pointer shadow-lg"
                   >
                     {isArabic ? 'تأكيد أولوية الحجز' : 'Request Private Allocation'}
                   </button>
@@ -152,7 +152,7 @@ export const WaitingListModal: React.FC<WaitingListModalProps> = ({
                   {isArabic ? 'تم تأكيد حجزك بنجاح' : 'Priority Reserved'}
                 </h3>
 
-                <p className="text-xs text-[#14110F]/70 dark:text-[#FDFBF7]/70 mb-4">
+                <p className="text-xs text-[#14110F]/70 dark:text-[#FBF6EE]/70 mb-4">
                   {isArabic
                     ? 'شكراً لثقتكم. تم تسجيل بياناتكم وسيتواصل معكم مستشار الدار فور جاهزية الدفعة العطرية القادمة.'
                     : 'Your private allocation ticket is logged. The Atelier Concierge will contact you prior to flacon release.'}
