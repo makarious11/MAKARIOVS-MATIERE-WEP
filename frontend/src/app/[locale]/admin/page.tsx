@@ -198,6 +198,44 @@ export default function AdminDashboardPage() {
   const [activeTab, setActiveTab] = useState<
     'products' | 'categories' | 'orders' | 'patrons' | 'coupons' | 'overview' | 'vault' | 'security' | 'sentinel'
   >('products');
+  const [christmasTheme, setChristmasTheme] = useState(false);
+  const [christmasLoading, setChristmasLoading] = useState(false);
+
+  useEffect(() => {
+    fetch('/api/v1/site-theme', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (typeof json?.christmasTheme === 'boolean') {
+          setChristmasTheme(json.christmasTheme);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleToggleChristmasTheme = async () => {
+    if (christmasLoading) return;
+    setChristmasLoading(true);
+    try {
+      const next = !christmasTheme;
+      const res = await fetch('/api/v1/site-theme', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ enabled: next }),
+      });
+      const json = await res.json().catch(() => null);
+      if (res.ok && typeof json?.christmasTheme === 'boolean') {
+        setChristmasTheme(json.christmasTheme);
+        window.dispatchEvent(
+          new CustomEvent('lv_site_theme_updated', {
+            detail: { enabled: json.christmasTheme },
+          })
+        );
+      }
+    } catch {}
+    finally {
+      setChristmasLoading(false);
+    }
+  };
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
 
@@ -1320,36 +1358,54 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const handleAddReview = () => {
+  const handleAddReview = async () => {
     if (!newReviewAuthor.trim() || !newReviewText.trim()) return;
-    const newRev = {
+    const author = newReviewAuthor.trim();
+    const text = newReviewText.trim();
+    const rating = newReviewRating;
+
+    let savedRev = {
       id: Date.now(),
-      name: newReviewAuthor.trim(),
-      rating: newReviewRating,
+      name: author,
+      rating,
       date: new Date().toISOString().split('T')[0],
-      body_en: newReviewText.trim(),
-      body_ar: newReviewText.trim(),
+      body_en: text,
+      body_ar: text,
     };
-    setProductForm((prev) => ({
-      ...prev,
-      reviews: [newRev, ...prev.reviews],
-    }));
 
     if (editingProductId && productForm.slug) {
-      addProductReview(productForm.slug, newRev);
-      setProducts(getStoredCatalog());
-      fetch('/api/v1/reviews', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: newRev.name,
-          rating: newRev.rating,
-          body: newRev.body_ar || newRev.body_en,
-          product_slug: productForm.slug,
-          product_id: editingProductId,
-        }),
-      }).catch(() => {});
+      try {
+        const res = await fetch('/api/v1/reviews', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: author,
+            rating,
+            body: text,
+            product_slug: productForm.slug,
+            product_id: editingProductId,
+          }),
+        });
+        const data = await res.json().catch(() => null);
+        if (res.ok && data?.review) {
+          savedRev = data.review;
+        }
+        if (data?.product) {
+          saveProductToCatalog(data.product);
+        } else {
+          addProductReview(productForm.slug, savedRev);
+        }
+      } catch {
+        addProductReview(productForm.slug, savedRev);
+      }
+      setProducts(getStoredCatalog(true));
+      window.dispatchEvent(new CustomEvent('lv_reviews_updated'));
     }
+
+    setProductForm((prev) => ({
+      ...prev,
+      reviews: [savedRev, ...prev.reviews],
+    }));
 
     setNewReviewAuthor('');
     setNewReviewText('');
@@ -1364,10 +1420,12 @@ export default function AdminDashboardPage() {
 
     if (editingProductId && productForm.slug) {
       deleteProductReview(productForm.slug, reviewId);
-      setProducts(getStoredCatalog());
+      setProducts(getStoredCatalog(true));
       fetch(`/api/v1/reviews?product_slug=${productForm.slug}&id=${reviewId}`, {
         method: 'DELETE',
-      }).catch(() => {});
+      })
+        .then(() => window.dispatchEvent(new CustomEvent('lv_reviews_updated')))
+        .catch(() => {});
     }
   };
 
@@ -1818,6 +1876,33 @@ export default function AdminDashboardPage() {
             </button>
 
             <ThemeToggle variant="header" />
+
+            <button
+              type="button"
+              onClick={handleToggleChristmasTheme}
+              disabled={christmasLoading}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border text-xs font-medium transition-all cursor-pointer disabled:opacity-60 ${
+                christmasTheme
+                  ? 'bg-gradient-to-r from-[#6B0F26] to-[#173D2D] text-[#FDFBF7] border-[#D4AF37] shadow-md'
+                  : 'border-[#B08D57]/40 text-[#14110F] dark:text-[#FBF6EE] hover:border-[#D4AF37]'
+              }`}
+              title={
+                isArabic
+                  ? 'تفعيل أو إخفاء ثيم الكريسماس على الموقع بالكامل'
+                  : 'Toggle Christmas Theme across storefront'
+              }
+            >
+              <span>🎄</span>
+              <span>
+                {isArabic
+                  ? christmasTheme
+                    ? 'ثيم الكريسماس: مفعّل'
+                    : 'ثيم الكريسماس: متوقف'
+                  : christmasTheme
+                  ? 'Christmas: ON'
+                  : 'Christmas: OFF'}
+              </span>
+            </button>
 
             <Link
               href="/"

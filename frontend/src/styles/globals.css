@@ -419,3 +419,12 @@ html.dark .ios-glass-card:hover {
     0 24px 60px -4px rgba(0, 0, 0, 0.8),
     inset 0 1px 2px 0 rgba(255, 255, 255, 0.14) !important;
 }
+
+/* ── Festive Christmas Mode Accents (toggled from Admin) ──────────────── */
+html[data-christmas='true'] body {
+  box-shadow: inset 0 3px 0 0 #B08D57;
+}
+html[data-christmas='true'] ::selection {
+  background-color: #173D2D;
+  color: #FDFBF7;
+}

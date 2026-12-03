@@ -112,3 +112,9 @@ Default Promo Codes:
 - `LVENUS10` / `VENUS10`: 10% off entire order
 - `MAISON20`: 20% off orders over 3,000 EGP
 - `EXTRAIT500`: 500 EGP deduction
+
+
+
+cd frontend
+npm run build
+npm run start

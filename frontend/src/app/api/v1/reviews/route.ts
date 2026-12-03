@@ -32,8 +32,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ message: 'Access denied' }, { status: 403 });
   }
 
-  // Rate limit review spam (max 5 reviews per 10 mins per IP)
-  const rl = checkRateLimit(`reviews_post_${ip}`, 5, 10 * 60 * 1000);
+  // Rate limit review spam (max 15 reviews per 10 mins per IP)
+  const rl = checkRateLimit(`reviews_post_${ip}`, 15, 10 * 60 * 1000);
   if (!rl.allowed) {
     return NextResponse.json(
       { message: `Too many review submissions. Wait ${rl.retryAfterSeconds}s.` },

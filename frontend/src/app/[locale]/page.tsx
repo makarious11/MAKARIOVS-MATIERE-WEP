@@ -1,13 +1,27 @@
 import type { Metadata } from 'next';
+import dynamic from 'next/dynamic';
 import { getLocale } from 'next-intl/server';
 import { HeroSection } from '@/components/home/HeroSection';
 import { BrandStoryStrip } from '@/components/home/BrandStoryStrip';
-import { CollectionSection } from '@/components/home/CollectionSection';
-import { LipGlossHomeFeature } from '@/components/home/LipGlossHomeFeature';
-import { CraftSection } from '@/components/home/CraftSection';
-import { NotesExplorer } from '@/components/home/NotesExplorer';
-import { ReviewsMarquee } from '@/components/home/ReviewsMarquee';
-import { FinalCTA } from '@/components/home/FinalCTA';
+
+const CollectionSection = dynamic(
+  () => import('@/components/home/CollectionSection').then((m) => m.CollectionSection)
+);
+const LipGlossHomeFeature = dynamic(
+  () => import('@/components/home/LipGlossHomeFeature').then((m) => m.LipGlossHomeFeature)
+);
+const CraftSection = dynamic(
+  () => import('@/components/home/CraftSection').then((m) => m.CraftSection)
+);
+const NotesExplorer = dynamic(
+  () => import('@/components/home/NotesExplorer').then((m) => m.NotesExplorer)
+);
+const ReviewsMarquee = dynamic(
+  () => import('@/components/home/ReviewsMarquee').then((m) => m.ReviewsMarquee)
+);
+const FinalCTA = dynamic(
+  () => import('@/components/home/FinalCTA').then((m) => m.FinalCTA)
+);
 
 export const metadata: Metadata = {
   title: 'L’VENUS',

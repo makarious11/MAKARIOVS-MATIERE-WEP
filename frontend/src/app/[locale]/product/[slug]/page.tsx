@@ -31,6 +31,7 @@ import { useCartStore } from '@/store/cartStore';
 import { useUIStore } from '@/store/uiStore';
 import { WaitingListModal } from '@/components/product/WaitingListModal';
 import { Price } from '@/components/ui/Price';
+import { ProductReviewsSection } from '@/components/product/ProductReviewsSection';
 import LipGlossCatalogPage from '@/app/[locale]/lip-gloss/page';
 
 interface ProductPageProps {
@@ -550,109 +551,15 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
               ))}
             </div>
 
-            {/* CUSTOMER REVIEWS & FORM */}
-            <div className="pt-8 border-t border-[#B08D57]/20 space-y-6">
-              <div className="flex items-center justify-between">
-                <h3 className="font-display text-xl uppercase tracking-wider text-[#14110F] dark:text-[#FBF6EE]">
-                  {isArabic ? 'آراء نخبة العملاء' : 'Patron Reviews'}
-                </h3>
-                <span className="font-display text-xs text-[#B08D57]">
-                  {perfume.reviews?.length || 0} {isArabic ? 'تقييمات موثقة' : 'Verified Impressions'}
-                </span>
-              </div>
-
-              {/* Existing Reviews List */}
-              <div className="space-y-4">
-                {(!perfume.reviews || perfume.reviews.length === 0) ? (
-                  <p className="p-6 rounded-2xl bg-[#F2E6D5]/40 dark:bg-[#260711] border border-[#B08D57]/20 text-xs text-[#8C6E3D] dark:text-[#DFCA9B]/70 text-center">
-                    {isArabic ? 'كن أول من يكتب انطباعه العطري عن هذا الإبداع' : 'Be the first to record an olfactory impression for this creation.'}
-                  </p>
-                ) : (
-                  perfume.reviews.map((r: any) => (
-                    <div
-                      key={r.id}
-                      className="p-5 rounded-2xl bg-[#F2E6D5]/50 dark:bg-[#260711] border border-[#B08D57]/20 space-y-2"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="font-display text-xs uppercase tracking-wider font-semibold text-[#14110F] dark:text-[#FBF6EE]">
-                          {r.name}
-                        </span>
-                        <StarRating rating={r.rating} />
-                      </div>
-                      <p
-                        className="text-sm text-[#3A332D] dark:text-[#FBF6EE]/90 italic"
-                        style={{ fontFamily: isArabic ? "'Amiri', serif" : "'EB Garamond', Georgia, serif" }}
-                      >
-                        “{isArabic ? r.body_ar || r.body_en : r.body_en || r.body_ar}”
-                      </p>
-                      <span className="text-[10px] text-[#3A332D]/50 dark:text-[#DFCA9B]/50 font-mono block">{r.date}</span>
-                    </div>
-                  ))
-                )}
-              </div>
-
-              {/* Leave a review form */}
-              <div className="p-6 rounded-2xl bg-[#F2E6D5]/80 dark:bg-[#260711] border border-[#B08D57]/30 space-y-4">
-                <h4 className="font-display text-sm uppercase tracking-wider text-[#14110F] dark:text-[#FBF6EE]">
-                  {isArabic ? 'أضف انطباعك العطري' : 'Record Your Olfactory Impression'}
-                </h4>
-
-                {reviewSubmitted ? (
-                  <div className="p-4 rounded-xl bg-[#B08D57]/15 text-[#6B0F26] dark:text-[#DFCA9B] text-xs font-display tracking-wider">
-                    {isArabic
-                      ? 'نشكرك على تقييمك النبيل. سيظهر تقييمك بعد المراجعة.'
-                      : 'Thank you for your refined review. It has been recorded into the maison archive.'}
-                  </div>
-                ) : (
-                  <form onSubmit={handleReviewSubmit} className="space-y-3">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-display text-[#3A332D] dark:text-[#DFCA9B]">
-                        {isArabic ? 'التقييم:' : 'Rating:'}
-                      </span>
-                      <div className="flex gap-1">
-                        {[1, 2, 3, 4, 5].map((star) => (
-                          <button
-                            key={star}
-                            type="button"
-                            onClick={() => setReviewRating(star)}
-                            className={`p-1 cursor-pointer text-sm ${
-                              star <= reviewRating ? 'text-[#B08D57]' : 'text-gray-300'
-                            }`}
-                          >
-                            ★
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    <input
-                      type="text"
-                      required
-                      placeholder={isArabic ? 'اسمك الكريم' : 'Your name'}
-                      value={reviewName}
-                      onChange={(e) => setReviewName(e.target.value)}
-                      className="w-full px-4 py-2.5 text-xs rounded-xl bg-[#FBF6EE] dark:bg-[#1C1613] border border-[#B08D57]/30 text-[#14110F] dark:text-[#FBF6EE] focus:outline-none focus:border-[#B08D57]"
-                    />
-
-                    <textarea
-                      required
-                      rows={3}
-                      placeholder={isArabic ? 'صف أثر العطر ونفحاته على بشرتك...' : 'Describe the longevity, notes, and sillage...'}
-                      value={reviewBody}
-                      onChange={(e) => setReviewBody(e.target.value)}
-                      className="w-full px-4 py-2.5 text-xs rounded-xl bg-[#FBF6EE] dark:bg-[#1C1613] border border-[#B08D57]/30 text-[#14110F] dark:text-[#FBF6EE] focus:outline-none focus:border-[#B08D57]"
-                    />
-
-                    <button
-                      type="submit"
-                      className="px-6 py-2.5 rounded-full bg-[#14110F] dark:bg-[#6B0F26] hover:bg-[#6B0F26] dark:hover:bg-[#8B1835] text-[#FBF6EE] font-display text-xs uppercase tracking-widest transition-colors cursor-pointer"
-                    >
-                      {isArabic ? 'إرسال التقييم' : 'Submit Review'}
-                    </button>
-                  </form>
-                )}
-              </div>
-            </div>
+            {/* CUSTOMER REVIEWS & FORM (LIVE + MARQUEE) */}
+            <ProductReviewsSection
+              productSlug={perfume.slug}
+              productId={perfume.id}
+              productName={isArabic ? perfume.name_ar : perfume.name_en}
+              initialReviews={perfume.reviews || []}
+              isArabic={isArabic}
+              onProductUpdated={(updated) => setPerfume(updated)}
+            />
           </div>
         </div>
 

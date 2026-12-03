@@ -46,10 +46,14 @@ export async function computeFileSha256(file: File): Promise<string> {
 
 /**
  * Enhances screenshot contrast & resolution in-memory on an offscreen canvas
- * before OCR, then discards the canvas so zero pixels persist.
+ * before OCR, and extracts subtle brand-color hints (Vodafone Red / InstaPay Purple),
+ * then discards the canvas so zero pixels persist.
  */
-async function preprocessImageForOcr(file: File): Promise<Blob> {
-  if (typeof document === 'undefined') return file;
+async function preprocessImageForOcr(file: File): Promise<{
+  blob: Blob;
+  visualHint: 'vodafone_red' | 'instapay_purple' | 'none';
+}> {
+  if (typeof document === 'undefined') return { blob: file, visualHint: 'none' };
   return new Promise((resolve) => {
     const img = new Image();
     const objectUrl = URL.createObjectURL(file);
@@ -64,49 +68,66 @@ async function preprocessImageForOcr(file: File): Promise<Blob> {
         const ctx = canvas.getContext('2d');
         if (!ctx) {
           URL.revokeObjectURL(objectUrl);
-          resolve(file);
+          resolve({ blob: file, visualHint: 'none' });
           return;
         }
         ctx.drawImage(img, 0, 0, w, h);
-        // Detect dark-mode screenshots (white text on dark background) and invert for Tesseract
+
         let isDarkMode = false;
+        let visualHint: 'vodafone_red' | 'instapay_purple' | 'none' = 'none';
         try {
           const sample = ctx.getImageData(0, 0, w, h).data;
           let sum = 0;
           let count = 0;
+          let redPixels = 0;
+          let purplePixels = 0;
           const step = 4 * 16;
           for (let i = 0; i < sample.length; i += step) {
-            sum += 0.299 * sample[i] + 0.587 * sample[i + 1] + 0.114 * sample[i + 2];
+            const r = sample[i];
+            const g = sample[i + 1];
+            const b = sample[i + 2];
+            sum += 0.299 * r + 0.587 * g + 0.114 * b;
             count++;
+            // Vodafone Cash signature red (#E60000 / share button / droplet logo)
+            if (r >= 185 && g <= 65 && b <= 65) redPixels++;
+            // InstaPay signature purple (#5E2A84 / #4A1D6E)
+            if (r >= 65 && r <= 145 && g <= 75 && b >= 110 && b > r) purplePixels++;
           }
-          if (count > 0 && sum / count < 110) {
-            isDarkMode = true;
+          if (count > 0) {
+            if (sum / count < 110) isDarkMode = true;
+            const redRatio = redPixels / count;
+            const purpleRatio = purplePixels / count;
+            if (redRatio >= 0.012 && redRatio > purpleRatio * 1.5) {
+              visualHint = 'vodafone_red';
+            } else if (purpleRatio >= 0.012 && purpleRatio > redRatio * 1.5) {
+              visualHint = 'instapay_purple';
+            }
           }
         } catch {}
 
         ctx.clearRect(0, 0, w, h);
         ctx.filter = isDarkMode
-          ? 'grayscale(100%) invert(100%) contrast(140%) brightness(105%)'
-          : 'grayscale(100%) contrast(135%) brightness(105%)';
+          ? 'grayscale(100%) invert(100%) contrast(145%) brightness(100%)'
+          : 'grayscale(100%) contrast(145%) brightness(98%)';
         ctx.drawImage(img, 0, 0, w, h);
         URL.revokeObjectURL(objectUrl);
         canvas.toBlob(
           (blob) => {
             canvas.width = 0;
             canvas.height = 0;
-            resolve(blob || file);
+            resolve({ blob: blob || file, visualHint });
           },
           'image/png',
           0.95
         );
       } catch {
         URL.revokeObjectURL(objectUrl);
-        resolve(file);
+        resolve({ blob: file, visualHint: 'none' });
       }
     };
     img.onerror = () => {
       URL.revokeObjectURL(objectUrl);
-      resolve(file);
+      resolve({ blob: file, visualHint: 'none' });
     };
     img.src = objectUrl;
   });
@@ -114,7 +135,8 @@ async function preprocessImageForOcr(file: File): Promise<Blob> {
 
 export function classifyTransferChannel(
   rawText: string,
-  merchantInstapay = ''
+  merchantInstapay = '',
+  visualHint: 'vodafone_red' | 'instapay_purple' | 'none' = 'none'
 ): {
   channelDetected: 'instapay' | 'vodafone_cash' | 'unknown';
   channelConfidence: 'high' | 'medium' | 'low';
@@ -170,8 +192,16 @@ export function classifyTransferChannel(
   if (/\*9\s*\*|\*9\s*#|#9\*/i.test(lower)) {
     addWallet(6, '*9* Wallet USSD');
   }
-  if (/مصاريف\s*(?:الخدمة|التحويل)|رسوم\s*(?:الخدمة|التحويل)|مقابل\s*رسوم|رصيدك\s*(?:الحالي|المتاح)|الرصيد\s*(?:الحالي|المتاح)|رصيد\s*المحفظة|transfer\s*fees?|service\s*fee|new\s*balance/i.test(lower)) {
-    addWallet(4, 'رسوم/رصيد المحفظة');
+  if (/مصاريف\s*(?:الخدمة|التحويل)|رسوم\s*(?:الخدمة|التحويل)|مقابل\s*رسوم|رصيدك\s*(?:الحالي|المتاح)|الرصيد\s*(?:الحالي|المتاح)|رصيد\s*المحفظة|transfer\s*fees?|service\s*fee|new\s*balance|total\s*amount\s*deducted|\bfees\b/i.test(lower)) {
+    addWallet(4.5, 'رسوم/رصيد المحفظة');
+  }
+  if (/money\s*transferred\s*successfully|transfer\s*amount/i.test(lower) && /\bfrom\b/i.test(lower) && /\bto\b/i.test(lower)) {
+    addWallet(5, 'Ana Vodafone Receipt');
+  }
+  if (visualHint === 'vodafone_red') {
+    addWallet(3.5, 'Vodafone Red Brand');
+  } else if (visualHint === 'instapay_purple') {
+    addInstapay(3.5, 'InstaPay Purple Brand');
   }
   if (/من\s*محفظة|إلى\s*محفظة|الى\s*محفظة|محفظتك|رقم\s*المحفظة|wallet\s*transfer|mobile\s*wallet/i.test(lower)) {
     addWallet(2.5, 'تحويل محفظة');
@@ -241,15 +271,22 @@ export function parseTransferReceiptText(
   expectedAmount: number,
   merchantInstapay: string,
   merchantWallet: string,
-  merchantOwnerName?: string
+  merchantOwnerName?: string,
+  visualHint: 'vodafone_red' | 'instapay_purple' | 'none' = 'none'
 ): Omit<ReceiptAnalysisResult, 'screenshotHash' | 'confidence' | 'ocrSucceeded' | 'warnings'> {
   const ascii = toAsciiDigits(rawText);
   const lower = ascii.toLowerCase();
 
   const { channelDetected, channelConfidence, channelEvidence } = classifyTransferChannel(
     rawText,
-    merchantInstapay
+    merchantInstapay,
+    visualHint
   );
+
+  // Extract explicit "Transfer Amount" first if present (e.g. Ana Vodafone Cash: EGP 50 above "Transfer Amount", vs Fees EGP 1 & Total Amount deducted EGP 51)
+  const explicitTransferMatch =
+    ascii.match(/(?:egp|le|جنيه|ج\.م)\s*(\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)\s*[\r\n]+\s*transfer\s*amount/i) ||
+    ascii.match(/(?:transfer\s*amount|المبلغ\s*المحول|قيمة\s*التحويل)\s*[:\-]?\s*(?:egp|le|جنيه|ج\.م)?\s*(\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)/i);
 
   // Extract all candidate currency amounts
   const amountCandidates: number[] = [];
@@ -261,15 +298,20 @@ export function parseTransferReceiptText(
     let m: RegExpExecArray | null;
     while ((m = rx.exec(ascii)) !== null) {
       const val = parseFloat(m[1].replace(/,/g, ''));
-      if (Number.isFinite(val) && val >= 50 && val < 500000) {
+      if (Number.isFinite(val) && val >= 10 && val < 500000) {
         amountCandidates.push(Math.round(val * 100) / 100);
       }
     }
   }
 
-  // Pick closest candidate to expectedAmount, or first valid candidate
   let detectedAmount: number | null = null;
-  if (amountCandidates.length > 0) {
+  const exactExpectedMatch = amountCandidates.find((v) => Math.abs(v - expectedAmount) <= 2);
+  if (exactExpectedMatch !== undefined) {
+    detectedAmount = exactExpectedMatch;
+  } else if (explicitTransferMatch?.[1]) {
+    const val = parseFloat(explicitTransferMatch[1].replace(/,/g, ''));
+    if (Number.isFinite(val) && val >= 10) detectedAmount = Math.round(val * 100) / 100;
+  } else if (amountCandidates.length > 0) {
     detectedAmount = amountCandidates.reduce((best, cur) =>
       Math.abs(cur - expectedAmount) < Math.abs(best - expectedAmount) ? cur : best
     );
@@ -302,12 +344,35 @@ export function parseTransferReceiptText(
   }
 
   if (!senderIdentifier) {
-    const phoneMatches = ascii.match(/(?:\+?20|0)?1[0125]\d{8}/g) || [];
-    for (const ph of phoneMatches) {
-      const normalized = `0${ph.replace(/\D/g, '').slice(-10)}`;
-      if (normalized !== cleanWallet) {
-        senderIdentifier = normalized;
-        break;
+    const normalizePhoneToken = (rawPh: string): string => {
+      const fixed = rawPh
+        .replace(/[oO]/g, '0')
+        .replace(/[lI|]/g, '1')
+        .replace(/\D/g, '');
+      if (fixed.length >= 10 && /^0?1[0125]\d{8}$/.test(fixed.slice(-11))) {
+        return `0${fixed.slice(-10)}`;
+      }
+      return '';
+    };
+
+    // 1) Prefer phone directly following "From" / "من" (supports newlines/spaces in Vodafone Cash cards)
+    const fromMatch = ascii.match(/(?:\bfrom\b|من\s*(?:رقم|محفظة)?)\s*[:\-]?\s*([+0oO1lI\d\s\-]{10,18})/i);
+    if (fromMatch?.[1]) {
+      const cand = normalizePhoneToken(fromMatch[1]);
+      if (cand && cand !== cleanWallet) {
+        senderIdentifier = cand;
+      }
+    }
+
+    // 2) Fallback: any Egyptian mobile number (including spaced/O-substituted OCR tokens)
+    if (!senderIdentifier) {
+      const phoneMatches = ascii.match(/(?:\+?20|0|[oO])?\s*1\s*[0125](?:[\s\-]*[0-9oOlI]){8}/g) || [];
+      for (const ph of phoneMatches) {
+        const normalized = normalizePhoneToken(ph);
+        if (normalized && normalized !== cleanWallet) {
+          senderIdentifier = normalized;
+          break;
+        }
       }
     }
   }
@@ -375,8 +440,11 @@ export async function analyzeTransferScreenshot(params: {
   let confidence = 0;
   let ocrSucceeded = false;
 
+  let visualHint: 'vodafone_red' | 'instapay_purple' | 'none' = 'none';
+
   try {
-    const preprocessed = await preprocessImageForOcr(params.file);
+    const prep = await preprocessImageForOcr(params.file);
+    visualHint = prep.visualHint;
     params.onProgress?.(30);
 
     const Tesseract = await import('tesseract.js');
@@ -399,7 +467,7 @@ export async function analyzeTransferScreenshot(params: {
       });
     }
 
-    const res = await worker.recognize(preprocessed);
+    const res = await worker.recognize(prep.blob);
     rawText = res?.data?.text || '';
     confidence = Math.round(res?.data?.confidence || 0);
     await worker.terminate();
@@ -416,7 +484,8 @@ export async function analyzeTransferScreenshot(params: {
     params.expectedAmount,
     params.merchantInstapay,
     params.merchantWallet,
-    params.merchantOwnerName
+    params.merchantOwnerName,
+    visualHint
   );
 
   const warnings = buildReceiptWarnings({

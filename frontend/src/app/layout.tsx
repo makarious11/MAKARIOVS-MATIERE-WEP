@@ -9,8 +9,6 @@ import Providers from './providers';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { MiniCart } from '@/components/layout/MiniCart';
-import { GrainOverlay } from '@/components/ui/GrainOverlay';
-import { CustomCursor } from '@/components/ui/CustomCursor';
 import { LoaderScreen } from '@/components/ui/LoaderScreen';
 
 export const metadata: Metadata = {
@@ -105,8 +103,6 @@ export default async function RootLayout({
         />
         <NextIntlClientProvider messages={messages} locale={locale}>
           <Providers>
-            <GrainOverlay />
-            <CustomCursor />
             <LoaderScreen />
             <Header />
             <main className="flex-1">{children}</main>

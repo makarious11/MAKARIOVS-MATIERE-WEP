@@ -178,5 +178,5 @@ export default function proxy(request: NextRequest) {
 
 export const config = {
   // Run security middleware on all pages & API routes, skipping purely static bundles
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|images/|brand/|tesseract/).*)'],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|images/|brand/|tesseract/|audio/).*)'],
 };

@@ -178,7 +178,38 @@ export function getServerReviews(productSlug?: string): ServerReview[] {
   const rows = productSlug
     ? db.prepare('SELECT data_json FROM reviews WHERE product_slug = ? ORDER BY id DESC').all(productSlug)
     : db.prepare('SELECT data_json FROM reviews ORDER BY id DESC').all();
-  return rows.map((r) => JSON.parse(r.data_json) as ServerReview);
+  const tableReviews = rows.map((r) => JSON.parse(r.data_json) as ServerReview);
+
+  // Merge any reviews stored inside products.data_json (e.g., seeded/admin edits) without duplicates
+  const seenIds = new Set(tableReviews.map((r) => String(r.id)));
+  const seenKeys = new Set(
+    tableReviews.map((r) => `${r.product_slug}::${r.name.trim().toLowerCase()}::${(r.body_ar || r.body_en || '').trim().toLowerCase()}`)
+  );
+
+  const catalog = getServerCatalog();
+  const merged = [...tableReviews];
+  for (const prod of catalog) {
+    if (productSlug && prod.slug !== productSlug) continue;
+    for (const r of prod.reviews || []) {
+      const idKey = String(r.id);
+      const body = (r.body_ar || r.body_en || '').trim().toLowerCase();
+      const contentKey = `${prod.slug}::${String(r.name || '').trim().toLowerCase()}::${body}`;
+      if (seenIds.has(idKey) || seenKeys.has(contentKey)) continue;
+      seenIds.add(idKey);
+      seenKeys.add(contentKey);
+      merged.push({
+        id: Number(r.id) || Date.now(),
+        product_slug: prod.slug,
+        product_id: prod.id,
+        name: r.name,
+        rating: Number(r.rating) || 5,
+        body_en: r.body_en || r.body_ar || '',
+        body_ar: r.body_ar || r.body_en || '',
+        date: r.date || '',
+      });
+    }
+  }
+  return merged.sort((a, b) => Number(b.id) - Number(a.id));
 }
 
 export function addServerReview(

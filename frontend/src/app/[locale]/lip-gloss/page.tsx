@@ -37,6 +37,7 @@ import { useUIStore } from '@/store/uiStore';
 import { StarRating } from '@/components/ui/StarRating';
 import { WaxSeal } from '@/components/ui/WaxSeal';
 import { Price } from '@/components/ui/Price';
+import { ProductReviewsSection } from '@/components/product/ProductReviewsSection';
 
 interface PageProps {
   params: Promise<{ locale?: string }>;
@@ -675,127 +676,23 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
       </section>
 
       {/* ──────────────────────────────────────────────────────────
-          5. REVIEWS & ATELIER EXPERIENCES
+          5. REVIEWS & ATELIER EXPERIENCES (LIVE + MARQUEE)
       ────────────────────────────────────────────────────────── */}
-      <section className="py-20 px-4 sm:px-8 border-t border-[#B08D57]/20 bg-[#FCF8F5] dark:bg-[#120D0F]">
-        <div className="max-w-4xl mx-auto space-y-12">
-          <div className="flex items-center justify-between">
-            <div>
-              <span className="font-display text-xs tracking-[0.3em] uppercase text-[#B08D57]">
-                {isArabic ? 'آراء عملاء الدار' : 'Atelier Correspondence'}
-              </span>
-              <h2 className="font-display text-2xl uppercase tracking-widest text-[#2B171D] dark:text-[#FBF6EE]">
-                {isArabic ? 'انطباعات وتجارب حقيقية' : 'Patron Impressions'}
-              </h2>
-            </div>
-            <WaxSeal size={36} />
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="p-6 rounded-2xl bg-white/70 dark:bg-stone-900/60 border border-[#B08D57]/20 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="font-display text-xs uppercase font-bold text-[#2B171D] dark:text-[#FBF6EE]">
-                  سارة المنشاوي
-                </span>
-                <StarRating rating={5} />
-              </div>
-              <p className="font-body text-xs sm:text-sm text-stone-600 dark:text-stone-300 italic">
-                “أفضل ليب غلوس جربته في حياتي! لمعانه زجاجي راقي وريحته ورد طبيعي خفيف ومفيهوش أي تلزيق نهائياً، وبيرطب الشفايف طول اليوم.”
-              </p>
-              <span className="text-[10px] text-stone-400 block font-mono">2026-11-18</span>
-            </div>
-
-            <div className="p-6 rounded-2xl bg-white/70 dark:bg-stone-900/60 border border-[#B08D57]/20 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="font-display text-xs uppercase font-bold text-[#2B171D] dark:text-[#FBF6EE]">
-                  ياسمين خليل
-                </span>
-                <StarRating rating={5} />
-              </div>
-              <p className="font-body text-xs sm:text-sm text-stone-600 dark:text-stone-300 italic">
-                “فخامة لا توصف! درجة الدستي روز مثالية ومريحة جداً على الشفايف، وشكل العبوة الكريستالية قطعة مجوهرات على التسريحة.”
-              </p>
-              <span className="text-[10px] text-stone-400 block font-mono">2026-11-19</span>
-            </div>
-          </div>
-
-          {/* Add Review Form */}
-          <div className="p-6 sm:p-8 rounded-3xl bg-white/80 dark:bg-stone-900/80 border border-[#B08D57]/30 space-y-4">
-            <h4 className="font-display text-sm uppercase tracking-wider text-[#2B171D] dark:text-[#FBF6EE]">
-              {isArabic ? 'شاركينا انطباعك عن إكسير شفاه لوفينوس' : 'Record Your Experience'}
-            </h4>
-
-            {reviewSubmitted ? (
-              <div className="p-4 rounded-xl bg-green-900/10 text-green-700 dark:text-green-300 text-xs font-display tracking-wider flex items-center gap-2">
-                <Check size={16} />
-                <span>
-                  {isArabic
-                    ? 'نشكرك على تقييمك النبيل. تم تسجيل رأيك في أرشيف الدار.'
-                    : 'Thank you for your refined review. It has been recorded into the maison archive.'}
-                </span>
-              </div>
-            ) : (
-              <form onSubmit={handleReviewSubmit} className="space-y-4">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-display text-stone-600 dark:text-stone-300">
-                    {isArabic ? 'تقييمك:' : 'Rating:'}
-                  </span>
-                  <div className="flex gap-1">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <button
-                        key={star}
-                        type="button"
-                        onClick={() => setReviewRating(star)}
-                        className={`text-base cursor-pointer ${
-                          star <= reviewRating ? 'text-[#B08D57]' : 'text-gray-300'
-                        }`}
-                      >
-                        ★
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <input
-                    type="text"
-                    placeholder={isArabic ? 'اسمك الكريم' : 'Your Name'}
-                    value={reviewName}
-                    onChange={(e) => setReviewName(e.target.value)}
-                    required
-                    className="p-3 rounded-xl bg-[#FAF4F0] dark:bg-[#1C1618] border border-[#B08D57]/30 text-xs font-body focus:outline-none focus:border-[#B67583]"
-                  />
-                  <div className="flex items-center px-3 rounded-xl bg-[#FAF4F0]/60 dark:bg-[#1C1618]/60 text-xs text-stone-500">
-                    <span>
-                      {isArabic
-                        ? `الدرجة المقيّمة: ${activeShade.name_ar}`
-                        : `Reviewing: ${activeShade.name_en}`}
-                    </span>
-                  </div>
-                </div>
-
-                <textarea
-                  rows={3}
-                  placeholder={
-                    isArabic
-                      ? 'شاركينا رأيك في لمعان وثبات وترطيب إكسير الشفاه...'
-                      : 'Share your impressions of the texture, radiance, and comfort...'
-                  }
-                  value={reviewComment}
-                  onChange={(e) => setReviewComment(e.target.value)}
-                  required
-                  className="w-full p-3 rounded-xl bg-[#FAF4F0] dark:bg-[#1C1618] border border-[#B08D57]/30 text-xs font-body focus:outline-none focus:border-[#B67583]"
-                />
-
-                <button
-                  type="submit"
-                  className="px-6 py-2.5 rounded-full bg-[#2B171D] dark:bg-[#FBF6EE] text-[#FBF6EE] dark:text-[#2B171D] hover:bg-[#8C4A5A] dark:hover:bg-[#E8A5B2] font-display text-xs uppercase tracking-widest transition-colors cursor-pointer"
-                >
-                  {isArabic ? 'إرسال التقييم' : 'Submit Review'}
-                </button>
-              </form>
-            )}
-          </div>
+      <section className="py-16 px-4 sm:px-8 border-t border-[#B08D57]/20 bg-[#FCF8F5] dark:bg-[#120D0F]">
+        <div className="max-w-5xl mx-auto">
+          <ProductReviewsSection
+            productSlug={activeShade.slug}
+            productId={activeCatalogProduct?.id}
+            productName={isArabic ? activeShade.name_ar : activeShade.name_en}
+            initialReviews={activeCatalogProduct?.reviews || []}
+            isArabic={isArabic}
+            variant="lipgloss"
+            onProductUpdated={(updated) => {
+              setCatalogProducts((prev) =>
+                prev.map((p) => (p.slug === updated.slug ? updated : p))
+              );
+            }}
+          />
         </div>
       </section>
 

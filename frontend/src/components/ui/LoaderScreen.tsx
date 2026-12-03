@@ -21,12 +21,12 @@ export const LoaderScreen: React.FC = () => {
 
     setShouldShow(true);
 
-    const stampTimer = setTimeout(() => setStep('stamp'), 750);
-    const revealTimer = setTimeout(() => setStep('reveal'), 1350);
+    const stampTimer = setTimeout(() => setStep('stamp'), 250);
+    const revealTimer = setTimeout(() => setStep('reveal'), 480);
     const doneTimer = setTimeout(() => {
       setStep('done');
       sessionStorage.setItem('lv_loader_viewed', 'true');
-    }, 1800);
+    }, 720);
 
     return () => {
       clearTimeout(stampTimer);
