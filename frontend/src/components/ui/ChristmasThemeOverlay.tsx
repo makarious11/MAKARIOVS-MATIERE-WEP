@@ -33,10 +33,23 @@ export const ChristmasThemeOverlay: React.FC = () => {
 
   const syncTheme = async () => {
     try {
+      if (process.env.NEXT_PUBLIC_CHRISTMAS_THEME === 'true') {
+        setEnabled(true);
+        document.documentElement.setAttribute('data-christmas', 'true');
+        return;
+      }
       const res = await fetch('/api/v1/site-theme', { cache: 'no-store' });
       if (!res.ok) return;
       const json = await res.json();
-      const active = Boolean(json?.christmasTheme);
+      let active = Boolean(json?.christmasTheme);
+      // On Vercel ephemeral serverless containers, fall back to local toggle if server returned default
+      if (json?.isVercelEphemeral && json?.source === 'default') {
+        try {
+          const localVal = localStorage.getItem('lv_christmas_theme');
+          if (localVal === '1') active = true;
+          else if (localVal === '0') active = false;
+        } catch {}
+      }
       setEnabled(active);
       if (typeof document !== 'undefined') {
         if (active) {

@@ -225,6 +225,9 @@ export default function AdminDashboardPage() {
       const json = await res.json().catch(() => null);
       if (res.ok && typeof json?.christmasTheme === 'boolean') {
         setChristmasTheme(json.christmasTheme);
+        try {
+          localStorage.setItem('lv_christmas_theme', json.christmasTheme ? '1' : '0');
+        } catch {}
         window.dispatchEvent(
           new CustomEvent('lv_site_theme_updated', {
             detail: { enabled: json.christmasTheme },
