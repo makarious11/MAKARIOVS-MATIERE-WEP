@@ -118,6 +118,9 @@ export async function POST(request: Request) {
           chatId = String(lastWithChat.message.chat.id);
         }
       }
+      if (!chatId) {
+        chatId = getTelegramOwnerChatId();
+      }
 
       if (!chatId) {
         return NextResponse.json(
@@ -130,19 +133,53 @@ export async function POST(request: Request) {
       }
 
       setTelegramOwnerChatId(chatId);
-      ensureTelegramPollerStarted();
+
+      // On public HTTPS (Vercel), automatically register Telegram Webhook so the bot replies 24/7
+      let webhookUrl = '';
+      let webhookRegistered = false;
+      try {
+        const reqUrl = new URL(request.url);
+        const isLocalHost =
+          reqUrl.hostname === 'localhost' ||
+          reqUrl.hostname === '127.0.0.1' ||
+          reqUrl.hostname.endsWith('.local');
+        if (reqUrl.protocol === 'https:' && !isLocalHost) {
+          webhookUrl = `${reqUrl.origin}/api/v1/telegram/webhook`;
+          const webhookSecret = process.env.TELEGRAM_WEBHOOK_SECRET?.trim();
+          const whRes = await fetch(`https://api.telegram.org/bot${botToken}/setWebhook`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: AbortSignal.timeout(8000),
+            body: JSON.stringify({
+              url: webhookUrl,
+              ...(webhookSecret ? { secret_token: webhookSecret } : {}),
+            }),
+          });
+          const whJson = await whRes.json().catch(() => null);
+          webhookRegistered = Boolean(whRes.ok && whJson?.ok);
+        } else {
+          ensureTelegramPollerStarted();
+        }
+      } catch {
+        ensureTelegramPollerStarted();
+      }
+
       await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           chat_id: chatId,
-          text: '✅ تم ربط بوت لوفينوس الذكي (L’VENUS Sentinel & AI Ops) بحسابك بنجاح! يمكنك الآن سؤالي عن المخزون أو الطلبات أو استلام تنبيهات الأعطال فوراً.',
+          text: webhookRegistered
+            ? '✅ تم ربط بوت لوفينوس الذكي وتفعيل Webhook السحابي بنجاح! سأرد عليك تلقائياً 24/7.'
+            : '✅ تم ربط بوت لوفينوس الذكي (L’VENUS Sentinel & AI Ops) بحسابك بنجاح! يمكنك الآن سؤالي عن المخزون أو الطلبات أو استلام تنبيهات الأعطال فوراً.',
         }),
       }).catch(() => {});
 
       return NextResponse.json({
         success: true,
         chatId,
+        webhookRegistered,
+        webhookUrl,
         data: getSentinelOverviewForAdmin(),
       });
     }
