@@ -62,7 +62,22 @@ export const ChristmasThemeOverlay: React.FC = () => {
   };
 
   useEffect(() => {
+    // Instant client-side check before network fetch resolves
+    try {
+      const localVal = localStorage.getItem('lv_christmas_theme');
+      const cookieMatch = document.cookie.match(/(?:^|;\s*)lv_christmas_theme=(1|true)/i);
+      if (localVal === '1' || cookieMatch) {
+        setEnabled(true);
+        document.documentElement.setAttribute('data-christmas', 'true');
+      }
+    } catch {}
+
     void syncTheme();
+    const onFocusOrVisible = () => {
+      if (document.visibilityState === 'visible') {
+        void syncTheme();
+      }
+    };
     const onCustom = (e: Event) => {
       const detail = (e as CustomEvent<{ enabled?: boolean }>)?.detail;
       if (typeof detail?.enabled === 'boolean') {
@@ -78,7 +93,13 @@ export const ChristmasThemeOverlay: React.FC = () => {
       }
     };
     window.addEventListener('lv_site_theme_updated', onCustom);
-    return () => window.removeEventListener('lv_site_theme_updated', onCustom);
+    window.addEventListener('focus', onFocusOrVisible);
+    document.addEventListener('visibilitychange', onFocusOrVisible);
+    return () => {
+      window.removeEventListener('lv_site_theme_updated', onCustom);
+      window.removeEventListener('focus', onFocusOrVisible);
+      document.removeEventListener('visibilitychange', onFocusOrVisible);
+    };
   }, []);
 
   // Scroll-linked gentle left/right sway for snowbanks, trees, snowman & falling particles
@@ -269,14 +290,14 @@ export const ChristmasThemeOverlay: React.FC = () => {
       <canvas
         ref={canvasRef}
         aria-hidden="true"
-        className="fixed inset-0 pointer-events-none z-40"
+        className="fixed inset-0 pointer-events-none z-[46]"
       />
 
       {/* 2. Top-Left Pine & Gold Filigree + Peeking Snowman (sways gently on scroll) */}
       <div
         aria-hidden="true"
         style={{ transform: `translate3d(${scrollSway * 0.65}px, 0, 0)` }}
-        className="fixed top-14 left-2 sm:left-4 pointer-events-none z-40 transition-transform duration-300 ease-out select-none"
+        className="fixed top-14 left-2 sm:left-4 pointer-events-none z-[46] transition-transform duration-300 ease-out select-none"
       >
         <svg viewBox="0 0 96 108" className="w-16 h-20 sm:w-20 sm:h-24 drop-shadow-md">
           {/* Pine branch */}
@@ -354,7 +375,7 @@ export const ChristmasThemeOverlay: React.FC = () => {
       {!bannerDismissed && (
         <div
           dir={isArabic ? 'rtl' : 'ltr'}
-          className="fixed top-[88px] left-1/2 -translate-x-1/2 z-[45] px-3.5 py-1.5 rounded-full bg-gradient-to-r from-[#5A1220]/95 via-[#173D2D]/95 to-[#5A1220]/95 border border-[#D4AF37]/60 shadow-lg backdrop-blur-md text-[#FDFBF7] flex items-center gap-2 text-[11px] sm:text-xs font-display tracking-wider whitespace-nowrap max-w-[94vw]"
+          className="fixed top-[88px] left-1/2 -translate-x-1/2 z-[47] px-3.5 py-1.5 rounded-full bg-gradient-to-r from-[#5A1220]/95 via-[#173D2D]/95 to-[#5A1220]/95 border border-[#D4AF37]/60 shadow-lg backdrop-blur-md text-[#FDFBF7] flex items-center gap-2 text-[11px] sm:text-xs font-display tracking-wider whitespace-nowrap max-w-[94vw]"
         >
           <Sparkles size={13} className="text-[#D4AF37] shrink-0" />
           <span className="truncate">
