@@ -490,6 +490,19 @@ export default function AdminDashboardPage() {
         setOwnerAiAnswer(json.answer);
         if (json.actionExecuted) {
           refreshCoupons();
+          fetch('/api/v1/site-theme', { cache: 'no-store' })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((tJson) => {
+              if (typeof tJson?.christmasTheme === 'boolean') {
+                setChristmasTheme(tJson.christmasTheme);
+                window.dispatchEvent(
+                  new CustomEvent('lv_site_theme_updated', {
+                    detail: { enabled: tJson.christmasTheme },
+                  })
+                );
+              }
+            })
+            .catch(() => {});
           fetch('/api/v1/products?include_hidden=true')
             .then((r) => (r.ok ? r.json() : null))
             .then((pJson) => {

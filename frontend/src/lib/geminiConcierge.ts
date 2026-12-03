@@ -13,6 +13,7 @@ import {
 } from '@/lib/serverDb';
 import { getPaymentClaims, getPaymentMethodBreakdown, verifyFinancialAuditChain } from '@/lib/paymentVault';
 import { getSentinelOverviewForAdmin, reportSentinelIncident } from '@/lib/sentinel';
+import { getSqlDb } from '@/lib/sqlDatabase';
 import {
   buildAdminNotificationsReport,
   executeOwnerCatalogCommand,
@@ -623,8 +624,16 @@ export function buildOwnerOperationsSnapshot(): {
       `- ${c.code}: ${c.type === 'percent' ? `${c.value}%` : `${c.value} EGP`} | min=${c.min_order} | used=${c.used_count}/${c.max_uses ?? '∞'} | ${c.is_active ? 'ACTIVE' : 'DISABLED'}`
   );
 
+  let isChristmasEnabled = process.env.NEXT_PUBLIC_CHRISTMAS_THEME === 'true';
+  try {
+    const db = getSqlDb();
+    const row = db?.prepare("SELECT value_json FROM security_kv WHERE key = 'site_christmas_theme'").get();
+    if (row?.value_json) isChristmasEnabled = Boolean(JSON.parse(row.value_json)?.enabled);
+  } catch {}
+
   const textSnapshot = [
     `STORE TIME: ${new Date().toISOString()}`,
+    `SITE APPEARANCE: Christmas Theme & Music is currently ${isChristmasEnabled ? 'ENABLED (ON)' : 'DISABLED (OFF)'}`,
     `INVENTORY SUMMARY: ${catalog.length} products | Out of stock variants (${outOfStockList.length}): ${outOfStockList.join('، ') || 'None'} | Low stock <=5 (${lowStockList.length}): ${lowStockList.join('، ') || 'None'}`,
     `EXACT PRODUCT QUANTITIES:\n${stockLines.join('\n')}`,
     `COUPONS & PROMO CODES:\n${couponLines.join('\n') || 'None'}`,
@@ -779,6 +788,7 @@ Always reply in STRICT JSON matching:
     { "type": "add_variant", "productQuery": "exact slug or name", "size_ml": number, "price": number, "stock": number }
     { "type": "create_product", "name_ar": string, "name_en": string, "category_slug": string_opt, "price": number, "size_ml": number_opt, "stock": number_opt, "tagline_ar": string_opt }
     { "type": "upsert_coupon", "code": "UPPERCASE_CODE", "discountType": "percent" | "fixed", "value": number, "minOrder": number_opt, "maxUses": number_or_null_opt, "isActive": boolean_opt, "description": string_opt }
+    { "type": "toggle_christmas_theme", "enabled": boolean }
 }
 If the user is only asking a question (about stock, alerts, notifications, orders, vault, sentinel), set "action": null.
 
@@ -845,7 +855,8 @@ function findBestCatalogMatches(catalog: ReturnType<typeof getServerCatalog>, to
       const nameHay = normalizeSearchText(`${p.name_ar} ${p.name_en} ${p.slug}`);
       const extraHay = normalizeSearchText(`${p.tagline_ar || ''} ${p.product_type || ''} ${p.category_slug || ''}`);
       let score = 0;
-      for (const tok of tokens) {
+      for (const rawTok of tokens) {
+        const tok = rawTok.replace(/^ال(?=\S{2,})/, '');
         if (nameHay.includes(tok)) score += 3;
         else if (extraHay.includes(tok)) score += 1;
       }
@@ -926,7 +937,18 @@ async function answerOwnerQuestionLocally(
   ]);
   const tokens = normQ
     .split(' ')
+    .map((t) => t.replace(/^ال(?=\S{2,})/, ''))
     .filter((t) => t.length >= 2 && !/^\d+$/.test(t) && !stopWords.has(t));
+
+  // Local Christmas theme toggle command
+  if (/(كريسماس|كيريسماس|christmas)/i.test(normQ) && /(شغل|فعل|افتح|اقفل|اوقف|وقف|عطل|الغي|اخفي|enable|disable|turn\s+on|turn\s+off)/i.test(normQ)) {
+    const turnOff = /(اقفل|اوقف|وقف|عطل|الغي|اخفي|disable|turn\s+off)/i.test(normQ);
+    const res = await executeOwnerCatalogCommand({
+      type: 'toggle_christmas_theme',
+      enabled: !turnOff,
+    });
+    return { answer: res.message, actionExecuted: res.executed };
+  }
 
   const wantsLipGloss =
     normQ.includes('ليب جلوس') ||

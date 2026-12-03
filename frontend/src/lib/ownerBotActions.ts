@@ -9,6 +9,7 @@
 import { CANONICAL_PERFUMES, PerfumeData, ProductVariant } from '@/lib/catalog';
 import { getPaymentClaims } from '@/lib/paymentVault';
 import { logSecurityEvent, sanitizeText } from '@/lib/security';
+import { getSqlDb } from '@/lib/sqlDatabase';
 import {
   getSentinelOverviewForAdmin,
   recordSentinelHealAction,
@@ -83,6 +84,10 @@ export type OwnerBotCommand =
       maxUses?: number | null;
       isActive?: boolean;
       description?: string;
+    }
+  | {
+      type: 'toggle_christmas_theme';
+      enabled: boolean;
     };
 
 export interface OwnerCommandResult {
@@ -233,6 +238,17 @@ export function buildAdminNotificationsReport(): {
   };
 }
 
+function normalizeArabicProductQuery(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/[^\p{L}\p{N}\s-]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function findMatchingProduct(
   catalog: PerfumeData[],
   query: string
@@ -256,6 +272,39 @@ function findMatchingProduct(
       p.name_en.toLowerCase().includes(q)
   );
   if (partial.length === 1) return { product: partial[0] };
+
+  // Token-based Arabic/English fuzzy match (handles "الليب جلوس الخوخي", "نود خوخي", etc.)
+  const normQ = normalizeArabicProductQuery(q);
+  const queryAliases = normQ
+    .replace(/الليب\s*جلوس|ليب\s*جلوس|جلوس|غلوس/g, 'اكسير الشفاه')
+    .split(' ')
+    .map((t) => t.replace(/^ال(?=\S{2,})/, ''))
+    .filter((t) => t.length >= 2 && !['عطر', 'منتج', 'بتاع'].includes(t));
+
+  if (queryAliases.length > 0) {
+    const scored = catalog
+      .map((p) => {
+        const hay = normalizeArabicProductQuery(`${p.name_ar} ${p.name_en} ${p.slug}`);
+        let score = 0;
+        for (const tok of queryAliases) {
+          if (hay.includes(tok)) score += 1;
+        }
+        return { product: p, score };
+      })
+      .filter((x) => x.score > 0)
+      .sort((a, b) => b.score - a.score);
+
+    if (scored.length > 0) {
+      const top = scored[0].score;
+      const topMatches = scored.filter((x) => x.score === top).map((x) => x.product);
+      if (topMatches.length === 1) return { product: topMatches[0] };
+      if (topMatches.length > 1) {
+        const names = topMatches.slice(0, 5).map((p) => `• ${p.name_ar} (${p.slug})`).join('\n');
+        return { error: `يوجد أكثر من منتج مطابق للاسم:\n${names}\nمن فضلك حدد الاسم أو الـ slug بدقة.` };
+      }
+    }
+  }
+
   if (partial.length > 1) {
     const names = partial.slice(0, 5).map((p) => `• ${p.name_ar} (${p.slug})`).join('\n');
     return { error: `يوجد أكثر من منتج مطابق للاسم:\n${names}\nمن فضلك حدد الاسم أو الـ slug بدقة.` };
@@ -707,6 +756,43 @@ export async function executeOwnerCatalogCommand(rawAction: unknown): Promise<Ow
       executed: true,
       updatedSlug: cleanCode,
       message: `✅ تم ${existing ? 'تعديل' : 'إنشاء'} كود الخصم (${cleanCode}) بنجاح:\n• الخصم: ${valLabel}\n• الحد الأدنى للطلب: ${nextMinOrder} ج.م\n• الحالة: ${nextActive ? 'مفعّل ✅' : 'معطّل ⏸️'}${nextMaxUses ? `\n• الحد الأقصى للاستخدام: ${nextMaxUses}` : ''}`,
+    };
+  }
+
+  if (type === 'toggle_christmas_theme') {
+    const cmd = action as Extract<OwnerBotCommand, { type: 'toggle_christmas_theme' }>;
+    const nextEnabled = Boolean(cmd.enabled);
+
+    (globalThis as unknown as { __LV_CHRISTMAS_THEME__?: boolean }).__LV_CHRISTMAS_THEME__ = nextEnabled;
+    const db = getSqlDb();
+    if (db) {
+      try {
+        db.prepare('INSERT OR REPLACE INTO security_kv (key, value_json, updated_at) VALUES (?, ?, ?)').run(
+          'site_christmas_theme',
+          JSON.stringify({ enabled: nextEnabled }),
+          new Date().toISOString()
+        );
+      } catch {}
+    }
+
+    logSecurityEvent({
+      severity: 'info',
+      event: 'OWNER_BOT_THEME_TOGGLE',
+      ip: 'owner-bot',
+      path: 'ownerBotActions:toggle_christmas_theme',
+      details: `Christmas theme set to ${nextEnabled ? 'ENABLED' : 'DISABLED'}`,
+    });
+
+    const vercelNote =
+      process.env.VERCEL && process.env.NEXT_PUBLIC_CHRISTMAS_THEME === 'true' && !nextEnabled
+        ? '\n⚠️ تنبيه Vercel: المتغير NEXT_PUBLIC_CHRISTMAS_THEME=true مفعّل في إعدادات Vercel؛ لإيقافه لجميع الزوار على Vercel غيّره إلى false هناك ثم اعمل Redeploy.'
+        : '';
+
+    return {
+      ok: true,
+      executed: true,
+      updatedSlug: 'site_christmas_theme',
+      message: `🎄 تم ${nextEnabled ? 'تفعيل ثيم الكريسماس والموسيقى ✅' : 'إيقاف ثيم الكريسماس والعودة للشكل العادي ⏸️'}.${vercelNote}`,
     };
   }
 
