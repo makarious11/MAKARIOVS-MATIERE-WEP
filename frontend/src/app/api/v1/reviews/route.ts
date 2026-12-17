@@ -8,6 +8,7 @@ import {
   sanitizeSlug,
   sanitizeText,
 } from '@/lib/security';
+import { looksLikeSpam, reviewBodySchema } from '@/lib/schemas';
 
 export const dynamic = 'force-dynamic';
 
@@ -33,8 +34,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ message: 'Access denied' }, { status: 403 });
   }
 
-  // Rate limit review spam (max 15 reviews per 10 mins per IP)
-  const rl = checkRateLimit(`reviews_post_${ip}`, 15, 10 * 60 * 1000);
+  // Rate limit review spam (max 4 reviews per hour per IP)
+  const rl = checkRateLimit(`reviews_post_${ip}`, 4, 60 * 60 * 1000);
   if (!rl.allowed) {
     return NextResponse.json(
       { message: `Too many review submissions. Wait ${rl.retryAfterSeconds}s.` },
@@ -44,10 +45,29 @@ export async function POST(request: Request) {
 
   try {
     const raw = await request.json();
-    const name = sanitizeText(raw?.name, 80);
-    const bodyText = sanitizeText(raw?.body, 1000);
-    const rating = Math.min(5, Math.max(1, parseInt(String(raw?.rating || 5), 10) || 5));
-    const slug = sanitizeSlug(raw?.product_slug) || 'la-fleur-du-nil';
+    const parsed = reviewBodySchema.safeParse(raw);
+    if (!parsed.success) {
+      return NextResponse.json({ message: 'Name, rating and review text are required' }, { status: 422 });
+    }
+    const name = sanitizeText(parsed.data.name, 80);
+    const bodyText = sanitizeText(parsed.data.body, 1000);
+    const rating = parsed.data.rating;
+    const slug = sanitizeSlug(parsed.data.product_slug) || 'la-fleur-du-nil';
+
+    if (looksLikeSpam(name) || looksLikeSpam(bodyText)) {
+      return NextResponse.json(
+        { message: 'Links, emails and phone numbers are not allowed in reviews' },
+        { status: 422 }
+      );
+    }
+
+    const normalized = bodyText.trim().toLowerCase();
+    const duplicate = getServerReviews(slug).some(
+      (r) => (r.body_ar || r.body_en || '').trim().toLowerCase() === normalized
+    );
+    if (duplicate) {
+      return NextResponse.json({ message: 'This review was already submitted' }, { status: 409 });
+    }
 
     if (!name || name.length < 2 || !bodyText || bodyText.length < 3) {
       return NextResponse.json({ message: 'Name and review text are required' }, { status: 422 });

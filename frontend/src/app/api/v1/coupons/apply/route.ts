@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getServerCoupons } from '@/lib/serverDb';
 import { checkRateLimit, getClientIp, isIpBlocked, logSecurityEvent } from '@/lib/security';
 import { withSentinel } from '@/lib/sentinel';
+import { couponApplyBodySchema } from '@/lib/schemas';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,8 +31,12 @@ export const POST = withSentinel('/api/v1/coupons/apply', 'backend', async (requ
 
   try {
     const body = await request.json();
-    const rawCode = typeof body?.code === 'string' ? body.code.trim() : '';
-    const subtotal = Math.max(0, Number(body?.subtotal) || 0);
+    const parsedBody = couponApplyBodySchema.safeParse(body);
+    if (!parsedBody.success) {
+      return NextResponse.json({ message: 'Valid coupon code is required' }, { status: 400 });
+    }
+    const rawCode = parsedBody.data.code;
+    const subtotal = parsedBody.data.subtotal;
 
     if (!rawCode || rawCode.length > 32) {
       return NextResponse.json({ message: 'Valid coupon code is required' }, { status: 400 });

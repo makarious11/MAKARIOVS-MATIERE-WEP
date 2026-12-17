@@ -2438,6 +2438,28 @@ export default function AdminDashboardPage() {
                       : `${st} (${orders.filter((o) => o.status === st).length})`}
                   </button>
                 ))}
+                <button
+                  type="button"
+                  onClick={() => {
+                    const esc = (v: unknown) => {
+                      let s = String(v ?? '').replace(/\r?\n/g, ' ');
+                      if (/^[=+\-@]/.test(s)) s = `'${s}`; // CSV formula-injection guard
+                      return `"${s.replace(/"/g, '""')}"`;
+                    };
+                    const head = ['Order', 'Customer', 'Phone', 'Governorate', 'Items', 'Total EGP', 'Payment', 'Payment Status', 'Status', 'Date'];
+                    const rows = orders.map((o) => [o.id, o.customer, o.phone, o.gov, o.items, o.total, o.payment, o.paymentStatus, o.status, o.date]);
+                    const csv = '\ufeff' + [head, ...rows].map((r) => r.map(esc).join(',')).join('\r\n');
+                    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `lvenus-orders-${new Date().toISOString().slice(0, 10)}.csv`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                  }}
+                  className="px-3 py-1.5 rounded-full text-[11px] uppercase tracking-wider whitespace-nowrap cursor-pointer border border-[#B08D57]/50 text-[#8C6E3D] dark:text-[#DFCA9B] hover:bg-[#B08D57]/10 transition-colors"
+                >
+                  {isArabic ? 'تصدير CSV' : 'Export CSV'}
+                </button>
               </div>
             </div>
 

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { saveServerNewsletter } from '@/lib/serverDb';
 import { checkRateLimit, getClientIp, isIpBlocked, isValidEmail, sanitizeText } from '@/lib/security';
+import { newsletterBodySchema } from '@/lib/schemas';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,7 +21,8 @@ export async function POST(request: Request) {
 
   try {
     const raw = await request.json();
-    const email = sanitizeText(raw?.email, 160);
+    const parsed = newsletterBodySchema.safeParse(raw);
+    const email = parsed.success ? sanitizeText(parsed.data.email, 160) : '';
     if (!email || !isValidEmail(email)) {
       return NextResponse.json({ message: 'Valid email is required' }, { status: 422 });
     }
