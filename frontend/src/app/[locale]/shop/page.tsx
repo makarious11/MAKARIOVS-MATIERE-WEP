@@ -138,6 +138,19 @@ export default function LocalizedShopPage({ params }: PageProps) {
     window.scrollTo({ top: 400, behavior: 'smooth' });
   };
 
+  const getMinPriceForCategory = (catSlug: string, fallback: number): number => {
+    const matching = products.filter((p) => {
+      if (p.is_hidden === true) return false;
+      if (catSlug === 'parfums') return p.category_slug === 'parfums' || p.product_type === 'perfume';
+      if (catSlug === 'soin') return p.category_slug === 'soin' || p.product_type === 'lipgloss' || p.product_type === 'skincare';
+      if (catSlug === 'brume') return p.category_slug === 'brume' || p.product_type === 'mist';
+      if (catSlug === 'coffrets') return p.category_slug === 'coffrets' || p.product_type === 'coffret';
+      return p.category_slug === catSlug;
+    });
+    const prices = matching.flatMap((p) => (p.variants || []).map((v) => v.price)).filter((n) => Number.isFinite(n) && n > 0);
+    return prices.length > 0 ? Math.min(...prices) : fallback;
+  };
+
   // High-level Category definitions for the Collections View
   const mainCategoriesList = [
     {
@@ -156,7 +169,7 @@ export default function LocalizedShopPage({ params }: PageProps) {
       image: '/images/products/la-fleur-du-nil-bottle.jpg',
       badge_ar: '٤ عطور نادرة',
       badge_en: '4 Signature Extraits',
-      price_from: 2350,
+      price_from: getMinPriceForCategory('parfums', 2350),
       highlights_ar: ['عود نقي', 'عنبر الإسكندرية', 'زهر النيل', 'خشب الأقصر'],
       highlights_en: ['Imperial Oud', 'Alexandrian Amber', 'Nile Bloom', 'Luxor Woods'],
       action_ar: 'استعراض العطور الفاخرة',
@@ -178,7 +191,7 @@ export default function LocalizedShopPage({ params }: PageProps) {
       image: '/images/lipgloss/lipgloss-trio-portrait.jpg',
       badge_ar: '٣ درجات + طقم ثلاثي',
       badge_en: '3 Shades + Trio Set',
-      price_from: 750,
+      price_from: getMinPriceForCategory('soin', 750),
       highlights_ar: ['٠١ نود خوخي', '٠٢ داستي روز', '٠٣ توتي ملكي', 'الطقم الثلاثي'],
       highlights_en: ['01 Nude Peach', '02 Dusty Rose', '03 Deep Berry', 'Trio Set'],
       action_ar: 'استعراض درجات الليب جلوس',
@@ -209,7 +222,7 @@ export default function LocalizedShopPage({ params }: PageProps) {
       image: '/images/products/brume-botanique-bottle.jpg',
       badge_ar: 'بادي سبلاش وهير ميست',
       badge_en: 'Body & Hair Splashes',
-      price_from: 950,
+      price_from: getMinPriceForCategory('brume', 950),
       highlights_ar: ['نيرولي سكندري', 'مسك أبيض', 'ترطيب خفيف', 'ثبات منعش'],
       highlights_en: ['Alexandrian Neroli', 'White Musk', 'Hydrating Mist', 'Long-Lasting'],
       action_ar: 'تصفح البادي سبلاش',
@@ -231,7 +244,7 @@ export default function LocalizedShopPage({ params }: PageProps) {
       image: '/images/products/coffret-decouverte-box.jpg',
       badge_ar: 'بوكسات هدايا وتجربة',
       badge_en: 'Royal Gift Chests',
-      price_from: 950,
+      price_from: getMinPriceForCategory('coffrets', 950),
       highlights_ar: ['بوكس هدايا شيك', 'بوكس تجربة ميني', 'جاهز للإهداء'],
       highlights_en: ['Luxury Gift Chest', 'Discovery Vials', 'Travel Coffret'],
       action_ar: 'تصفح بوكسات الهدايا',

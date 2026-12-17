@@ -83,10 +83,10 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
     };
     sync();
 
-    fetch('/api/v1/products')
+    fetch('/api/v1/products', { cache: 'no-store' })
       .then((res) => res.json())
       .then((json) => {
-        if (json?.data && Array.isArray(json.data) && json.data.length > 0) {
+        if (json?.data && Array.isArray(json.data)) {
           setCatalogProducts(json.data);
           try {
             localStorage.setItem('lvenus_custom_catalog', JSON.stringify(json.data));
@@ -117,6 +117,23 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
 
   const activeShadeOutOfStock = getProductTotalStock(activeCatalogProduct) <= 0;
   const trioOutOfStock = getProductTotalStock(trioProduct) <= 0;
+
+  const getLivePrice = (prod?: PerfumeData | null, fallback = 750): number => {
+    const v = prod?.variants?.find((x) => x.is_default) || prod?.variants?.[0];
+    return typeof v?.price === 'number' && v.price > 0 ? v.price : fallback;
+  };
+  const getLiveCompareAt = (prod?: PerfumeData | null): number | null => {
+    const v = prod?.variants?.find((x) => x.is_default) || prod?.variants?.[0];
+    return typeof v?.compare_at_price === 'number' && v.compare_at_price > (v?.price || 0)
+      ? v.compare_at_price
+      : null;
+  };
+
+  const activeShadePrice = getLivePrice(activeCatalogProduct, 750);
+  const activeShadeCompareAt = getLiveCompareAt(activeCatalogProduct);
+  const trioPrice = getLivePrice(trioProduct, 1850);
+  const trioCompareAt = getLiveCompareAt(trioProduct) ?? (activeShadePrice * 3 > trioPrice ? activeShadePrice * 3 : null);
+  const trioSavings = trioCompareAt && trioCompareAt > trioPrice ? trioCompareAt - trioPrice : 0;
 
   // Add individual shade to cart
   const handleAddToCart = (shade: ShadeConfig, isTrio = false) => {
@@ -311,11 +328,13 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
             <div className="pt-4 flex flex-wrap items-center justify-center lg:justify-start gap-4">
               <div className="flex items-baseline gap-2">
                 <span className="font-display text-3xl font-semibold text-[#2B171D] dark:text-[#FBF6EE]">
-                  <Price amount={750} />
+                  <Price amount={activeShadePrice} />
                 </span>
-                <span className="text-xs text-stone-400 line-through">
-                  <Price amount={950} />
-                </span>
+                {activeShadeCompareAt && (
+                  <span className="text-xs text-stone-400 line-through">
+                    <Price amount={activeShadeCompareAt} />
+                  </span>
+                )}
               </div>
 
               <button
@@ -441,32 +460,35 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
 
                   {/* Quick Acquire Button */}
                   <div className="pt-6 mt-4 border-t border-[#B08D57]/15 flex items-center justify-between gap-3">
-                    <span className="font-display text-lg font-semibold text-[#2B171D] dark:text-[#FBF6EE]">
-                      <Price amount={750} />
-                    </span>
                     {(() => {
                       const shadeProd = catalogProducts.find((p) => p.slug === s.slug);
                       const shadeOut = getProductTotalStock(shadeProd) <= 0;
+                      const shadePrice = getLivePrice(shadeProd, 750);
                       return (
-                        <button
-                          type="button"
-                          disabled={shadeOut}
-                          onClick={() => {
-                            setActiveShadeId(s.id);
-                            handleAddToCart(s);
-                          }}
-                          className={`px-5 py-2.5 rounded-full text-xs font-display tracking-widest uppercase text-white shadow-md transition-all flex items-center gap-1.5 ${
-                            shadeOut ? 'bg-stone-600 opacity-70 cursor-not-allowed' : 'hover:scale-105 cursor-pointer'
-                          }`}
-                          style={shadeOut ? undefined : { backgroundColor: s.hex }}
-                        >
-                          <ShoppingBag size={13} />
-                          <span>
-                            {shadeOut
-                              ? (isArabic ? 'نفذت الكمية' : 'Out of Stock')
-                              : (isArabic ? 'اقتناء' : 'Acquire')}
+                        <>
+                          <span className="font-display text-lg font-semibold text-[#2B171D] dark:text-[#FBF6EE]">
+                            <Price amount={shadePrice} />
                           </span>
-                        </button>
+                          <button
+                            type="button"
+                            disabled={shadeOut}
+                            onClick={() => {
+                              setActiveShadeId(s.id);
+                              handleAddToCart(s);
+                            }}
+                            className={`px-5 py-2.5 rounded-full text-xs font-display tracking-widest uppercase text-white shadow-md transition-all flex items-center gap-1.5 ${
+                              shadeOut ? 'bg-stone-600 opacity-70 cursor-not-allowed' : 'hover:scale-105 cursor-pointer'
+                            }`}
+                            style={shadeOut ? undefined : { backgroundColor: s.hex }}
+                          >
+                            <ShoppingBag size={13} />
+                            <span>
+                              {shadeOut
+                                ? (isArabic ? 'نفذت الكمية' : 'Out of Stock')
+                                : (isArabic ? 'أضف للسلة' : 'Add to Bag')}
+                            </span>
+                          </button>
+                        </>
                       );
                     })()}
                   </div>
@@ -494,18 +516,22 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
                 <div className="pt-2 flex flex-wrap items-center justify-center lg:justify-start gap-4">
                   <div className="flex items-baseline gap-2">
                     <span className="font-display text-3xl font-bold text-[#8C4A5A] dark:text-[#DFCA9B]">
-                      <Price amount={1850} />
+                      <Price amount={trioPrice} />
                     </span>
-                    <span className="text-sm text-stone-500 line-through">
-                      <Price amount={2250} />
-                    </span>
-                    <span className="text-xs font-display px-2 py-0.5 rounded bg-green-800/10 text-green-700 dark:text-green-300">
-                      {isArabic ? (
-                        <>وفر <Price amount={400} /></>
-                      ) : (
-                        <>Save <Price amount={400} /></>
-                      )}
-                    </span>
+                    {trioCompareAt && (
+                      <span className="text-sm text-stone-500 line-through">
+                        <Price amount={trioCompareAt} />
+                      </span>
+                    )}
+                    {trioSavings > 0 && (
+                      <span className="text-xs font-display px-2 py-0.5 rounded bg-green-800/10 text-green-700 dark:text-green-300">
+                        {isArabic ? (
+                          <>وفر <Price amount={trioSavings} /></>
+                        ) : (
+                          <>Save <Price amount={trioSavings} /></>
+                        )}
+                      </span>
+                    )}
                   </div>
 
                   <button
@@ -746,7 +772,7 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
               {isArabic ? `ليب جلوس — ${activeShade.name_ar}` : `Lip Gloss — ${activeShade.name_en}`}
             </span>
             <span className="text-xs font-semibold text-[#6B0F26] dark:text-[#DFCA9B]">
-              <Price amount={750} />
+              <Price amount={activeShadePrice} />
             </span>
           </div>
           <button

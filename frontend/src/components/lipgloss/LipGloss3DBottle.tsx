@@ -153,11 +153,11 @@ export const LipGloss3DBottle: React.FC<LipGloss3DBottleProps> = ({
           transformStyle: 'preserve-3d',
           transform: `perspective(1200px) rotateY(${scrollRotateY}deg) translateY(${scrollTranslateY}px)`,
         }}
-        className="relative w-[110px] sm:w-[130px] md:w-[150px] h-[320px] sm:h-[370px] md:h-[410px] flex items-center justify-center"
+        className="relative w-[90px] sm:w-[105px] md:w-[120px] h-[250px] sm:h-[290px] md:h-[330px] flex items-center justify-center"
       >
         {/* Soft 3D Ground Shadow underneath the bottle */}
         <div
-          className="absolute -bottom-4 w-[110px] sm:w-[140px] h-[18px] rounded-[100%] blur-sm pointer-events-none"
+          className="absolute bottom-4 w-[70px] sm:w-[88px] h-[13px] rounded-[100%] blur-sm pointer-events-none"
           style={{
             background: `radial-gradient(ellipse at center, rgba(30,10,18,0.32) 0%, ${currentShade.hex}33 45%, transparent 75%)`,
             transform: 'rotateX(80deg) translateZ(-20px)',
@@ -172,7 +172,7 @@ export const LipGloss3DBottle: React.FC<LipGloss3DBottleProps> = ({
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.97 }}
             transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-            className="relative w-full h-full flex items-center justify-center"
+            className="relative w-[78%] h-[78%] flex items-center justify-center"
             style={{ transform: 'translateZ(20px)' }}
           >
             <Image
@@ -181,12 +181,7 @@ export const LipGloss3DBottle: React.FC<LipGloss3DBottleProps> = ({
               fill
               priority
               className="object-contain drop-shadow-[0_18px_32px_rgba(40,15,22,0.25)] transition-transform duration-500"
-              sizes="(max-width: 768px) 140px, 180px"
-            />
-
-            {/* Subtle Glass Gleam Highlight */}
-            <div
-              className="absolute inset-0 pointer-events-none mix-blend-overlay opacity-35 bg-gradient-to-tr from-transparent via-white/50 to-transparent w-full h-full rounded-2xl"
+              sizes="(max-width: 768px) 110px, 140px"
             />
           </motion.div>
         </AnimatePresence>

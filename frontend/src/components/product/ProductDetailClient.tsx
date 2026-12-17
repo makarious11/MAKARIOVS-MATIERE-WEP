@@ -109,12 +109,14 @@ export function ProductDetailClient({
       sync();
     }
 
-    fetch(`/api/v1/products/${slug}`)
+    fetch(`/api/v1/products/${slug}`, { cache: 'no-store' })
       .then((res) => (res.status === 404 ? null : res.json()))
       .then((json) => {
         if (json?.data && json.data.is_hidden !== true) {
           setPerfume(json.data);
           if (json.data.images?.bottle) setSelectedImage(json.data.images.bottle);
+          const defVar = json.data.variants?.find((v: any) => v.is_default) || json.data.variants?.[0];
+          if (defVar?.id) setSelectedVariantId(defVar.id);
         }
       })
       .catch(() => {});

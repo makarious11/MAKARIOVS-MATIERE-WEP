@@ -20,6 +20,7 @@ export const LipGlossHomeFeature: React.FC<LipGlossHomeFeatureProps> = ({
   const [activeShadeId, setActiveShadeId] = useState<string>('dusty-rose');
   const [isOpenWand, setIsOpenWand] = useState<boolean>(false);
   const [isVisible, setIsVisible] = useState<boolean>(true);
+  const [shadePrices, setShadePrices] = useState<Record<string, number>>({});
 
   useEffect(() => {
     let active = true;
@@ -32,9 +33,17 @@ export const LipGlossHomeFeature: React.FC<LipGlossHomeFeatureProps> = ({
         ? catJson.data
         : [];
       const soinActive = activeCats.length === 0 || activeCats.some((c) => c.slug === 'soin' && c.is_active !== false);
-      const visibleProds: Array<{ slug: string; is_hidden?: boolean }> = Array.isArray(prodJson?.data)
+      const visibleProds: Array<{ slug: string; is_hidden?: boolean; variants?: Array<{ price?: number; is_default?: boolean }> }> = Array.isArray(prodJson?.data)
         ? prodJson.data
         : [];
+      const nextPrices: Record<string, number> = {};
+      for (const p of visibleProds) {
+        const v = p.variants?.find((x) => x.is_default) || p.variants?.[0];
+        if (typeof v?.price === 'number' && v.price > 0) {
+          nextPrices[p.slug] = v.price;
+        }
+      }
+      setShadePrices(nextPrices);
       const hasVisibleLipGloss =
         prodJson === null ||
         visibleProds.some(
@@ -159,7 +168,7 @@ export const LipGlossHomeFeature: React.FC<LipGlossHomeFeatureProps> = ({
             </Link>
 
             <span className="font-display text-lg font-semibold text-[#8C4A5A] dark:text-[#DFCA9B]">
-              <Price amount={750} />
+              <Price amount={shadePrices[activeShade.slug] || 750} />
             </span>
           </div>
         </div>
