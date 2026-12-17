@@ -374,8 +374,18 @@ export const POST = withSentinel('/api/v1/orders', 'backend', async (request: Re
       const serverCoupons = getServerCoupons();
       const matchingCoupon = serverCoupons.find((c) => c.code.toUpperCase() === codeUpper && c.is_active);
 
+      const allowedMethods =
+        matchingCoupon?.allowed_payment_methods && matchingCoupon.allowed_payment_methods.length > 0
+          ? matchingCoupon.allowed_payment_methods
+          : codeUpper === 'LVENUS10'
+          ? (['instapay', 'vodafone_cash'] as const)
+          : null;
+      const paymentMethodEligible =
+        !allowedMethods || (allowedMethods as readonly string[]).includes(payment_method);
+
       if (
         matchingCoupon &&
+        paymentMethodEligible &&
         recalculatedSubtotal >= (matchingCoupon.min_order || 0) &&
         (!matchingCoupon.max_uses || matchingCoupon.used_count < matchingCoupon.max_uses)
       ) {

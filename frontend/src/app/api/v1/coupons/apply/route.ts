@@ -68,6 +68,9 @@ export const POST = withSentinel('/api/v1/coupons/apply', 'backend', async (requ
         type: found.type,
         value: found.value,
         min_order: found.min_order,
+        allowed_payment_methods:
+          found.allowed_payment_methods ||
+          (found.code.toUpperCase() === 'LVENUS10' ? ['instapay', 'vodafone_cash'] : null),
       },
       message: 'Coupon applied successfully',
     });

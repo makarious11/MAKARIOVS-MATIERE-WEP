@@ -84,7 +84,17 @@ export default function CheckoutPage() {
 
   const shippingFee =
     freeShippingThreshold > 0 && subtotal >= freeShippingThreshold ? 0 : selectedGov.fee;
-  const orderTotal = subtotal + shippingFee - discount;
+
+  const couponAllowedPayments: string[] | null =
+    (coupon as any)?.allowed_payment_methods?.length > 0
+      ? (coupon as any).allowed_payment_methods
+      : coupon?.code?.toUpperCase() === 'LVENUS10'
+      ? ['instapay', 'vodafone_cash']
+      : null;
+  const isCouponEligibleForPayment =
+    !coupon || !couponAllowedPayments || couponAllowedPayments.includes(paymentMethod);
+  const effectiveDiscount = isCouponEligibleForPayment ? discount : 0;
+  const orderTotal = subtotal + shippingFee - effectiveDiscount;
 
   useEffect(() => {
     if (items.length > 0 && subtotal > 0) {
@@ -334,7 +344,7 @@ export default function CheckoutPage() {
               : undefined,
           map_coords: mapLocation ? { lat: mapLocation.lat, lng: mapLocation.lng } : undefined,
           map_url: mapLocation ? `https://www.google.com/maps?q=${mapLocation.lat},${mapLocation.lng}` : undefined,
-          coupon_code: coupon?.code,
+          coupon_code: isCouponEligibleForPayment ? coupon?.code : undefined,
           items: validItems.map((i) => ({
             product_id: i.product.id,
             product_slug: i.product.slug,
@@ -764,6 +774,26 @@ export default function CheckoutPage() {
                   </p>
                 </div>
 
+                {coupon && !isCouponEligibleForPayment && (
+                  <div className="p-3.5 rounded-2xl bg-amber-500/12 border border-amber-500/45 text-xs text-[#14110F] dark:text-[#FDFBF7] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <span>
+                      {isArabic
+                        ? `💡 كود الخصم (${coupon.code}) متاح عند الدفع عبر إنستا باي أو فودافون كاش فقط — اختار أحدهما لتفعيل خصم ${discount.toLocaleString()} ج.م فوراً!`
+                        : `💡 Promo code (${coupon.code}) applies to InstaPay or Vodafone Cash only — switch now to unlock ${discount.toLocaleString()} EGP off!`}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPaymentMethod('instapay');
+                        setTransferProof(null);
+                      }}
+                      className="px-3.5 py-1.5 rounded-full bg-[#6B0F26] hover:bg-[#8B1835] text-white text-[11px] font-display uppercase tracking-wider shrink-0 cursor-pointer"
+                    >
+                      {isArabic ? 'تفعيل بإنستا باي' : 'Use InstaPay'}
+                    </button>
+                  </div>
+                )}
+
                 <PaymentMethodSelector
                   method={paymentMethod}
                   onChange={(m) => {
@@ -920,9 +950,9 @@ export default function CheckoutPage() {
               items={items}
               subtotal={subtotal}
               shippingFee={shippingFee}
-              discount={discount}
+              discount={effectiveDiscount}
               total={orderTotal}
-              coupon={coupon}
+              coupon={isCouponEligibleForPayment ? coupon : null}
               isArabic={isArabic}
             />
           </div>

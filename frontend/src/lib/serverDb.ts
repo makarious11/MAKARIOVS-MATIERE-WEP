@@ -732,6 +732,7 @@ export interface ServerCoupon {
   max_uses: number | null;
   used_count: number;
   is_active: boolean;
+  allowed_payment_methods?: Array<'cod' | 'instapay' | 'vodafone_cash' | 'card'>;
   description?: string;
   created_at: string;
 }
@@ -782,7 +783,8 @@ export const INITIAL_COUPONS: ServerCoupon[] = [
     max_uses: 1000,
     used_count: 5,
     is_active: true,
-    description: 'كود امتياز لافينوس الرسمي',
+    allowed_payment_methods: ['instapay', 'vodafone_cash'],
+    description: 'كود خصم 10% — للدفع عبر إنستا باي أو فودافون كاش فقط',
     created_at: '2026-11-20',
   },
 ];

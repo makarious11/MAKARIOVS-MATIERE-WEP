@@ -428,6 +428,15 @@ export const MiniCart: React.FC = () => {
                           : `Requires min order of ${Number((coupon as any).min_order).toLocaleString()} EGP — add ${(Number((coupon as any).min_order) - subtotal).toLocaleString()} EGP more`}
                       </p>
                     )}
+                    {(((coupon as any).allowed_payment_methods?.length > 0 &&
+                      !(coupon as any).allowed_payment_methods.includes('cod')) ||
+                      coupon.code.toUpperCase() === 'LVENUS10') && (
+                      <p className="text-[11px] text-[#8C6E3D] dark:text-[#DFCA9B]">
+                        {isArabic
+                          ? '✨ يُفعّل عند الدفع عبر إنستا باي أو فودافون كاش فقط'
+                          : '✨ Valid for InstaPay or Vodafone Cash payments only'}
+                      </p>
+                    )}
                   </div>
                 ) : (
                   <form onSubmit={handleApplyCoupon} className="flex gap-2">
