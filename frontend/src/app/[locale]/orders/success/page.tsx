@@ -5,10 +5,11 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useLocale } from 'next-intl';
 import { motion } from 'framer-motion';
-import { CheckCircle2, ArrowRight, Package, Mail, Gift, Copy, Check, Share2, MessageCircle } from 'lucide-react';
+import { CheckCircle2, ArrowRight, Package, Mail, Gift, Copy, Check, Share2, MessageCircle, UserPlus, Lock } from 'lucide-react';
 import { WaxSeal } from '@/components/ui/WaxSeal';
 import { BotanicalPattern } from '@/components/ui/BotanicalPattern';
 import { WHATSAPP_NUMBER } from '@/lib/constants';
+import { getCurrentPatron } from '@/lib/patronAuth';
 
 interface SuccessPageProps {
   searchParams: Promise<{ number?: string }>;
@@ -22,6 +23,90 @@ export default function OrderSuccessPage({ searchParams }: SuccessPageProps) {
   const isArabic = locale === 'ar' || Boolean(pathname?.startsWith('/ar'));
   const [referralCode, setReferralCode] = useState<string | null>(null);
   const [copiedRef, setCopiedRef] = useState(false);
+  const [guestInfo, setGuestInfo] = useState<{
+    name: string;
+    phone: string;
+    email?: string;
+    governorate?: string;
+    city?: string;
+    address?: string;
+  } | null>(null);
+  const [hasServerAccount, setHasServerAccount] = useState(false);
+  const [accountPin, setAccountPin] = useState('');
+  const [creatingAccount, setCreatingAccount] = useState(false);
+  const [accountCreated, setAccountCreated] = useState(false);
+  const [accountError, setAccountError] = useState('');
+
+  useEffect(() => {
+    // Check if patron already has an authenticated server session
+    fetch('/api/v1/patrons/auth', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (j?.authenticated) setHasServerAccount(true);
+      })
+      .catch(() => {});
+
+    try {
+      const raw = sessionStorage.getItem('lv_last_order_guest');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed?.phone && parsed?.name) setGuestInfo(parsed);
+      } else {
+        const localPatron = getCurrentPatron();
+        if (localPatron?.phone && localPatron?.name) setGuestInfo(localPatron);
+      }
+    } catch {}
+  }, []);
+
+  const handleQuickCreateAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!guestInfo || creatingAccount) return;
+    if (accountPin.trim().length < 6) {
+      setAccountError(
+        isArabic
+          ? 'يرجى اختيار كلمة مرور من 6 أحرف أو أرقام على الأقل'
+          : 'Please choose a password/PIN of at least 6 characters'
+      );
+      return;
+    }
+    setCreatingAccount(true);
+    setAccountError('');
+    try {
+      const res = await fetch('/api/v1/patrons/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'register',
+          name: guestInfo.name,
+          phone: guestInfo.phone,
+          email: guestInfo.email || '',
+          governorate: guestInfo.governorate || 'Cairo',
+          city: guestInfo.city || 'Cairo',
+          address: guestInfo.address || '',
+          pin: accountPin.trim(),
+          orderNumber,
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.success) {
+        setAccountCreated(true);
+        setHasServerAccount(true);
+        try {
+          sessionStorage.removeItem('lv_last_order_guest');
+        } catch {}
+      } else {
+        setAccountError(
+          isArabic
+            ? data?.message_ar || data?.message || 'تعذر إنشاء الحساب، يمكنك تسجيل الدخول من صفحة حسابي.'
+            : data?.message || 'Could not create account. You can sign in from My Account.'
+        );
+      }
+    } catch {
+      setAccountError(isArabic ? 'حدث خطأ في الاتصال، حاول مرة أخرى.' : 'Network error, please try again.');
+    } finally {
+      setCreatingAccount(false);
+    }
+  };
 
   useEffect(() => {
     if (!orderNumber || orderNumber === 'LV-849201') return;
@@ -171,6 +256,87 @@ export default function OrderSuccessPage({ searchParams }: SuccessPageProps) {
             </div>
           </div>
         </div>
+
+        {/* Automatic Post-Order Account Creation Invite so customer can track their order */}
+        {!hasServerAccount && !accountCreated && (
+          <div className="p-5 sm:p-6 rounded-3xl bg-[#FBF6EE] dark:bg-[#191210] border border-[#B08D57]/45 shadow-md text-start space-y-3">
+            <div className="flex items-center gap-2.5 text-[#6B0F26] dark:text-[#DFCA9B]">
+              <UserPlus size={18} />
+              <h2 className="font-display text-sm sm:text-base uppercase tracking-wider font-semibold">
+                {isArabic
+                  ? 'اعمل حسابك دلوقتي في خطوة واحدة لمتابعة طلبك!'
+                  : 'Create Your Account in 1 Step to Track Your Order!'}
+              </h2>
+            </div>
+            <p className="text-xs text-[#3A332D]/80 dark:text-[#DFCA9B]/80 leading-relaxed">
+              {isArabic
+                ? 'احتفظ بكل طلباتك، تابع حالة الشحن لحظة بلحظة، واطلب أسرع في المرات الجاية من غير ما تكتب عنوانك تاني.'
+                : 'Keep all your orders in one place, track delivery status live, and enjoy faster checkout next time.'}
+            </p>
+
+            {guestInfo ? (
+              <form onSubmit={handleQuickCreateAccount} className="space-y-3 pt-1">
+                <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#8C6E3D] dark:text-[#DFCA9B]">
+                  <span className="px-2.5 py-1 rounded-full bg-[#B08D57]/15 border border-[#B08D57]/30">
+                    {guestInfo.name}
+                  </span>
+                  <span dir="ltr" className="px-2.5 py-1 rounded-full bg-[#B08D57]/15 border border-[#B08D57]/30 font-mono">
+                    {guestInfo.phone}
+                  </span>
+                </div>
+                <div className="flex flex-col sm:flex-row gap-2.5">
+                  <div className="relative flex-1">
+                    <Lock size={14} className={`absolute top-1/2 -translate-y-1/2 ${isArabic ? 'right-3.5' : 'left-3.5'} text-[#B08D57]`} />
+                    <input
+                      type="password"
+                      required
+                      minLength={6}
+                      value={accountPin}
+                      onChange={(e) => setAccountPin(e.target.value)}
+                      placeholder={isArabic ? 'اختار كلمة سر (6 حروف أو أرقام على الأقل)' : 'Choose a password (min 6 chars)'}
+                      className={`w-full py-2.5 ${isArabic ? 'pr-9 pl-3' : 'pl-9 pr-3'} rounded-full bg-white dark:bg-[#0D0A08] border border-[#B08D57]/40 text-xs text-[#14110F] dark:text-[#FBF6EE] focus:outline-none focus:border-[#6B0F26] dark:focus:border-[#B08D57]`}
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={creatingAccount}
+                    className="px-6 py-2.5 rounded-full bg-[#6B0F26] hover:bg-[#8B1835] text-white text-xs font-display uppercase tracking-wider transition-colors cursor-pointer disabled:opacity-60 shrink-0 shadow-md"
+                  >
+                    {creatingAccount
+                      ? isArabic ? 'جاري الإنشاء...' : 'Creating...'
+                      : isArabic ? 'إنشاء حسابي الآن' : 'Create My Account'}
+                  </button>
+                </div>
+                {accountError && <p className="text-[11px] text-red-500">{accountError}</p>}
+              </form>
+            ) : (
+              <Link
+                href={isArabic ? '/ar/account' : '/account'}
+                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#6B0F26] hover:bg-[#8B1835] text-white text-xs font-display uppercase tracking-wider transition-colors shadow-md"
+              >
+                <UserPlus size={14} />
+                <span>{isArabic ? 'إنشاء حساب لمتابعة طلبك' : 'Create Account to Track Order'}</span>
+              </Link>
+            )}
+          </div>
+        )}
+
+        {accountCreated && (
+          <div className="p-4 rounded-2xl bg-emerald-600/15 border border-emerald-500/40 text-xs text-emerald-800 dark:text-emerald-300 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <span className="flex items-center gap-2 font-medium">
+              <CheckCircle2 size={16} />
+              {isArabic
+                ? 'تم إنشاء حسابك وربط طلبك بنجاح! يمكنك متابعته في أي وقت.'
+                : 'Your account is active and linked to your order!'}
+            </span>
+            <Link
+              href={isArabic ? '/ar/account' : '/account'}
+              className="px-4 py-1.5 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-display uppercase tracking-wider shrink-0"
+            >
+              {isArabic ? 'الذهاب لحسابي' : 'Go to My Account'}
+            </Link>
+          </div>
+        )}
 
         {referralCode && (
           <div className="p-5 rounded-3xl bg-gradient-to-br from-[#6B0F26]/10 via-[#F2E6D5] to-[#B08D57]/15 dark:from-[#6B0F26]/25 dark:via-[#260711] dark:to-[#1C1613] border border-[#B08D57]/50 shadow-md space-y-3">

@@ -396,6 +396,22 @@ export default function CheckoutPage() {
       const serverPaymentStatus = serverData.payment?.status;
       const isInstantlyVerified = Boolean(serverData.payment?.verified);
 
+      // Save guest checkout info temporarily in sessionStorage so /orders/success can offer 1-step account creation
+      try {
+        sessionStorage.setItem(
+          'lv_last_order_guest',
+          JSON.stringify({
+            orderNumber,
+            name: fullName,
+            phone,
+            email,
+            governorate: selectedGov.name_en,
+            city: city || selectedGov.name_en,
+            address: streetAddress,
+          })
+        );
+      } catch {}
+
       // 2. Ensure patron profile is saved locally
       registerPatron({
         name: fullName,

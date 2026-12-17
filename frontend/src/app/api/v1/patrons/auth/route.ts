@@ -9,6 +9,7 @@ import {
   checkRateLimit,
   createPatronSessionToken,
   getClientIp,
+  hasOrderReceiptAccess,
   hashSecret,
   isIpBlocked,
   isValidEgyptianPhone,
@@ -244,26 +245,38 @@ export async function POST(request: Request) {
       const patrons = getServerPatrons();
       const existing = patrons.find((p) => normalizePhone(p.phone) === normPhone);
 
-      if (existing) {
+      if (existing && existing.passwordHash) {
         return NextResponse.json(
           {
             alreadyRegistered: true,
             message: 'Unable to complete registration with this number. If you already have an account, please sign in.',
-            message_ar: 'تعذر إنشاء عضوية جديدة بهذا الرقم. إذا كان لديك حساب سابق يرجى تسجيل الدخول.',
+            message_ar: 'هذا الرقم مسجل بالفعل بحساب. يرجى تسجيل الدخول بكلمة المرور.',
           },
           { status: 409 }
         );
       }
 
+      // If guest record exists without a password yet (created during checkout), require valid order receipt cookie or fresh registration
+      const orderNum = sanitizeText(body.orderNumber || '', 32).toUpperCase();
+      if (existing && !existing.passwordHash && orderNum && !hasOrderReceiptAccess(request, orderNum)) {
+        return NextResponse.json(
+          {
+            message: 'Please sign in or complete registration from the device used for checkout.',
+            message_ar: 'يرجى إنشاء الحساب من نفس الجهاز الذي تم به الطلب أو تسجيل الدخول.',
+          },
+          { status: 403 }
+        );
+      }
+
       const newPatron: ServerPatronRecord = {
-        id: `patron_${Date.now()}`,
-        name,
+        id: existing?.id || `patron_${Date.now()}`,
+        name: name || existing?.name || 'Patron',
         phone: normPhone,
-        email,
-        governorate: 'Cairo',
-        city: city || 'Zamalek',
-        address,
-        registeredAt: new Date().getFullYear().toString(),
+        email: email || existing?.email,
+        governorate: sanitizeText(body.governorate || existing?.governorate || 'Cairo', 80),
+        city: city || existing?.city || 'Cairo',
+        address: address || existing?.address,
+        registeredAt: existing?.registeredAt || new Date().getFullYear().toString(),
         passwordHash: hashSecret(pin),
       };
 
