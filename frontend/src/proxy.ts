@@ -6,6 +6,7 @@ const intlMiddleware = createMiddleware({
   locales: SUPPORTED_LOCALES,
   defaultLocale: DEFAULT_LOCALE,
   localePrefix: 'as-needed',
+  localeDetection: false,
 });
 
 // Malicious scanner paths & injection probes blocked immediately at Edge
