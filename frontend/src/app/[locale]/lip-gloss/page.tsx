@@ -34,6 +34,8 @@ import {
 } from '@/lib/catalog';
 import { useCartStore } from '@/store/cartStore';
 import { useUIStore } from '@/store/uiStore';
+import { useWishlistStore } from '@/store/wishlistStore';
+import { trackCommerceEvent } from '@/lib/analytics';
 import { StarRating } from '@/components/ui/StarRating';
 import { WaxSeal } from '@/components/ui/WaxSeal';
 import { Price } from '@/components/ui/Price';
@@ -61,6 +63,20 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
 
   const { addItem } = useCartStore();
   const { openCart } = useUIStore();
+  const wishlistSlugs = useWishlistStore((s) => s.slugs);
+  const toggleWishlist = useWishlistStore((s) => s.toggleItem);
+
+  const handleToggleWishlist = (slug: string, name: string, price: number) => {
+    const added = toggleWishlist(slug);
+    if (added) {
+      trackCommerceEvent('AddToWishlist', {
+        content_ids: [slug],
+        content_name: name,
+        value: price,
+        currency: 'EGP',
+      });
+    }
+  };
 
   const activeShade =
     LIP_GLOSS_SHADES.find((s) => s.id === activeShadeId) || LIP_GLOSS_SHADES[1];
@@ -366,6 +382,25 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
                     : `Add ${activeShade.name_en} To Bag`}
                 </span>
               </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  handleToggleWishlist(
+                    activeShade.slug,
+                    isArabic ? `ليب جلوس — ${activeShade.name_ar}` : `Lip Gloss — ${activeShade.name_en}`,
+                    activeShadePrice
+                  )
+                }
+                aria-label={isArabic ? 'إضافة للمفضلة' : 'Toggle wishlist'}
+                className={`w-12 h-12 rounded-full border flex items-center justify-center transition-all cursor-pointer shadow-md ${
+                  wishlistSlugs.includes(activeShade.slug)
+                    ? 'bg-[#6B0F26] border-[#6B0F26] text-white'
+                    : 'bg-white/80 dark:bg-stone-900/70 border-[#B08D57]/40 text-[#6B0F26] dark:text-[#F5B0C2] hover:border-[#6B0F26]'
+                }`}
+              >
+                <Heart size={18} className={wishlistSlugs.includes(activeShade.slug) ? 'fill-current' : ''} />
+              </button>
             </div>
 
             {!activeShadeOutOfStock && getProductTotalStock(activeCatalogProduct) <= 10 && (
@@ -498,25 +533,45 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
                               </span>
                             )}
                           </div>
-                          <button
-                            type="button"
-                            disabled={shadeOut}
-                            onClick={() => {
-                              setActiveShadeId(s.id);
-                              handleAddToCart(s);
-                            }}
-                            className={`px-5 py-2.5 rounded-full text-xs font-display tracking-widest uppercase text-white shadow-md transition-all flex items-center gap-1.5 shrink-0 ${
-                              shadeOut ? 'bg-stone-600 opacity-70 cursor-not-allowed' : 'hover:scale-105 cursor-pointer'
-                            }`}
-                            style={shadeOut ? undefined : { backgroundColor: s.hex }}
-                          >
-                            <ShoppingBag size={13} />
-                            <span>
-                              {shadeOut
-                                ? (isArabic ? 'نفذت الكمية' : 'Out of Stock')
-                                : (isArabic ? 'أضف للسلة' : 'Add to Bag')}
-                            </span>
-                          </button>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleToggleWishlist(
+                                  s.slug,
+                                  isArabic ? `ليب جلوس — ${s.name_ar}` : `Lip Gloss — ${s.name_en}`,
+                                  shadePrice
+                                )
+                              }
+                              aria-label={isArabic ? 'إضافة للمفضلة' : 'Toggle wishlist'}
+                              className={`w-9 h-9 rounded-full border flex items-center justify-center transition-all cursor-pointer ${
+                                wishlistSlugs.includes(s.slug)
+                                  ? 'bg-[#6B0F26] border-[#6B0F26] text-white'
+                                  : 'border-[#B08D57]/40 text-[#6B0F26] dark:text-[#F5B0C2] hover:border-[#6B0F26]'
+                              }`}
+                            >
+                              <Heart size={15} className={wishlistSlugs.includes(s.slug) ? 'fill-current' : ''} />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={shadeOut}
+                              onClick={() => {
+                                setActiveShadeId(s.id);
+                                handleAddToCart(s);
+                              }}
+                              className={`px-5 py-2.5 rounded-full text-xs font-display tracking-widest uppercase text-white shadow-md transition-all flex items-center gap-1.5 shrink-0 ${
+                                shadeOut ? 'bg-stone-600 opacity-70 cursor-not-allowed' : 'hover:scale-105 cursor-pointer'
+                              }`}
+                              style={shadeOut ? undefined : { backgroundColor: s.hex }}
+                            >
+                              <ShoppingBag size={13} />
+                              <span>
+                                {shadeOut
+                                  ? (isArabic ? 'نفذت الكمية' : 'Out of Stock')
+                                  : (isArabic ? 'أضف للسلة' : 'Add to Bag')}
+                              </span>
+                            </button>
+                          </div>
                         </>
                       );
                     })()}
@@ -579,6 +634,25 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
                         ? (isArabic ? 'نفذت الكمية' : 'Out of Stock')
                         : (isArabic ? 'اقتناء المجموعة الثلاثية' : 'Acquire The Trio Set')}
                     </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleToggleWishlist(
+                        'elixir-levres-satine',
+                        isArabic ? 'مجموعة الليب جلوس الثلاثية الكاملة' : 'L’VENUS Lip Gloss Trio Set',
+                        trioPrice
+                      )
+                    }
+                    aria-label={isArabic ? 'إضافة المجموعة للمفضلة' : 'Toggle trio wishlist'}
+                    className={`w-12 h-12 rounded-full border flex items-center justify-center transition-all cursor-pointer shadow-md ${
+                      wishlistSlugs.includes('elixir-levres-satine')
+                        ? 'bg-[#6B0F26] border-[#6B0F26] text-white'
+                        : 'bg-white/80 dark:bg-stone-900/70 border-[#B08D57]/40 text-[#6B0F26] dark:text-[#F5B0C2] hover:border-[#6B0F26]'
+                    }`}
+                  >
+                    <Heart size={18} className={wishlistSlugs.includes('elixir-levres-satine') ? 'fill-current' : ''} />
                   </button>
                 </div>
               </div>
