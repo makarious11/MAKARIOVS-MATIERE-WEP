@@ -28,6 +28,8 @@ function computeSubtotal(items: CartItem[]): number {
 
 function computeDiscount(subtotal: number, coupon: Coupon | null): number {
   if (!coupon) return 0;
+  const minOrder = Number((coupon as Coupon & { min_order?: number }).min_order || 0);
+  if (minOrder > 0 && subtotal < minOrder) return 0;
   if (coupon.type === 'percent') return (subtotal * coupon.value) / 100;
   return Math.min(coupon.value, subtotal);
 }

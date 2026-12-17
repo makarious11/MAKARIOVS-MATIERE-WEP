@@ -43,6 +43,25 @@ export const MiniCart: React.FC = () => {
           if (Array.isArray(j?.data)) setLiveProducts(j.data);
         })
         .catch(() => {});
+
+      // Re-validate any persisted coupon against server min_order/active rules
+      if (coupon?.code) {
+        fetch('/api/v1/coupons/apply', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code: coupon.code, subtotal }),
+        })
+          .then(async (r) => {
+            const d = await r.json().catch(() => null);
+            if (r.ok && d?.data) {
+              applyCoupon(d.data);
+            } else if (r.status === 404 || r.status === 422) {
+              removeCoupon();
+              if (d?.message) setCouponError(d.message);
+            }
+          })
+          .catch(() => {});
+      }
     };
 
     if (isCartOpen) loadLive();
@@ -389,17 +408,26 @@ export const MiniCart: React.FC = () => {
               <div className="p-6 bg-[#F1EADA] dark:bg-[#161210] border-t border-[#B08D57]/30 space-y-4">
                 {/* Coupon input */}
                 {coupon ? (
-                  <div className="flex items-center justify-between p-2.5 rounded-lg bg-[#B08D57]/15 border border-[#B08D57]/40 text-xs">
-                    <span className="font-display tracking-wider text-[#8C6E3D] dark:text-[#DFCA9B] flex items-center gap-1.5">
-                      <Tag size={13} />
-                      {coupon.code} ({coupon.type === 'percent' ? `${coupon.value}%` : `${coupon.value} EGP`})
-                    </span>
-                    <button
-                      onClick={removeCoupon}
-                      className="text-[#6B1D2F] dark:text-[#DFCA9B] hover:underline text-[11px] font-display uppercase tracking-wider cursor-pointer"
-                    >
-                      {isArabic ? 'إزالة' : 'Remove'}
-                    </button>
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between p-2.5 rounded-lg bg-[#B08D57]/15 border border-[#B08D57]/40 text-xs">
+                      <span className="font-display tracking-wider text-[#8C6E3D] dark:text-[#DFCA9B] flex items-center gap-1.5">
+                        <Tag size={13} />
+                        {coupon.code} ({coupon.type === 'percent' ? `${coupon.value}%` : `${coupon.value} EGP`})
+                      </span>
+                      <button
+                        onClick={removeCoupon}
+                        className="text-[#6B1D2F] dark:text-[#DFCA9B] hover:underline text-[11px] font-display uppercase tracking-wider cursor-pointer"
+                      >
+                        {isArabic ? 'إزالة' : 'Remove'}
+                      </button>
+                    </div>
+                    {Number((coupon as any).min_order || 0) > subtotal && (
+                      <p className="text-[11px] text-amber-700 dark:text-amber-300">
+                        {isArabic
+                          ? `الكود يتطلب حد أدنى ${Number((coupon as any).min_order).toLocaleString()} ج.م — أضف بـ ${(Number((coupon as any).min_order) - subtotal).toLocaleString()} ج.م لتفعيله`
+                          : `Requires min order of ${Number((coupon as any).min_order).toLocaleString()} EGP — add ${(Number((coupon as any).min_order) - subtotal).toLocaleString()} EGP more`}
+                      </p>
+                    )}
                   </div>
                 ) : (
                   <form onSubmit={handleApplyCoupon} className="flex gap-2">
