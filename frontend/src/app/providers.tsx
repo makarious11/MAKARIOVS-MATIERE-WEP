@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SystemSentinelProvider } from '@/components/sentinel/SystemSentinelProvider';
 import { isAdminRoute } from '@/lib/constants';
+import { useThemeStore } from '@/store/themeStore';
 
 const WhatsAppConcierge = dynamic(
   () => import('@/components/ui/WhatsAppConcierge').then((m) => m.WhatsAppConcierge),
@@ -62,6 +63,12 @@ export default function Providers({ children }: { children: ReactNode }) {
   const onAdmin = isAdminRoute(pathname);
   const queryClient = getQueryClient();
   const lenisRef = useRef<{ scrollTo: (t: number, o?: { immediate?: boolean }) => void; destroy: () => void } | null>(null);
+  const initTheme = useThemeStore((s) => s.initTheme);
+
+  // Keep html.dark class strictly synchronized on mount & across Next.js App Router navigations
+  useEffect(() => {
+    initTheme();
+  }, [initTheme, pathname]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;

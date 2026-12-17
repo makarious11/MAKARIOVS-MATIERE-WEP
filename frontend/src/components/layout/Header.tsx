@@ -180,10 +180,8 @@ export const Header: React.FC = () => {
                 <CurrencySelector darkSurface={useLightChrome} />
               </div>
 
-              {/* Theme Toggle (Desktop Header — also available inside Mobile Menu) */}
-              <div className="hidden sm:block">
-                <ThemeToggle variant="header" darkSurface={useLightChrome} />
-              </div>
+              {/* Theme Toggle (Always visible on mobile & desktop) */}
+              <ThemeToggle variant="header" darkSurface={useLightChrome} />
 
               {/* Language Switcher — always visible & clearly labeled (AR / EN) */}
               <button

@@ -10,27 +10,39 @@ interface ThemeState {
   initTheme: () => void;
 }
 
+function applyThemeToDom(theme: Theme) {
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement;
+  if (theme === 'dark') {
+    root.classList.add('dark');
+  } else {
+    root.classList.remove('dark');
+  }
+  root.dataset.theme = theme;
+  root.style.colorScheme = theme;
+}
+
 export const useThemeStore = create<ThemeState>((set, get) => ({
   theme: 'light',
   isMounted: false,
   setTheme: (theme: Theme) => {
-    set({ theme });
+    set({ theme, isMounted: true });
     if (typeof window !== 'undefined') {
       try {
         localStorage.setItem('lv_theme', theme);
         document.cookie = `lv_theme=${theme}; path=/; max-age=31536000; SameSite=Lax`;
-        if (theme === 'dark') {
-          document.documentElement.classList.add('dark');
-        } else {
-          document.documentElement.classList.remove('dark');
-        }
       } catch (err) {
         console.error('Theme storage error:', err);
       }
+      applyThemeToDom(theme);
     }
   },
   toggleTheme: () => {
-    const nextTheme = get().theme === 'light' ? 'dark' : 'light';
+    const domIsDark =
+      typeof document !== 'undefined'
+        ? document.documentElement.classList.contains('dark')
+        : get().theme === 'dark';
+    const nextTheme: Theme = domIsDark ? 'light' : 'dark';
     get().setTheme(nextTheme);
   },
   initTheme: () => {
@@ -44,13 +56,10 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
           selectedTheme = 'dark';
         }
         set({ theme: selectedTheme, isMounted: true });
-        if (selectedTheme === 'dark') {
-          document.documentElement.classList.add('dark');
-        } else {
-          document.documentElement.classList.remove('dark');
-        }
+        applyThemeToDom(selectedTheme);
       } catch {
         set({ theme: 'light', isMounted: true });
+        applyThemeToDom('light');
       }
     }
   },
