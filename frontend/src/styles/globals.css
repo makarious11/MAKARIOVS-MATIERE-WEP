@@ -70,6 +70,7 @@ html {
   scroll-padding-top: 80px;
   background-color: #FDFBF7;
   color: #14110F;
+  overflow-x: clip;
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
@@ -86,6 +87,7 @@ body {
   margin: 0;
   padding: 0;
   position: relative;
+  overflow-x: clip;
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 

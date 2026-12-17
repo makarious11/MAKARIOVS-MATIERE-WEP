@@ -167,6 +167,7 @@ export interface ServerReview {
   body_en: string;
   body_ar: string;
   date: string;
+  verified?: boolean;
 }
 
 export function getServerReviews(productSlug?: string): ServerReview[] {
@@ -214,7 +215,7 @@ export function getServerReviews(productSlug?: string): ServerReview[] {
 
 export function addServerReview(
   slug: string,
-  review: { name: string; rating: number; body_ar: string; body_en: string; product_id?: number | string }
+  review: { name: string; rating: number; body_ar: string; body_en: string; product_id?: number | string; verified?: boolean }
 ): { product: PerfumeData | null; review: ServerReview } {
   const db = getSqlDb();
   const newRev: ServerReview = {
@@ -226,6 +227,7 @@ export function addServerReview(
     date: new Date().toISOString().split('T')[0],
     body_en: review.body_en.trim(),
     body_ar: review.body_ar.trim(),
+    verified: Boolean(review.verified),
   };
 
   if (!db) {
@@ -348,7 +350,7 @@ export function getPendingReviews(): PendingReview[] {
 
 export function addPendingReview(
   slug: string,
-  review: { name: string; rating: number; body_ar: string; body_en: string; product_id?: number | string }
+  review: { name: string; rating: number; body_ar: string; body_en: string; product_id?: number | string; verified?: boolean }
 ): PendingReview {
   const pending: PendingReview = {
     id: Date.now() * 1000 + Math.floor(Math.random() * 1000),
@@ -359,6 +361,7 @@ export function addPendingReview(
     date: new Date().toISOString().split('T')[0],
     body_en: review.body_en.trim(),
     body_ar: review.body_ar.trim(),
+    verified: Boolean(review.verified),
     submitted_at: new Date().toISOString(),
   };
   writePendingReviews([pending, ...readPendingReviews()]);
@@ -376,6 +379,7 @@ export function approvePendingReview(id: number): { product: PerfumeData | null;
     body_ar: target.body_ar,
     body_en: target.body_en,
     product_id: target.product_id,
+    verified: target.verified,
   });
 }
 

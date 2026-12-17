@@ -101,7 +101,7 @@ export const Header: React.FC = () => {
             <div className="flex items-center gap-3 md:col-span-5 shrink-0 relative z-20">
               <button
                 onClick={toggleMenu}
-                className={`md:hidden p-2 -ms-1 transition-colors cursor-pointer ${
+                className={`md:hidden w-10 h-10 -ms-1 flex items-center justify-center rounded-full transition-colors cursor-pointer ${
                   useLightChrome
                     ? 'text-[#FDFBF7] hover:text-[#B08D57]'
                     : 'text-[#14110F] dark:text-[#FDFBF7] hover:text-[#6B1D2F]'
@@ -173,21 +173,23 @@ export const Header: React.FC = () => {
               </Link>
             </div>
 
-            {/* Right Action Icons: Currency, Theme, Language, Account, Cart */}
-            <div className="flex items-center justify-end gap-1.5 sm:gap-3 md:col-span-3 shrink-0 relative z-20">
+            {/* Right Action Icons: Currency, Theme, Language, Search, Wishlist, Account, Cart */}
+            <div className="flex items-center justify-end gap-1 sm:gap-2.5 md:col-span-3 shrink-0 relative z-20">
               {/* Currency Selector */}
               <div className="hidden sm:block">
                 <CurrencySelector darkSurface={useLightChrome} />
               </div>
 
-              {/* Theme Toggle (Header Mode) */}
-              <ThemeToggle variant="header" darkSurface={useLightChrome} />
+              {/* Theme Toggle (Desktop Header — also available inside Mobile Menu) */}
+              <div className="hidden sm:block">
+                <ThemeToggle variant="header" darkSurface={useLightChrome} />
+              </div>
 
               {/* Language Switcher — always visible & clearly labeled (AR / EN) */}
               <button
                 type="button"
                 onClick={() => changeLanguage(isArabic ? 'en' : 'ar')}
-                className={`flex items-center gap-1 px-2 py-1 rounded-full border text-[11px] font-display uppercase tracking-wider transition-colors cursor-pointer shrink-0 ${
+                className={`flex items-center gap-1 px-2.5 py-1.5 rounded-full border text-[11px] font-display uppercase tracking-wider transition-colors cursor-pointer shrink-0 ${
                   useLightChrome
                     ? 'border-[#B08D57]/50 text-[#FDFBF7] hover:border-[#DFCA9B] hover:text-[#DFCA9B]'
                     : 'border-[#B08D57]/35 text-[#14110F] dark:text-[#FDFBF7] hover:border-[#6B1D2F] dark:hover:border-[#DFCA9B]'
@@ -203,7 +205,7 @@ export const Header: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsSearchOpen(true)}
-                className={`p-1.5 transition-colors cursor-pointer ${
+                className={`w-9 h-9 flex items-center justify-center rounded-full transition-colors cursor-pointer ${
                   useLightChrome
                     ? 'text-[#FDFBF7]/90 hover:text-[#DFCA9B]'
                     : 'text-[#14110F]/85 dark:text-[#FDFBF7]/85 hover:text-[#6B1D2F] dark:hover:text-[#DFCA9B]'
@@ -217,7 +219,7 @@ export const Header: React.FC = () => {
               {/* Wishlist Link */}
               <Link
                 href={isArabic ? '/ar/wishlist' : '/wishlist'}
-                className={`relative p-1.5 transition-colors cursor-pointer ${
+                className={`relative w-9 h-9 flex items-center justify-center rounded-full transition-colors cursor-pointer ${
                   useLightChrome
                     ? 'text-[#FDFBF7]/90 hover:text-[#DFCA9B]'
                     : 'text-[#14110F]/85 dark:text-[#FDFBF7]/85 hover:text-[#6B1D2F] dark:hover:text-[#DFCA9B]'
@@ -226,16 +228,16 @@ export const Header: React.FC = () => {
               >
                 <Heart size={18} strokeWidth={1.45} />
                 {wishlistCount > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-[#B08D57] text-[#14110F] text-[9px] font-bold flex items-center justify-center">
+                  <span className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-[#B08D57] text-[#14110F] text-[9px] font-bold flex items-center justify-center">
                     {wishlistCount}
                   </span>
                 )}
               </Link>
 
-              {/* Account Link */}
+              {/* Account Link (Desktop Header — also prominently inside Mobile Menu) */}
               <Link
                 href={isArabic ? '/ar/account' : '/account'}
-                className={`p-1.5 transition-colors cursor-pointer ${
+                className={`hidden sm:flex w-9 h-9 items-center justify-center rounded-full transition-colors cursor-pointer ${
                   useLightChrome
                     ? 'text-[#FDFBF7]/90 hover:text-[#DFCA9B]'
                     : 'text-[#14110F]/85 dark:text-[#FDFBF7]/85 hover:text-[#6B1D2F] dark:hover:text-[#DFCA9B]'
@@ -249,7 +251,7 @@ export const Header: React.FC = () => {
               <button
                 type="button"
                 onClick={openCart}
-                className={`relative p-1.5 transition-colors cursor-pointer ${
+                className={`relative w-9 h-9 flex items-center justify-center rounded-full transition-colors cursor-pointer ${
                   useLightChrome
                     ? 'text-[#FDFBF7]/90 hover:text-[#DFCA9B]'
                     : 'text-[#14110F]/85 dark:text-[#FDFBF7]/85 hover:text-[#6B1D2F] dark:hover:text-[#DFCA9B]'
@@ -261,7 +263,7 @@ export const Header: React.FC = () => {
                   <motion.span
                     initial={{ scale: 0 }}
                     animate={{ scale: 1 }}
-                    className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#6B1D2F] text-[#FDFBF7] text-[10px] font-bold flex items-center justify-center border border-[#FDFBF7]/40 shadow-sm"
+                    className="absolute top-0 right-0 w-4 h-4 rounded-full bg-[#6B1D2F] text-[#FDFBF7] text-[10px] font-bold flex items-center justify-center border border-[#FDFBF7]/40 shadow-sm"
                   >
                     {itemCount}
                   </motion.span>
@@ -280,7 +282,7 @@ export const Header: React.FC = () => {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-            className="fixed inset-0 z-50 bg-[#0D0A08] text-[#FDFBF7] flex flex-col justify-between pt-20 pb-10 px-8 md:hidden overflow-hidden"
+            className="fixed inset-0 z-50 bg-[#0D0A08] text-[#FDFBF7] flex flex-col justify-between pt-16 pb-8 px-6 md:hidden overflow-y-auto"
           >
             {/* Top Close Button & Brand Header */}
             <div className="relative z-10 flex items-center justify-between border-b border-[#B08D57]/20 pb-5">
@@ -342,9 +344,23 @@ export const Header: React.FC = () => {
                   <Link
                     href={isArabic ? '/ar/account' : '/account'}
                     onClick={closeMenu}
-                    className="font-display text-3xl sm:text-4xl text-[#FDFBF7] hover:text-[#B08D57] uppercase tracking-wider transition-colors block pb-2 border-b border-[#B08D57]/15"
+                    className="font-display text-2xl sm:text-3xl text-[#FDFBF7] hover:text-[#B08D57] uppercase tracking-wider transition-colors block pb-2.5 border-b border-[#B08D57]/15"
                   >
                     {isArabic ? 'حساب العميل' : 'Account'}
+                  </Link>
+                </motion.div>
+
+                <motion.div
+                  initial={{ opacity: 0, x: isArabic ? 24 : -24 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.34, duration: 0.4 }}
+                >
+                  <Link
+                    href={isArabic ? '/ar/track' : '/track'}
+                    onClick={closeMenu}
+                    className="font-display text-2xl sm:text-3xl text-[#DFCA9B] hover:text-white uppercase tracking-wider transition-colors block pb-2.5 border-b border-[#B08D57]/15"
+                  >
+                    {isArabic ? 'تتبع طلبك' : 'Track Order'}
                   </Link>
                 </motion.div>
               </nav>

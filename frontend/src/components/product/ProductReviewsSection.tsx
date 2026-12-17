@@ -14,6 +14,7 @@ export interface ProductReviewItem {
   body_en?: string;
   body_ar?: string;
   product_slug?: string;
+  verified?: boolean;
 }
 
 interface ProductReviewsSectionProps {
@@ -60,6 +61,7 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
   const [serverReviews, setServerReviews] = useState<ProductReviewItem[]>([]);
   const [reviewName, setReviewName] = useState('');
   const [reviewBody, setReviewBody] = useState('');
+  const [reviewOrderNumber, setReviewOrderNumber] = useState('');
   const [reviewRating, setReviewRating] = useState(5);
   const [submitting, setSubmitting] = useState(false);
   const [reviewSubmitted, setReviewSubmitted] = useState(false);
@@ -125,6 +127,7 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
           body: cleanBody,
           product_id: productId,
           product_slug: productSlug,
+          order_number: reviewOrderNumber.trim() || undefined,
         }),
       });
       const data = await res.json().catch(() => null);
@@ -198,9 +201,17 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
       }`}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="font-display text-xs font-semibold uppercase tracking-wider text-[#14110F] dark:text-[#FBF6EE] truncate">
-          {r.name}
-        </span>
+        <div className="flex items-center gap-1.5 min-w-0">
+          <span className="font-display text-xs font-semibold uppercase tracking-wider text-[#14110F] dark:text-[#FBF6EE] truncate">
+            {r.name}
+          </span>
+          {r.verified && (
+            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 text-[9px] font-semibold shrink-0">
+              <Check size={9} />
+              {isArabic ? 'مشتري موثّق' : 'Verified'}
+            </span>
+          )}
+        </div>
         <StarRating rating={Number(r.rating) || 5} size={12} />
       </div>
       <p
@@ -319,6 +330,14 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
               placeholder={isArabic ? 'الاسم الكريم' : 'Your Name'}
               value={reviewName}
               onChange={(e) => setReviewName(e.target.value)}
+              className="w-full px-4 py-2.5 rounded-xl bg-[#FDFBF7] dark:bg-[#140308] border border-[#B08D57]/30 text-xs text-[#14110F] dark:text-[#FBF6EE] focus:outline-none focus:border-[#B08D57]"
+            />
+
+            <input
+              type="text"
+              placeholder={isArabic ? 'رقم الطلب (اختياري — لشارة مشتري موثّق)' : 'Order # (optional — for Verified badge)'}
+              value={reviewOrderNumber}
+              onChange={(e) => setReviewOrderNumber(e.target.value)}
               className="w-full px-4 py-2.5 rounded-xl bg-[#FDFBF7] dark:bg-[#140308] border border-[#B08D57]/30 text-xs text-[#14110F] dark:text-[#FBF6EE] focus:outline-none focus:border-[#B08D57]"
             />
 

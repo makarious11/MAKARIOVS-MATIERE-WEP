@@ -375,7 +375,7 @@ export const ChristmasThemeOverlay: React.FC = () => {
       {!bannerDismissed && (
         <div
           dir={isArabic ? 'rtl' : 'ltr'}
-          className="fixed top-[88px] left-1/2 -translate-x-1/2 z-[47] px-3.5 py-1.5 rounded-full bg-gradient-to-r from-[#5A1220]/95 via-[#173D2D]/95 to-[#5A1220]/95 border border-[#D4AF37]/60 shadow-lg backdrop-blur-md text-[#FDFBF7] flex items-center gap-2 text-[11px] sm:text-xs font-display tracking-wider whitespace-nowrap max-w-[94vw]"
+          className="fixed top-[66px] sm:top-[78px] left-1/2 -translate-x-1/2 z-[47] px-3 py-1.5 rounded-full bg-gradient-to-r from-[#5A1220]/95 via-[#173D2D]/95 to-[#5A1220]/95 border border-[#D4AF37]/60 shadow-lg backdrop-blur-md text-[#FDFBF7] flex items-center gap-2 text-[10px] sm:text-xs font-display tracking-wider whitespace-nowrap max-w-[92vw]"
         >
           <Sparkles size={13} className="text-[#D4AF37] shrink-0" />
           <span className="truncate">

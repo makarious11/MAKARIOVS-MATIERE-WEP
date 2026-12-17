@@ -11,6 +11,7 @@ import { Footer } from '@/components/layout/Footer';
 import { MiniCart } from '@/components/layout/MiniCart';
 import { LoaderScreen } from '@/components/ui/LoaderScreen';
 import { WhatsAppFloat } from '@/components/ui/WhatsAppFloat';
+import { FirstOrderPopup } from '@/components/ui/FirstOrderPopup';
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
@@ -135,6 +136,7 @@ export default async function RootLayout({
             <main className="flex-1">{children}</main>
             <MiniCart />
             <WhatsAppFloat />
+            <FirstOrderPopup />
             <Footer />
           </Providers>
         </NextIntlClientProvider>

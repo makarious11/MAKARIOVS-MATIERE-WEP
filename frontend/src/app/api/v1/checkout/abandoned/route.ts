@@ -13,6 +13,7 @@ import {
   requireAdmin,
   sanitizeText,
 } from '@/lib/security';
+import { abandonedCheckoutSchema } from '@/lib/schemas';
 
 export const dynamic = 'force-dynamic';
 
@@ -41,20 +42,20 @@ export async function POST(request: Request) {
 
   try {
     const body = await request.json().catch(() => ({}));
-    const rawPhone = sanitizeText(body?.phone || '', 24);
+    const parsed = abandonedCheckoutSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json({ ok: false }, { status: 422 });
+    }
+    const rawPhone = sanitizeText(parsed.data.phone, 24);
     if (!isValidEgyptianPhone(rawPhone)) {
       return NextResponse.json({ ok: false }, { status: 422 });
     }
 
     const normPhone = normalizePhone(rawPhone);
-    const name = sanitizeText(body?.name || '', 80) || 'Patron';
-    const governorate = sanitizeText(body?.governorate || 'Cairo', 50);
-    const subtotal = Math.max(0, Math.round(Number(body?.subtotal) || 0));
-    const itemsSummary = sanitizeText(body?.itemsSummary || '', 240);
-
-    if (subtotal <= 0) {
-      return NextResponse.json({ ok: false }, { status: 422 });
-    }
+    const name = sanitizeText(parsed.data.name, 80) || 'Patron';
+    const governorate = sanitizeText(parsed.data.governorate, 50);
+    const subtotal = Math.round(parsed.data.subtotal);
+    const itemsSummary = sanitizeText(parsed.data.itemsSummary, 240);
 
     const current = readAbandonedCheckouts().filter((c) => normalizePhone(c.phone) !== normPhone);
     const entry: AbandonedCheckoutEntry = {

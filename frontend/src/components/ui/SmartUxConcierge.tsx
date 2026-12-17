@@ -364,7 +364,7 @@ export const SmartUxConcierge: React.FC = () => {
   return (
     <aside
       aria-label={isArabic ? 'مساعد التسوق الذكي' : 'Smart Shopping Concierge'}
-      className="fixed bottom-5 sm:bottom-6 right-5 sm:right-7 z-40 flex flex-col items-end gap-2.5"
+      className="fixed bottom-24 right-4 lg:bottom-6 lg:right-7 z-[45] flex flex-col items-end gap-2.5"
     >
       {/* Calm Compact Proactive Nudge Bubble (Never covers main content) */}
       <AnimatePresence>

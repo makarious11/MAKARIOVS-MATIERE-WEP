@@ -723,7 +723,7 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
               ? 'أكملي طقس أناقتك مع مستخلصات العطور النادرة'
               : 'Pair your lip radiance with our canonical Extraits de Parfum'}
           </p>
-          <div className="pt-2">
+          <div className="pt-2 pb-16 lg:pb-0">
             <Link
               href={isArabic ? '/ar/shop' : '/shop'}
               className="inline-flex items-center gap-2 px-8 py-3.5 rounded-full bg-[#2B171D] text-white hover:bg-[#8C4A5A] font-display text-xs uppercase tracking-widest transition-colors"
@@ -734,6 +734,37 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
           </div>
         </div>
       </section>
+
+      {/* Mobile Sticky 1-Tap Buy Bar (appears after scrolling past hero) */}
+      {scrollY > 360 && (
+        <div
+          dir={isArabic ? 'rtl' : 'ltr'}
+          className="fixed bottom-0 inset-x-0 z-40 lg:hidden px-4 py-3 bg-[#FBF6EE]/95 dark:bg-[#14100E]/95 backdrop-blur-xl border-t border-[#B08D57]/35 shadow-2xl flex items-center justify-between gap-3"
+        >
+          <div className="min-w-0">
+            <span className="text-[11px] font-display text-[#2B171D] dark:text-[#FBF6EE] block truncate">
+              {isArabic ? `ليب جلوس — ${activeShade.name_ar}` : `Lip Gloss — ${activeShade.name_en}`}
+            </span>
+            <span className="text-xs font-semibold text-[#6B0F26] dark:text-[#DFCA9B]">
+              <Price amount={750} />
+            </span>
+          </div>
+          <button
+            type="button"
+            disabled={activeShadeOutOfStock}
+            onClick={() => handleAddToCart(activeShade)}
+            className="px-5 py-3 rounded-full text-white text-xs font-display uppercase tracking-wider flex items-center gap-2 shadow-lg shrink-0 disabled:opacity-50 cursor-pointer"
+            style={activeShadeOutOfStock ? { backgroundColor: '#57534e' } : { backgroundColor: activeShade.hex }}
+          >
+            <ShoppingBag size={14} />
+            <span>
+              {activeShadeOutOfStock
+                ? isArabic ? 'نفذت الكمية' : 'Sold Out'
+                : isArabic ? 'أضف للحقيبة' : 'Add to Bag'}
+            </span>
+          </button>
+        </div>
+      )}
     </div>
   );
 }

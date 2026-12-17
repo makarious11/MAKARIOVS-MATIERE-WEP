@@ -12,6 +12,15 @@ export const reviewBodySchema = z.object({
   body: trimmed(3, 1000),
   rating: z.coerce.number().int().min(1).max(5).default(5),
   product_slug: z.string().trim().max(120).optional(),
+  order_number: z.string().trim().max(40).optional(),
+});
+
+export const abandonedCheckoutSchema = z.object({
+  phone: trimmed(8, 24),
+  name: z.string().trim().max(80).optional().default('Patron'),
+  governorate: z.string().trim().max(50).optional().default('Cairo'),
+  subtotal: z.coerce.number().positive().max(10_000_000),
+  itemsSummary: z.string().trim().max(240).optional().default(''),
 });
 
 export const contactBodySchema = z.object({

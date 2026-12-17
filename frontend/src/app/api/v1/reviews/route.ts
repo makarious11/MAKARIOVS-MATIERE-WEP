@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import {
   getServerCatalog,
+  getServerOrders,
   getServerReviews,
   addServerReview,
   deleteServerReview,
@@ -74,6 +75,10 @@ export async function POST(request: Request) {
     const bodyText = sanitizeText(parsed.data.body, 1000);
     const rating = parsed.data.rating;
     const slug = sanitizeSlug(parsed.data.product_slug) || 'la-fleur-du-nil';
+    const orderNumber = sanitizeText(parsed.data.order_number || '', 40).toUpperCase();
+    const isVerifiedBuyer = Boolean(
+      orderNumber && getServerOrders().some((o) => o.id.toUpperCase() === orderNumber)
+    );
 
     if (!isAdmin && (looksLikeSpam(name) || looksLikeSpam(bodyText))) {
       return NextResponse.json(
@@ -108,9 +113,10 @@ export async function POST(request: Request) {
         body_ar: bodyText,
         body_en: bodyText,
         product_id: targetProduct.id,
+        verified: isVerifiedBuyer,
       });
       void sendTelegramOwnerMessage(
-        `📝 تقييم جديد بانتظار موافقتك\nالمنتج: ${targetProduct.name_ar || targetProduct.name_en}\nالتقييم: ${'⭐'.repeat(rating)}\nالاسم: ${name}\n"${bodyText.slice(0, 300)}"\n\nراجعه من الأدمن ← نظرة عامة ← التقييمات المعلقة (#${pending.id}).`
+        `📝 تقييم جديد بانتظار موافقتك${isVerifiedBuyer ? ' (✅ مشتري موثّق)' : ''}\nالمنتج: ${targetProduct.name_ar || targetProduct.name_en}\nالتقييم: ${'⭐'.repeat(rating)}\nالاسم: ${name}\n"${bodyText.slice(0, 300)}"\n\nراجعه من الأدمن ← نظرة عامة ← التقييمات المعلقة (#${pending.id}).`
       ).catch(() => {});
       return NextResponse.json({
         success: true,
@@ -125,6 +131,7 @@ export async function POST(request: Request) {
       body_ar: bodyText,
       body_en: bodyText,
       product_id: targetProduct.id,
+      verified: isVerifiedBuyer || isAdmin,
     });
 
     return NextResponse.json({
