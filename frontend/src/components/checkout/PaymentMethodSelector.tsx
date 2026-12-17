@@ -68,7 +68,35 @@ export const PaymentMethodSelector: React.FC<PaymentMethodSelectorProps> = ({
     integrityVerified: true,
   });
 
+  const [enabledMethods, setEnabledMethods] = useState({
+    cod: true,
+    instapay: true,
+    vodafone_cash: true,
+    card: true,
+  });
+
   useEffect(() => {
+    fetch('/api/v1/store-settings', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        const pm = json?.data?.enabledPaymentMethods;
+        if (pm) {
+          const next = {
+            cod: pm.cod !== false,
+            instapay: pm.instapay !== false,
+            vodafone_cash: pm.vodafone_cash !== false,
+            card: pm.card !== false,
+          };
+          setEnabledMethods(next);
+          if (!next[method]) {
+            const firstEnabled = (['cod', 'instapay', 'vodafone_cash', 'card'] as const).find((k) => next[k]) || 'cod';
+            onChange(firstEnabled);
+            onProofChange(null);
+          }
+        }
+      })
+      .catch(() => {});
+
     fetch('/api/v1/payments/receiver-settings', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((json) => {
@@ -216,6 +244,7 @@ export const PaymentMethodSelector: React.FC<PaymentMethodSelectorProps> = ({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {/* Cash On Delivery */}
+        {enabledMethods.cod && (
         <button
           type="button"
           onClick={() => {
@@ -249,8 +278,10 @@ export const PaymentMethodSelector: React.FC<PaymentMethodSelectorProps> = ({
             </p>
           </div>
         </button>
+        )}
 
         {/* InstaPay */}
+        {enabledMethods.instapay && (
         <button
           type="button"
           onClick={() => {
@@ -284,8 +315,10 @@ export const PaymentMethodSelector: React.FC<PaymentMethodSelectorProps> = ({
             </p>
           </div>
         </button>
+        )}
 
         {/* Smart Wallets / Vodafone Cash */}
+        {enabledMethods.vodafone_cash && (
         <button
           type="button"
           onClick={() => {
@@ -319,8 +352,10 @@ export const PaymentMethodSelector: React.FC<PaymentMethodSelectorProps> = ({
             </p>
           </div>
         </button>
+        )}
 
         {/* Local Egyptian Cards — Paymob Egypt (Visa / Mastercard / Meeza) */}
+        {enabledMethods.card && (
         <button
           type="button"
           onClick={() => {
@@ -354,6 +389,7 @@ export const PaymentMethodSelector: React.FC<PaymentMethodSelectorProps> = ({
             </p>
           </div>
         </button>
+        )}
       </div>
 
       {/* Transfer Instructions + Mandatory Zero-Storage Screenshot OCR for InstaPay / Vodafone Cash */}

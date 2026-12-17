@@ -343,7 +343,19 @@ export const POST = withSentinel('/api/v1/orders', 'backend', async (request: Re
           g.name_en.toLowerCase() === governorate.toLowerCase() ||
           g.name_ar === governorate
       ) || EGYPT_GOVERNORATES[0];
-    const freeShippingThreshold = getStoreSettings().freeShippingThresholdEgp;
+    const storeSettings = getStoreSettings();
+    const pmKey = payment_method as keyof typeof storeSettings.enabledPaymentMethods;
+    if (storeSettings.enabledPaymentMethods && storeSettings.enabledPaymentMethods[pmKey] === false) {
+      return NextResponse.json(
+        {
+          message: 'This payment method is currently disabled. Please choose another available method.',
+          message_ar: 'طريقة الدفع المختارة غير متاحة حالياً، يرجى اختيار طريقة دفع أخرى.',
+        },
+        { status: 422 }
+      );
+    }
+
+    const freeShippingThreshold = storeSettings.freeShippingThresholdEgp;
     const shippingFee =
       freeShippingThreshold > 0 && recalculatedSubtotal >= freeShippingThreshold
         ? 0

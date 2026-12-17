@@ -8,6 +8,14 @@ export const dynamic = 'force-dynamic';
 const storeSettingsSchema = z.object({
   freeShippingThresholdEgp: z.coerce.number().min(0).max(100_000).optional(),
   upsellProductSlug: z.string().trim().max(120).optional(),
+  enabledPaymentMethods: z
+    .object({
+      cod: z.boolean().optional(),
+      instapay: z.boolean().optional(),
+      vodafone_cash: z.boolean().optional(),
+      card: z.boolean().optional(),
+    })
+    .optional(),
 });
 
 export async function GET() {
@@ -39,6 +47,7 @@ export async function POST(request: Request) {
     const saved = saveStoreSettings({
       freeShippingThresholdEgp: parsed.data.freeShippingThresholdEgp,
       upsellProductSlug: cleanUpsell,
+      enabledPaymentMethods: parsed.data.enabledPaymentMethods as any,
     });
 
     return NextResponse.json({
