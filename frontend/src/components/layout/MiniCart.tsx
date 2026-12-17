@@ -263,9 +263,41 @@ export const MiniCart: React.FC = () => {
                             {item.variant.size_ml} ml
                           </span>
                         </p>
-                        <div className="font-display text-xs font-semibold text-[#14110F] dark:text-[#FDFBF7] mt-1">
-                          <Price amount={item.variant.price * item.quantity} />
-                        </div>
+                        {(() => {
+                          const liveProd = liveProducts.find((p) => p.slug === item.product.slug);
+                          const liveVar =
+                            liveProd?.variants?.find((v) => v.id === item.variant.id || v.size_ml === item.variant.size_ml) ||
+                            liveProd?.variants?.[0];
+                          const compareAt =
+                            (typeof item.variant.compare_at_price === 'number' && item.variant.compare_at_price > item.variant.price
+                              ? item.variant.compare_at_price
+                              : null) ||
+                            (typeof liveVar?.compare_at_price === 'number' && liveVar.compare_at_price > item.variant.price
+                              ? liveVar.compare_at_price
+                              : null);
+                          const itemSavings = compareAt ? (compareAt - item.variant.price) * item.quantity : 0;
+                          return (
+                            <div className="flex flex-wrap items-baseline gap-2 mt-1">
+                              <span className="font-display text-xs font-semibold text-[#14110F] dark:text-[#FDFBF7]">
+                                <Price amount={item.variant.price * item.quantity} />
+                              </span>
+                              {compareAt && (
+                                <span className="text-[11px] text-stone-400 line-through decoration-stone-400/80">
+                                  <Price amount={compareAt * item.quantity} />
+                                </span>
+                              )}
+                              {itemSavings > 0 && (
+                                <span className="text-[10px] font-display px-2 py-0.5 rounded-full bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 font-semibold">
+                                  {isArabic ? (
+                                    <>وفر <Price amount={itemSavings} /></>
+                                  ) : (
+                                    <>Save <Price amount={itemSavings} /></>
+                                  )}
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })()}
 
                         {/* Stepper */}
                         <div className="flex items-center gap-3 mt-2">
@@ -319,9 +351,25 @@ export const MiniCart: React.FC = () => {
                         <h5 className="font-display text-xs text-[#14110F] dark:text-[#FBF6EE] truncate">
                           {isArabic ? upsellProduct.name_ar : upsellProduct.name_en}
                         </h5>
-                        <span className="text-[11px] font-semibold text-[#6B0F26] dark:text-[#DFCA9B]">
-                          <Price amount={upsellVariant.price} />
-                        </span>
+                        <div className="flex flex-wrap items-baseline gap-1.5 mt-0.5">
+                          <span className="text-[11px] font-semibold text-[#6B0F26] dark:text-[#DFCA9B]">
+                            <Price amount={upsellVariant.price} />
+                          </span>
+                          {upsellVariant.compare_at_price && upsellVariant.compare_at_price > upsellVariant.price && (
+                            <>
+                              <span className="text-[10px] text-stone-400 line-through decoration-stone-400/80">
+                                <Price amount={upsellVariant.compare_at_price} />
+                              </span>
+                              <span className="text-[9px] font-display px-1.5 py-0.5 rounded-full bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 font-semibold">
+                                {isArabic ? (
+                                  <>وفر <Price amount={upsellVariant.compare_at_price - upsellVariant.price} /></>
+                                ) : (
+                                  <>Save <Price amount={upsellVariant.compare_at_price - upsellVariant.price} /></>
+                                )}
+                              </span>
+                            </>
+                          )}
+                        </div>
                       </div>
                       <button
                         type="button"
@@ -385,6 +433,30 @@ export const MiniCart: React.FC = () => {
                       <span>-<Price amount={discount} /></span>
                     </div>
                   )}
+                  {(() => {
+                    const productSavings = items.reduce((acc, it) => {
+                      const liveProd = liveProducts.find((p) => p.slug === it.product.slug);
+                      const liveVar =
+                        liveProd?.variants?.find((v) => v.id === it.variant.id || v.size_ml === it.variant.size_ml) ||
+                        liveProd?.variants?.[0];
+                      const cmp =
+                        (typeof it.variant.compare_at_price === 'number' && it.variant.compare_at_price > it.variant.price
+                          ? it.variant.compare_at_price
+                          : null) ||
+                        (typeof liveVar?.compare_at_price === 'number' && liveVar.compare_at_price > it.variant.price
+                          ? liveVar.compare_at_price
+                          : null);
+                      return acc + (cmp ? (cmp - it.variant.price) * it.quantity : 0);
+                    }, 0);
+                    const totalSavings = productSavings + discount;
+                    if (totalSavings <= 0) return null;
+                    return (
+                      <div className="flex justify-between text-emerald-700 dark:text-emerald-400 font-semibold">
+                        <span>{isArabic ? 'إجمالي التوفير' : 'Total Savings'}</span>
+                        <span><Price amount={totalSavings} /></span>
+                      </div>
+                    );
+                  })()}
                   <div className="flex justify-between text-[#14110F] dark:text-[#FDFBF7] font-bold text-sm pt-2 border-t border-[#B08D57]/30">
                     <span>{isArabic ? 'الإجمالي التقديري' : 'Total'}</span>
                     <Price amount={total} />
