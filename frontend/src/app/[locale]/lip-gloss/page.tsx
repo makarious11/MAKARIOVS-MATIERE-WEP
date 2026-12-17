@@ -339,6 +339,17 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
                 </span>
               </button>
             </div>
+
+            {!activeShadeOutOfStock && getProductTotalStock(activeCatalogProduct) <= 10 && (
+              <div className="flex items-center justify-center lg:justify-start gap-2 text-xs font-medium text-[#8B1835] dark:text-[#F5B0C2]">
+                <span className="w-2 h-2 rounded-full bg-[#8B1835] dark:bg-[#F5B0C2] animate-pulse" />
+                <span>
+                  {isArabic
+                    ? `متبقي ${getProductTotalStock(activeCatalogProduct)} قطع فقط من درجة ${activeShade.name_ar} — اطلبي الآن`
+                    : `Only ${getProductTotalStock(activeCatalogProduct)} left of ${activeShade.name_en} — order soon`}
+                </span>
+              </div>
+            )}
           </div>
 
           {/* Right Column: 3D Parallax Rotating Bottle Showcase */}

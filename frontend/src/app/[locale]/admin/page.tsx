@@ -87,6 +87,7 @@ import {
   PatronWithStats,
 } from '@/lib/patronAuth';
 import { WaxSeal } from '@/components/ui/WaxSeal';
+import { PendingReviewsPanel } from '@/components/admin/PendingReviewsPanel';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 
 export default function AdminDashboardPage() {
@@ -2867,6 +2868,7 @@ export default function AdminDashboardPage() {
           {/* TAB 5: FINANCIAL INSIGHTS & REAL STATS */}
           {activeTab === 'overview' && (
           <div className="space-y-8">
+            <PendingReviewsPanel isArabic={isArabic} />
             {/* Top Stats Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <button

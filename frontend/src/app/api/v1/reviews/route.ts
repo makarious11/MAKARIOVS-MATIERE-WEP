@@ -1,5 +1,14 @@
 import { NextResponse } from 'next/server';
-import { getServerCatalog, getServerReviews, addServerReview, deleteServerReview } from '@/lib/serverDb';
+import {
+  getServerCatalog,
+  getServerReviews,
+  addServerReview,
+  deleteServerReview,
+  addPendingReview,
+  approvePendingReview,
+  getPendingReviews,
+  rejectPendingReview,
+} from '@/lib/serverDb';
 import {
   checkRateLimit,
   getClientIp,
@@ -7,7 +16,9 @@ import {
   requireAdmin,
   sanitizeSlug,
   sanitizeText,
+  verifyAdminFromRequest,
 } from '@/lib/security';
+import { sendTelegramOwnerMessage } from '@/lib/sentinel';
 import { looksLikeSpam, reviewBodySchema } from '@/lib/schemas';
 
 export const dynamic = 'force-dynamic';
@@ -15,6 +26,14 @@ export const dynamic = 'force-dynamic';
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
+
+    // Admin-only: moderation queue
+    if (searchParams.get('pending') === '1') {
+      const denied = requireAdmin(request, 'List Pending Reviews');
+      if (denied) return denied;
+      return NextResponse.json({ success: true, pending: getPendingReviews() });
+    }
+
     const slug = sanitizeSlug(searchParams.get('product_slug')) || undefined;
     const reviews = getServerReviews(slug);
 
@@ -34,8 +53,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ message: 'Access denied' }, { status: 403 });
   }
 
-  // Rate limit review spam (max 4 reviews per hour per IP)
-  const rl = checkRateLimit(`reviews_post_${ip}`, 4, 60 * 60 * 1000);
+  const isAdmin = verifyAdminFromRequest(request).authenticated;
+
+  // Rate limit review spam (max 4 reviews per hour per IP) — admins are exempt
+  const rl = isAdmin ? { allowed: true, retryAfterSeconds: 0 } : checkRateLimit(`reviews_post_${ip}`, 4, 60 * 60 * 1000);
   if (!rl.allowed) {
     return NextResponse.json(
       { message: `Too many review submissions. Wait ${rl.retryAfterSeconds}s.` },
@@ -54,7 +75,7 @@ export async function POST(request: Request) {
     const rating = parsed.data.rating;
     const slug = sanitizeSlug(parsed.data.product_slug) || 'la-fleur-du-nil';
 
-    if (looksLikeSpam(name) || looksLikeSpam(bodyText)) {
+    if (!isAdmin && (looksLikeSpam(name) || looksLikeSpam(bodyText))) {
       return NextResponse.json(
         { message: 'Links, emails and phone numbers are not allowed in reviews' },
         { status: 422 }
@@ -62,7 +83,7 @@ export async function POST(request: Request) {
     }
 
     const normalized = bodyText.trim().toLowerCase();
-    const duplicate = getServerReviews(slug).some(
+    const duplicate = !isAdmin && getServerReviews(slug).some(
       (r) => (r.body_ar || r.body_en || '').trim().toLowerCase() === normalized
     );
     if (duplicate) {
@@ -77,6 +98,25 @@ export async function POST(request: Request) {
     const targetProduct = catalog.find((p) => p.slug === slug && p.is_hidden !== true);
     if (!targetProduct) {
       return NextResponse.json({ message: 'Target product not found' }, { status: 404 });
+    }
+
+    // Public reviews are moderated: queued until the owner approves them.
+    if (!isAdmin) {
+      const pending = addPendingReview(slug, {
+        name,
+        rating,
+        body_ar: bodyText,
+        body_en: bodyText,
+        product_id: targetProduct.id,
+      });
+      void sendTelegramOwnerMessage(
+        `📝 تقييم جديد بانتظار موافقتك\nالمنتج: ${targetProduct.name_ar || targetProduct.name_en}\nالتقييم: ${'⭐'.repeat(rating)}\nالاسم: ${name}\n"${bodyText.slice(0, 300)}"\n\nراجعه من الأدمن ← نظرة عامة ← التقييمات المعلقة (#${pending.id}).`
+      ).catch(() => {});
+      return NextResponse.json({
+        success: true,
+        pending: true,
+        message: 'Thank you! Your review will appear after a quick moderation.',
+      });
     }
 
     const result = addServerReview(slug, {
@@ -96,6 +136,31 @@ export async function POST(request: Request) {
   } catch (err) {
     void err;
     return NextResponse.json({ message: 'Internal server error' }, { status: 500 });
+  }
+}
+
+export async function PATCH(request: Request) {
+  const denied = requireAdmin(request, 'Moderate Product Review');
+  if (denied) return denied;
+
+  try {
+    const body = await request.json();
+    const id = Number(body?.id);
+    const action = body?.action;
+    if (!Number.isFinite(id) || (action !== 'approve' && action !== 'reject')) {
+      return NextResponse.json({ message: 'Valid id and action (approve|reject) are required' }, { status: 422 });
+    }
+
+    if (action === 'reject') {
+      const ok = rejectPendingReview(id);
+      return NextResponse.json({ success: ok }, { status: ok ? 200 : 404 });
+    }
+
+    const result = approvePendingReview(id);
+    if (!result) return NextResponse.json({ message: 'Pending review not found' }, { status: 404 });
+    return NextResponse.json({ success: true, review: result.review, product: result.product });
+  } catch {
+    return NextResponse.json({ message: 'Error moderating review' }, { status: 500 });
   }
 }
 

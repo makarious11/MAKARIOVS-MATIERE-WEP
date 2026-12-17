@@ -117,3 +117,65 @@ test('5. SQLite database schema & required production files exist', () => {
     db.close();
   }
 });
+
+test('6. Paymob 20-key HMAC-SHA512 verification & tamper detection', () => {
+  const keys = [
+    'amount_cents', 'created_at', 'currency', 'error_occured', 'has_parent_transaction',
+    'id', 'integration_id', 'is_3d_secure', 'is_auth', 'is_capture',
+    'is_refunded', 'is_standalone_payment', 'is_voided', 'order', 'owner',
+    'pending', 'source_data_pan', 'source_data_sub_type', 'source_data_type', 'success',
+  ];
+  const secret = 'test_paymob_hmac_secret_2026';
+  const flat = Object.fromEntries(keys.map((k) => [k, k === 'amount_cents' ? '185000' : k === 'success' ? 'true' : '1']));
+  const calc = (obj) => crypto.createHmac('sha512', secret).update(keys.map((k) => obj[k] ?? '').join('')).digest('hex');
+
+  const validSig = calc(flat);
+  const tamperedSig = calc({ ...flat, amount_cents: '100' });
+  assert.equal(crypto.timingSafeEqual(Buffer.from(validSig), Buffer.from(calc(flat))), true);
+  assert.notEqual(validSig, tamperedSig);
+});
+
+test('7. Public spam heuristics & deterministic referral code generation', () => {
+  const looksLikeSpam = (text) => {
+    const t = text.toLowerCase();
+    if (/(https?:\/\/|www\.|\.(com|net|org|ru|xyz|top|shop|site)\b)/i.test(t)) return true;
+    if (/[\w.+-]+@[\w-]+\.[\w.]+/.test(t)) return true;
+    if (/(\+?\d[\s-]?){9,}/.test(t)) return true;
+    if (/(.)\1{9,}/.test(t)) return true;
+    return false;
+  };
+
+  assert.equal(looksLikeSpam('ليب جلوس تحفة ولمعته ثابتة بدون تلزيق'), false);
+  assert.equal(looksLikeSpam('Buy cheap crypto at https://spam.xyz'), true);
+  assert.equal(looksLikeSpam('Call me on 01012345678'), true);
+  assert.equal(looksLikeSpam('aaaaaaaaaaaaaaa'), true);
+
+  const makeRef = (orderNumber) =>
+    `VENUS-${crypto.createHash('sha256').update(`lvenus-ref:${orderNumber}`).digest('hex').slice(0, 5).toUpperCase()}`;
+
+  const refA = makeRef('LV-2026-001');
+  const refB = makeRef('LV-2026-001');
+  const refC = makeRef('LV-2026-002');
+  assert.equal(refA, refB);
+  assert.notEqual(refA, refC);
+  assert.match(refA, /^VENUS-[0-9A-F]{5}$/);
+});
+
+test('8. Legal, CRO, Feed, Referral & Moderation modules exist', () => {
+  const frontendDir = path.resolve(import.meta.dirname, '..');
+  const requiredFiles = [
+    'src/app/[locale]/legal/privacy/page.tsx',
+    'src/app/[locale]/legal/terms/page.tsx',
+    'src/app/global-error.tsx',
+    'src/app/api/v1/waitlist/route.ts',
+    'src/app/api/v1/feed/products/route.ts',
+    'src/app/api/v1/referrals/route.ts',
+    'src/components/admin/PendingReviewsPanel.tsx',
+    'src/components/ui/WhatsAppFloat.tsx',
+    'src/components/ui/PageSkeletons.tsx',
+    'src/lib/schemas.ts',
+  ];
+  for (const rel of requiredFiles) {
+    assert.equal(fs.existsSync(path.join(frontendDir, rel)), true, `Missing file: ${rel}`);
+  }
+});

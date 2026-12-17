@@ -302,6 +302,90 @@ export function deleteServerReview(slug: string, reviewId: number): PerfumeData 
   return updatedProduct;
 }
 
+// ------------------------------------------
+// 2b. Pending (moderated) public reviews
+// Public submissions are stored here and only published after admin approval.
+// ------------------------------------------
+export interface PendingReview extends ServerReview {
+  submitted_at: string;
+}
+
+const PENDING_REVIEWS_FILE = () => path.join(resolveDataDir(), 'pending_reviews.json');
+const PENDING_REVIEWS_KEY = 'pending_reviews';
+const MAX_PENDING_REVIEWS = 200;
+
+function readPendingReviews(): PendingReview[] {
+  const db = getSqlDb();
+  if (db) {
+    try {
+      const row = db.prepare('SELECT value_json FROM security_kv WHERE key = ?').get(PENDING_REVIEWS_KEY);
+      const parsed = row?.value_json ? JSON.parse(row.value_json) : [];
+      return Array.isArray(parsed) ? (parsed as PendingReview[]) : [];
+    } catch {
+      return [];
+    }
+  }
+  return readJsonFile<PendingReview[]>(PENDING_REVIEWS_FILE(), []);
+}
+
+function writePendingReviews(list: PendingReview[]): void {
+  const trimmed = list.slice(0, MAX_PENDING_REVIEWS);
+  const db = getSqlDb();
+  if (db) {
+    db.prepare('INSERT OR REPLACE INTO security_kv (key, value_json, updated_at) VALUES (?, ?, ?)').run(
+      PENDING_REVIEWS_KEY,
+      JSON.stringify(trimmed),
+      new Date().toISOString()
+    );
+    return;
+  }
+  writeJsonFile(PENDING_REVIEWS_FILE(), trimmed);
+}
+
+export function getPendingReviews(): PendingReview[] {
+  return readPendingReviews();
+}
+
+export function addPendingReview(
+  slug: string,
+  review: { name: string; rating: number; body_ar: string; body_en: string; product_id?: number | string }
+): PendingReview {
+  const pending: PendingReview = {
+    id: Date.now() * 1000 + Math.floor(Math.random() * 1000),
+    product_slug: slug,
+    product_id: review.product_id,
+    name: review.name.trim(),
+    rating: Math.min(5, Math.max(1, Number(review.rating) || 5)),
+    date: new Date().toISOString().split('T')[0],
+    body_en: review.body_en.trim(),
+    body_ar: review.body_ar.trim(),
+    submitted_at: new Date().toISOString(),
+  };
+  writePendingReviews([pending, ...readPendingReviews()]);
+  return pending;
+}
+
+export function approvePendingReview(id: number): { product: PerfumeData | null; review: ServerReview } | null {
+  const list = readPendingReviews();
+  const target = list.find((r) => r.id === id);
+  if (!target) return null;
+  writePendingReviews(list.filter((r) => r.id !== id));
+  return addServerReview(target.product_slug, {
+    name: target.name,
+    rating: target.rating,
+    body_ar: target.body_ar,
+    body_en: target.body_en,
+    product_id: target.product_id,
+  });
+}
+
+export function rejectPendingReview(id: number): boolean {
+  const list = readPendingReviews();
+  if (!list.some((r) => r.id === id)) return false;
+  writePendingReviews(list.filter((r) => r.id !== id));
+  return true;
+}
+
 // ==========================================
 // 3. Orders Persistence (Indexed ACID Table)
 // ==========================================

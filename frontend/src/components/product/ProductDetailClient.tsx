@@ -498,6 +498,17 @@ export function ProductDetailClient({
                 )}
               </div>
 
+              {(selectedVariant.stock ?? 0) > 0 && (selectedVariant.stock ?? 0) <= 10 && (
+                <div className="flex items-center justify-center sm:justify-start gap-2 text-xs font-medium text-[#8B1835] dark:text-[#F5B0C2] pt-1">
+                  <span className="w-2 h-2 rounded-full bg-[#8B1835] dark:bg-[#F5B0C2] animate-pulse" />
+                  <span>
+                    {isArabic
+                      ? `متبقي ${selectedVariant.stock} قطع فقط في المخزون الحالي — اطلب الآن قبل النفاد`
+                      : `Only ${selectedVariant.stock} left in stock — order soon`}
+                  </span>
+                </div>
+              )}
+
               <div className="flex items-center justify-center gap-2 text-xs text-[#8C6E3D] pt-1 font-sans">
                 <Check size={14} className="text-[#6B0F26]" />
                 <span>

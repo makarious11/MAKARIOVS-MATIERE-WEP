@@ -63,6 +63,7 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
   const [reviewRating, setReviewRating] = useState(5);
   const [submitting, setSubmitting] = useState(false);
   const [reviewSubmitted, setReviewSubmitted] = useState(false);
+  const [reviewPending, setReviewPending] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const fetchServerReviews = async () => {
@@ -127,6 +128,20 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
         }),
       });
       const data = await res.json().catch(() => null);
+
+      // Moderated: accepted but waiting for owner approval
+      if (res.ok && data?.pending) {
+        setReviewPending(true);
+        setReviewSubmitted(true);
+        setReviewName('');
+        setReviewBody('');
+        setReviewRating(5);
+        setTimeout(() => {
+          setReviewSubmitted(false);
+          setReviewPending(false);
+        }, 8000);
+        return;
+      }
 
       if (!res.ok || !data?.review) {
         setErrorMsg(
@@ -267,7 +282,11 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
           <div className="p-4 rounded-xl bg-[#B08D57]/20 border border-[#B08D57] text-xs font-display text-[#14110F] dark:text-[#DFCA9B] flex items-center gap-2">
             <Check size={16} className="text-[#6B0F26] dark:text-[#DFCA9B]" />
             <span>
-              {isArabic
+              {reviewPending
+                ? isArabic
+                  ? 'شكراً لك! تقييمك وصل وسيظهر بعد مراجعة سريعة من فريق الدار.'
+                  : 'Thank you! Your review was received and will appear after a quick moderation.'
+                : isArabic
                 ? 'تم نشر تقييمك وحفظه بنجاح في أرشيف الدار!'
                 : 'Your review has been published and saved to the maison archive.'}
             </span>

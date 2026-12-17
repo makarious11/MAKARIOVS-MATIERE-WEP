@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles, X, Check, Bell } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { PerfumeData, ProductVariant } from '@/lib/catalog';
+import { trackCommerceEvent } from '@/lib/analytics';
 
 interface WaitingListModalProps {
   isOpen: boolean;
@@ -26,12 +27,37 @@ export const WaitingListModal: React.FC<WaitingListModalProps> = ({
   const pathname = usePathname();
   const isArabic = pathname ? pathname.startsWith('/ar') : false;
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name || !contact) return;
+  const [submitting, setSubmitting] = useState(false);
 
-    const code = `LV-VIP-${Math.floor(100000 + Math.random() * 900000)}`;
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim() || !contact.trim() || submitting) return;
+    setSubmitting(true);
+
+    let code = `LV-VIP-${Math.floor(100000 + Math.random() * 900000)}`;
+    try {
+      const res = await fetch('/api/v1/waitlist', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          product_slug: product.slug,
+          product_name: product.name_ar || product.name_en,
+          variant_size: variant.size_ml || 0,
+          client_name: name.trim(),
+          client_contact: contact.trim(),
+        }),
+      });
+      const json = await res.json().catch(() => null);
+      if (res.ok && json?.code) {
+        code = json.code;
+      }
+    } catch {}
+
     setReservationCode(code);
+    trackCommerceEvent('Lead', {
+      content_name: product.name_en,
+      content_ids: [product.slug],
+    });
 
     try {
       const existing = JSON.parse(localStorage.getItem('lvenus_waitlist_entries') || '[]');
@@ -47,6 +73,7 @@ export const WaitingListModal: React.FC<WaitingListModalProps> = ({
       localStorage.setItem('lvenus_waitlist_entries', JSON.stringify(existing));
     } catch {}
 
+    setSubmitting(false);
     setIsSubmitted(true);
   };
 
@@ -136,9 +163,12 @@ export const WaitingListModal: React.FC<WaitingListModalProps> = ({
 
                   <button
                     type="submit"
-                    className="w-full mt-2 py-3 px-6 rounded-full bg-[#6B0F26] hover:bg-[#8B1835] text-[#FBF6EE] text-xs font-display uppercase tracking-widest transition-all cursor-pointer shadow-lg"
+                    disabled={submitting}
+                    className="w-full mt-2 py-3 px-6 rounded-full bg-[#6B0F26] hover:bg-[#8B1835] disabled:opacity-60 text-[#FBF6EE] text-xs font-display uppercase tracking-widest transition-all cursor-pointer shadow-lg"
                   >
-                    {isArabic ? 'تأكيد أولوية الحجز' : 'Request Private Allocation'}
+                    {submitting
+                      ? isArabic ? 'جاري التسجيل...' : 'Reserving...'
+                      : isArabic ? 'تأكيد أولوية الحجز' : 'Request Private Allocation'}
                   </button>
                 </form>
               </div>
