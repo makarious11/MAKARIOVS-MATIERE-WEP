@@ -23,11 +23,11 @@ export const CollectionSection: React.FC<CollectionSectionProps> = ({ isArabic =
 
     syncCategories();
 
-    // Fetch live categories from server
-    fetch('/api/v1/categories')
+    // Fetch live active categories from server
+    fetch('/api/v1/categories', { cache: 'no-store' })
       .then((res) => res.json())
       .then((json) => {
-        if (json?.data && Array.isArray(json.data) && json.data.length > 0) {
+        if (json?.data && Array.isArray(json.data)) {
           setCategories(json.data);
           localStorage.setItem('lvenus_custom_categories', JSON.stringify(json.data));
         }
@@ -143,6 +143,13 @@ export const CollectionSection: React.FC<CollectionSectionProps> = ({ isArabic =
     },
   ];
 
+  const activeCategorySlugs = new Set(
+    categories.filter((c) => c.is_active !== false).map((c) => c.slug)
+  );
+  const visibleCatalogLines = catalogLines.filter((line) => activeCategorySlugs.has(line.slug));
+
+  if (visibleCatalogLines.length === 0) return null;
+
   return (
     <section
       id="collection-section"
@@ -190,9 +197,9 @@ export const CollectionSection: React.FC<CollectionSectionProps> = ({ isArabic =
           </div>
         </div>
 
-        {/* 4 Category Showcase Cards Grid */}
+        {/* Category Showcase Cards Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-10">
-          {catalogLines.map((cat, idx) => (
+          {visibleCatalogLines.map((cat, idx) => (
             <motion.div
               key={cat.id}
               initial={{ opacity: 0, y: 30 }}

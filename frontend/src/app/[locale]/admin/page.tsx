@@ -914,13 +914,23 @@ export default function AdminDashboardPage() {
     refreshSecurity();
     refreshVault();
 
-    // 1. Sync server catalog (including hidden items for admin control)
-    fetch('/api/v1/products?include_hidden=true')
+    // 1. Sync server catalog & categories (including hidden/inactive items for admin control)
+    fetch('/api/v1/products?include_hidden=true', { cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : null))
       .then((json) => {
-        if (json?.data && Array.isArray(json.data) && json.data.length > 0) {
+        if (json?.data && Array.isArray(json.data)) {
           setProducts(json.data);
           localStorage.setItem('lvenus_custom_catalog', JSON.stringify(json.data));
+        }
+      })
+      .catch(() => {});
+
+    fetch('/api/v1/categories?include_inactive=true', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (json?.data && Array.isArray(json.data)) {
+          setCategories(json.data);
+          localStorage.setItem('lvenus_custom_categories', JSON.stringify(json.data));
         }
       })
       .catch(() => {});

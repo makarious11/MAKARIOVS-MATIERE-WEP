@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getServerCatalog, saveServerProduct, deleteServerProduct } from '@/lib/serverDb';
+import { getServerCatalog, getServerCategories, saveServerProduct, deleteServerProduct } from '@/lib/serverDb';
 import { withSentinel } from '@/lib/sentinel';
 import {
   isSafeAssetUrl,
@@ -24,7 +24,14 @@ export const GET = withSentinel('/api/v1/products', 'backend', async (request: R
     let list = getServerCatalog();
 
     if (!includeHidden) {
-      list = list.filter((p) => p.is_hidden !== true);
+      const inactiveCategorySlugs = new Set(
+        getServerCategories()
+          .filter((c) => c.is_active === false)
+          .map((c) => c.slug)
+      );
+      list = list.filter(
+        (p) => p.is_hidden !== true && !inactiveCategorySlugs.has(p.category_slug || 'parfums')
+      );
     }
 
     if (family && family !== 'all') {

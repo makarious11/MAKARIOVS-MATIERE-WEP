@@ -17,9 +17,8 @@ export async function GET(request: Request) {
       searchParams.get('include_inactive') === 'true' && verifyAdminFromRequest(request).authenticated;
 
     let list = getServerCategories();
-    if (!includeInactive && !verifyAdminFromRequest(request).authenticated) {
-      // Public visitors still get categories list; inactive atelier preview categories stay marked is_active: false
-      // Keep compatible with CollectionSection while protecting admin write ops
+    if (!includeInactive) {
+      list = list.filter((c) => c.is_active !== false);
     }
 
     return NextResponse.json({

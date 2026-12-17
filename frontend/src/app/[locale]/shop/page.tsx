@@ -58,16 +58,35 @@ export default function LocalizedShopPage({ params }: PageProps) {
     };
     syncData();
 
-    // Sync live catalog from server database so edits from admin reflect immediately
-    fetch('/api/v1/products')
+    // Sync live catalog & active categories from server database so edits from admin reflect immediately
+    fetch('/api/v1/products', { cache: 'no-store' })
       .then((res) => res.json())
       .then((json) => {
-        if (json?.data && Array.isArray(json.data) && json.data.length > 0) {
+        if (json?.data && Array.isArray(json.data)) {
           setProducts(json.data);
           localStorage.setItem('lvenus_custom_catalog', JSON.stringify(json.data));
         }
       })
       .catch(() => {});
+
+    fetch('/api/v1/categories', { cache: 'no-store' })
+      .then((res) => res.json())
+      .then((json) => {
+        if (json?.data && Array.isArray(json.data)) {
+          setCategories(json.data);
+          localStorage.setItem('lvenus_custom_categories', JSON.stringify(json.data));
+        }
+      })
+      .catch(() => {});
+
+    // Respect ?category=... query param from Home links
+    if (typeof window !== 'undefined') {
+      const catParam = new URLSearchParams(window.location.search).get('category');
+      if (catParam) {
+        setActiveFilter(catParam);
+        setViewMode('products');
+      }
+    }
 
     window.addEventListener('lv_catalog_updated', syncData);
     window.addEventListener('lv_categories_updated', syncData);
@@ -79,6 +98,11 @@ export default function LocalizedShopPage({ params }: PageProps) {
     };
   }, []);
 
+  const activeCategorySlugs = new Set(
+    categories.filter((c) => c.is_active !== false).map((c) => c.slug)
+  );
+  const categoryFilterIds = new Set(['parfums', 'soin', 'brume', 'coffrets']);
+
   const filterOptions = [
     { id: 'all', label_en: 'All Creations', label_ar: 'كافة الإبداعات' },
     { id: 'parfums', label_en: 'Haute Parfumerie', label_ar: 'العطور الاستثنائية' },
@@ -88,10 +112,10 @@ export default function LocalizedShopPage({ params }: PageProps) {
     { id: 'floral', label_en: 'Floral Notes', label_ar: 'زهري نباتي' },
     { id: 'amber', label_en: 'Amber Notes', label_ar: 'عنبري دافئ' },
     { id: 'oud', label_en: 'Oud Notes', label_ar: 'عود نقي' },
-  ];
+  ].filter((opt) => !categoryFilterIds.has(opt.id) || activeCategorySlugs.has(opt.id));
 
   const filtered = products
-    .filter((p) => p.is_hidden !== true)
+    .filter((p) => p.is_hidden !== true && activeCategorySlugs.has(p.category_slug || 'parfums'))
     .filter((p) => {
       if (activeFilter === 'all') return true;
       if (activeFilter === 'parfums') return p.category_slug === 'parfums' || p.product_type === 'perfume' || !p.product_type;
@@ -213,7 +237,7 @@ export default function LocalizedShopPage({ params }: PageProps) {
       action_ar: 'استعراض صناديق الهدايا',
       action_en: 'Explore Coffrets',
     },
-  ];
+  ].filter((cat) => activeCategorySlugs.has(cat.slug));
 
   return (
     <div className="relative min-h-screen bg-[#FBF6EE] dark:bg-[#17040A] text-[#14110F] dark:text-[#FBF6EE] select-none transition-colors duration-300">
@@ -302,17 +326,19 @@ export default function LocalizedShopPage({ params }: PageProps) {
             </button>
           </div>
 
-          {/* Quick 3D Lip Gloss Shortcut Pill */}
-          <Link
-            href={isArabic ? '/ar/lip-gloss' : '/lip-gloss'}
-            className="group flex items-center gap-2.5 px-5 py-2 rounded-full bg-gradient-to-r from-[#FAF1ED] to-[#F2D6DC] dark:from-[#21161B] dark:to-[#2A1821] border border-[#B08D57]/40 shadow-sm hover:shadow-md transition-all text-xs font-display uppercase tracking-wider text-[#2B171D] dark:text-[#DFCA9B]"
-          >
-            <span className="w-2 h-2 rounded-full bg-[#B67583] animate-pulse" />
-            <span className="font-semibold">
-              {isArabic ? 'استوديو الشفاه 3D التفاعلي' : '3D Lip Gloss Studio'}
-            </span>
-            <Sparkles size={13} className="text-[#B08D57]" />
-          </Link>
+          {/* Quick 3D Lip Gloss Shortcut Pill (only when Lip Gloss category is active) */}
+          {activeCategorySlugs.has('soin') && (
+            <Link
+              href={isArabic ? '/ar/lip-gloss' : '/lip-gloss'}
+              className="group flex items-center gap-2.5 px-5 py-2 rounded-full bg-gradient-to-r from-[#FAF1ED] to-[#F2D6DC] dark:from-[#21161B] dark:to-[#2A1821] border border-[#B08D57]/40 shadow-sm hover:shadow-md transition-all text-xs font-display uppercase tracking-wider text-[#2B171D] dark:text-[#DFCA9B]"
+            >
+              <span className="w-2 h-2 rounded-full bg-[#B67583] animate-pulse" />
+              <span className="font-semibold">
+                {isArabic ? 'استوديو الليب جلوس 3D' : '3D Lip Gloss Studio'}
+              </span>
+              <Sparkles size={13} className="text-[#B08D57]" />
+            </Link>
+          )}
         </div>
 
         {/* ─────────────────────────────────────────────────────────────

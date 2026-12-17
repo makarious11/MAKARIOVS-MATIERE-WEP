@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { Sparkles, ArrowRight, Droplets, ShieldCheck } from 'lucide-react';
@@ -19,6 +19,37 @@ export const LipGlossHomeFeature: React.FC<LipGlossHomeFeatureProps> = ({
 }) => {
   const [activeShadeId, setActiveShadeId] = useState<string>('dusty-rose');
   const [isOpenWand, setIsOpenWand] = useState<boolean>(false);
+  const [isVisible, setIsVisible] = useState<boolean>(true);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      fetch('/api/v1/categories', { cache: 'no-store' }).then((r) => r.json()).catch(() => null),
+      fetch('/api/v1/products', { cache: 'no-store' }).then((r) => r.json()).catch(() => null),
+    ]).then(([catJson, prodJson]) => {
+      if (!active) return;
+      const activeCats: Array<{ slug: string; is_active?: boolean }> = Array.isArray(catJson?.data)
+        ? catJson.data
+        : [];
+      const soinActive = activeCats.length === 0 || activeCats.some((c) => c.slug === 'soin' && c.is_active !== false);
+      const visibleProds: Array<{ slug: string; is_hidden?: boolean }> = Array.isArray(prodJson?.data)
+        ? prodJson.data
+        : [];
+      const hasVisibleLipGloss =
+        prodJson === null ||
+        visibleProds.some(
+          (p) =>
+            p.is_hidden !== true &&
+            (p.slug.startsWith('lip-gloss-') || p.slug === 'elixir-levres-satine')
+        );
+      setIsVisible(soinActive && hasVisibleLipGloss);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (!isVisible) return null;
 
   const activeShade =
     LIP_GLOSS_SHADES.find((s) => s.id === activeShadeId) || LIP_GLOSS_SHADES[1];
