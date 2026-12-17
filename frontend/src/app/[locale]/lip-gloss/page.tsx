@@ -326,14 +326,23 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
 
             {/* Pricing & 1-Click Purchase */}
             <div className="pt-4 flex flex-wrap items-center justify-center lg:justify-start gap-4">
-              <div className="flex items-baseline gap-2">
+              <div className="flex flex-wrap items-baseline gap-2.5">
                 <span className="font-display text-3xl font-semibold text-[#2B171D] dark:text-[#FBF6EE]">
                   <Price amount={activeShadePrice} />
                 </span>
                 {activeShadeCompareAt && (
-                  <span className="text-xs text-stone-400 line-through">
-                    <Price amount={activeShadeCompareAt} />
-                  </span>
+                  <>
+                    <span className="text-sm text-stone-400 line-through decoration-stone-400/80">
+                      <Price amount={activeShadeCompareAt} />
+                    </span>
+                    <span className="text-xs font-display px-2.5 py-0.5 rounded-full bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 font-semibold">
+                      {isArabic ? (
+                        <>وفر <Price amount={activeShadeCompareAt - activeShadePrice} /></>
+                      ) : (
+                        <>Save <Price amount={activeShadeCompareAt - activeShadePrice} /></>
+                      )}
+                    </span>
+                  </>
                 )}
               </div>
 
@@ -464,11 +473,31 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
                       const shadeProd = catalogProducts.find((p) => p.slug === s.slug);
                       const shadeOut = getProductTotalStock(shadeProd) <= 0;
                       const shadePrice = getLivePrice(shadeProd, 750);
+                      const shadeCompareAt = getLiveCompareAt(shadeProd);
+                      const shadeSavings = shadeCompareAt && shadeCompareAt > shadePrice ? shadeCompareAt - shadePrice : 0;
                       return (
                         <>
-                          <span className="font-display text-lg font-semibold text-[#2B171D] dark:text-[#FBF6EE]">
-                            <Price amount={shadePrice} />
-                          </span>
+                          <div className="flex flex-col items-start gap-1">
+                            <div className="flex items-baseline gap-2 flex-wrap">
+                              <span className="font-display text-lg font-semibold text-[#2B171D] dark:text-[#FBF6EE]">
+                                <Price amount={shadePrice} />
+                              </span>
+                              {shadeCompareAt && (
+                                <span className="text-xs text-stone-400 line-through decoration-stone-400/80">
+                                  <Price amount={shadeCompareAt} />
+                                </span>
+                              )}
+                            </div>
+                            {shadeSavings > 0 && (
+                              <span className="text-[11px] font-display px-2 py-0.5 rounded-full bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 font-semibold">
+                                {isArabic ? (
+                                  <>وفر <Price amount={shadeSavings} /></>
+                                ) : (
+                                  <>Save <Price amount={shadeSavings} /></>
+                                )}
+                              </span>
+                            )}
+                          </div>
                           <button
                             type="button"
                             disabled={shadeOut}
@@ -476,7 +505,7 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
                               setActiveShadeId(s.id);
                               handleAddToCart(s);
                             }}
-                            className={`px-5 py-2.5 rounded-full text-xs font-display tracking-widest uppercase text-white shadow-md transition-all flex items-center gap-1.5 ${
+                            className={`px-5 py-2.5 rounded-full text-xs font-display tracking-widest uppercase text-white shadow-md transition-all flex items-center gap-1.5 shrink-0 ${
                               shadeOut ? 'bg-stone-600 opacity-70 cursor-not-allowed' : 'hover:scale-105 cursor-pointer'
                             }`}
                             style={shadeOut ? undefined : { backgroundColor: s.hex }}

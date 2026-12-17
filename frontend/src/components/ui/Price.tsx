@@ -29,10 +29,10 @@ export const Price: React.FC<PriceProps> = ({ amount, className = '', showOrigin
   const formatted = formatPrice(amount, isArabic);
 
   return (
-    <span className={`inline-flex items-baseline gap-1.5 ${className}`}>
-      <span>{formatted}</span>
+    <span className={`inline [text-decoration:inherit] ${className}`}>
+      <span className="[text-decoration:inherit]">{formatted}</span>
       {showOriginalEGP && currency !== 'EGP' && (
-        <span className="text-[0.75em] opacity-50 font-normal">
+        <span className="ms-1.5 text-[0.75em] opacity-50 font-normal">
           ({amount.toLocaleString(isArabic ? 'ar-EG' : 'en-US')} {isArabic ? 'ج.م' : 'EGP'})
         </span>
       )}
