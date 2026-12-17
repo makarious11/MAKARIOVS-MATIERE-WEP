@@ -69,7 +69,21 @@ export default function CheckoutPage() {
     }
   }, []);
 
-  const shippingFee = subtotal >= FREE_SHIPPING_THRESHOLD_EGP ? 0 : selectedGov.fee;
+  const [freeShippingThreshold, setFreeShippingThreshold] = useState<number>(FREE_SHIPPING_THRESHOLD_EGP);
+
+  useEffect(() => {
+    fetch('/api/v1/store-settings', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (j?.data && typeof j.data.freeShippingThresholdEgp === 'number') {
+          setFreeShippingThreshold(j.data.freeShippingThresholdEgp);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const shippingFee =
+    freeShippingThreshold > 0 && subtotal >= freeShippingThreshold ? 0 : selectedGov.fee;
   const orderTotal = subtotal + shippingFee - discount;
 
   useEffect(() => {

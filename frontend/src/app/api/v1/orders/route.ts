@@ -12,7 +12,7 @@ import {
   deleteServerOrder,
 } from '@/lib/serverDb';
 import { EGYPT_GOVERNORATES } from '@/lib/governorates';
-import { FREE_SHIPPING_THRESHOLD_EGP } from '@/lib/constants';
+import { getStoreSettings } from '@/lib/storeSettings';
 import { dispatchMetaCapiPurchase } from '@/lib/metaCapi';
 import { markAbandonedCheckoutRecovered } from '@/lib/abandonedCheckouts';
 import { MaisonOrder } from '@/lib/orders';
@@ -343,8 +343,13 @@ export const POST = withSentinel('/api/v1/orders', 'backend', async (request: Re
           g.name_en.toLowerCase() === governorate.toLowerCase() ||
           g.name_ar === governorate
       ) || EGYPT_GOVERNORATES[0];
+    const freeShippingThreshold = getStoreSettings().freeShippingThresholdEgp;
     const shippingFee =
-      recalculatedSubtotal >= FREE_SHIPPING_THRESHOLD_EGP ? 0 : govData ? govData.fee : 65;
+      freeShippingThreshold > 0 && recalculatedSubtotal >= freeShippingThreshold
+        ? 0
+        : govData
+        ? govData.fee
+        : 65;
 
     // Gift box fee
     const giftFee = gift_box ? 150 : 0;

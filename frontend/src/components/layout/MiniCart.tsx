@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
@@ -9,10 +9,9 @@ import { X, Plus, Minus, Trash2, ArrowRight, Tag, Sparkles, Truck } from 'lucide
 import { useCartStore } from '@/store/cartStore';
 import { useUIStore } from '@/store/uiStore';
 import { WaxSeal } from '@/components/ui/WaxSeal';
-import { NumberRoll } from '@/components/ui/NumberRoll';
 import { Price } from '@/components/ui/Price';
 import { FREE_SHIPPING_THRESHOLD_EGP, isAdminRoute } from '@/lib/constants';
-import { CANONICAL_PERFUMES } from '@/lib/catalog';
+import { CANONICAL_PERFUMES, PerfumeData } from '@/lib/catalog';
 import { trackCommerceEvent } from '@/lib/analytics';
 
 export const MiniCart: React.FC = () => {
@@ -22,17 +21,65 @@ export const MiniCart: React.FC = () => {
   const pathname = usePathname();
   const isArabic = pathname.startsWith('/ar');
 
-  const remainingForFreeShipping = Math.max(0, FREE_SHIPPING_THRESHOLD_EGP - subtotal);
-  const freeShippingProgressPct = Math.min(100, Math.round((subtotal / FREE_SHIPPING_THRESHOLD_EGP) * 100));
+  const [freeShippingThreshold, setFreeShippingThreshold] = useState<number>(FREE_SHIPPING_THRESHOLD_EGP);
+  const [upsellSlugSetting, setUpsellSlugSetting] = useState<string>('auto');
+  const [liveProducts, setLiveProducts] = useState<PerfumeData[]>(CANONICAL_PERFUMES);
 
-  // Smart 1-Click Complementary Add-On (pick an in-stock lip gloss or discovery coffret not yet in bag)
+  useEffect(() => {
+    const loadLive = () => {
+      fetch('/api/v1/store-settings', { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => {
+          if (j?.data) {
+            setFreeShippingThreshold(Number(j.data.freeShippingThresholdEgp ?? FREE_SHIPPING_THRESHOLD_EGP));
+            setUpsellSlugSetting(String(j.data.upsellProductSlug || 'auto'));
+          }
+        })
+        .catch(() => {});
+
+      fetch('/api/v1/products', { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => {
+          if (Array.isArray(j?.data)) setLiveProducts(j.data);
+        })
+        .catch(() => {});
+    };
+
+    if (isCartOpen) loadLive();
+    window.addEventListener('lv_store_settings_updated', loadLive);
+    return () => window.removeEventListener('lv_store_settings_updated', loadLive);
+  }, [isCartOpen]);
+
+  const freeShippingEnabled = freeShippingThreshold > 0;
+  const remainingForFreeShipping = freeShippingEnabled ? Math.max(0, freeShippingThreshold - subtotal) : 0;
+  const freeShippingProgressPct = freeShippingEnabled
+    ? Math.min(100, Math.round((subtotal / freeShippingThreshold) * 100))
+    : 0;
+
+  // Dynamic 1-Click Complementary Add-On controlled from Admin
   const cartSlugs = new Set(items.map((i) => i.product.slug));
-  const upsellProduct = CANONICAL_PERFUMES.find(
-    (p) =>
-      !cartSlugs.has(p.slug) &&
-      (p.slug === 'lip-gloss-dusty-rose' || p.slug === 'coffret-decouverte') &&
-      p.variants.some((v) => (v.stock ?? 0) > 0)
-  );
+  const upsellProduct = (() => {
+    if (upsellSlugSetting === 'none') return undefined;
+    if (upsellSlugSetting !== 'auto') {
+      const explicit = liveProducts.find(
+        (p) =>
+          p.slug === upsellSlugSetting &&
+          p.is_hidden !== true &&
+          !cartSlugs.has(p.slug) &&
+          p.variants.some((v) => (v.stock ?? 0) > 0)
+      );
+      return explicit;
+    }
+    return liveProducts.find(
+      (p) =>
+        p.is_hidden !== true &&
+        !cartSlugs.has(p.slug) &&
+        (p.slug === 'lip-gloss-dusty-rose' || p.slug === 'coffret-decouverte') &&
+        p.variants.some((v) => (v.stock ?? 0) > 0)
+    ) || liveProducts.find(
+      (p) => p.is_hidden !== true && !cartSlugs.has(p.slug) && p.variants.some((v) => (v.stock ?? 0) > 0)
+    );
+  })();
   const upsellVariant = upsellProduct?.variants.find((v) => (v.stock ?? 0) > 0);
 
   const handleAddUpsell = () => {
@@ -119,29 +166,29 @@ export const MiniCart: React.FC = () => {
             animate={{ x: 0 }}
             exit={{ x: isArabic ? '-100%' : '100%' }}
             transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-            className={`relative z-10 w-full max-w-md ios-glass h-full shadow-[0_25px_70px_rgba(0,0,0,0.35)] flex flex-col justify-between border-${
+            className={`relative z-10 w-full max-w-md bg-[#FDFBF7] dark:bg-[#0D0A08] h-full shadow-[0_25px_70px_rgba(0,0,0,0.45)] flex flex-col justify-between border-${
               isArabic ? 'r' : 'l'
-            } border-white/60`}
+            } border-[#B08D57]/30`}
           >
             {/* Header */}
-            <div className="p-6 border-b border-[#B08D57]/20 flex items-center justify-between">
+            <div className="p-5 sm:p-6 border-b border-[#B08D57]/25 flex items-center justify-between bg-[#FDFBF7] dark:bg-[#140F0D]">
               <div className="flex items-center gap-3">
                 <WaxSeal size={32} />
-                <h3 className="font-display uppercase text-sm sm:text-base tracking-widest text-[#14110F]">
-                  {isArabic ? 'حقيبة العطور' : 'Your Perfume Bag'}
+                <h3 className="font-display uppercase text-sm sm:text-base tracking-widest text-[#14110F] dark:text-[#FDFBF7]">
+                  {isArabic ? 'حقيبة الشراء' : 'Your Bag'}
                 </h3>
               </div>
               <button
                 onClick={closeCart}
-                className="p-2 text-[#14110F] hover:text-[#6B1D2F] transition-colors cursor-pointer"
+                className="p-2 rounded-full text-[#14110F] dark:text-[#FDFBF7] hover:text-[#6B1D2F] dark:hover:text-[#DFCA9B] hover:bg-[#B08D57]/10 transition-colors cursor-pointer"
                 aria-label="Close cart drawer"
               >
                 <X size={20} strokeWidth={1.5} />
               </button>
             </div>
 
-            {/* Free Shipping Progress Bar */}
-            {items.length > 0 && (
+            {/* Free Shipping Progress Bar (dynamic from Admin settings) */}
+            {items.length > 0 && freeShippingEnabled && (
               <div className="px-6 py-3 bg-[#F2E6D5]/80 dark:bg-[#1C1613] border-b border-[#B08D57]/25 space-y-1.5">
                 <div className="flex items-center justify-between text-[11px] font-display text-[#14110F] dark:text-[#FBF6EE]">
                   <span className="flex items-center gap-1.5">
@@ -172,20 +219,20 @@ export const MiniCart: React.FC = () => {
               {items.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-center py-16 space-y-4">
                   <WaxSeal size={64} />
-                  <p className="font-display text-lg uppercase tracking-wider text-[#14110F]">
+                  <p className="font-display text-lg uppercase tracking-wider text-[#14110F] dark:text-[#FDFBF7]">
                     {isArabic ? 'حقيبتك فارغة' : 'Your bag is empty'}
                   </p>
-                  <p className="font-body text-xs text-[#3A332D]/70 max-w-xs">
+                  <p className="font-body text-xs text-[#3A332D]/75 dark:text-[#DFCA9B]/75 max-w-xs">
                     {isArabic
-                      ? 'اختر عطرك المفضل من مجموعة لافينوس الحصرية لبدء رحلتك العطرية.'
-                      : 'Discover our four signature Extraits de Parfum and begin your olfactory journey.'}
+                      ? 'تصفحي منتجات لافينوس واختاري اللي يعجبك لإضافته للسلة.'
+                      : 'Explore L’VENUS creations and add your favorites to your bag.'}
                   </p>
                   <Link
                     href={isArabic ? '/ar/shop' : '/shop'}
                     onClick={closeCart}
-                    className="mt-4 px-6 py-2.5 rounded-full bg-[#14110F] hover:bg-[#6B1D2F] text-[#FDFBF7] font-display text-xs uppercase tracking-widest transition-colors shadow-md"
+                    className="mt-4 px-6 py-2.5 rounded-full bg-[#6B1D2F] hover:bg-[#8A1D2E] text-[#FDFBF7] font-display text-xs uppercase tracking-widest transition-colors shadow-md"
                   >
-                    {isArabic ? 'استكشف المجموعة' : 'Explore Collection'}
+                    {isArabic ? 'تصفح المتجر' : 'Explore Collection'}
                   </Link>
                 </div>
               ) : (
@@ -193,10 +240,10 @@ export const MiniCart: React.FC = () => {
                   {items.map((item) => (
                     <div
                       key={item.variant.id}
-                      className="p-4 rounded-xl bg-[#F1EADA]/70 border border-[#B08D57]/20 flex gap-4 items-center"
+                      className="p-4 rounded-2xl bg-[#F1EADA]/70 dark:bg-[#191210] border border-[#B08D57]/25 dark:border-[#B08D57]/30 flex gap-4 items-center shadow-sm"
                     >
-                      {/* Thumbnail bottle image */}
-                      <div className="relative w-16 h-20 rounded-lg overflow-hidden bg-[#FDFBF7] flex-shrink-0 border border-[#B08D57]/20">
+                      {/* Thumbnail image */}
+                      <div className="relative w-16 h-20 rounded-xl overflow-hidden bg-[#FDFBF7] dark:bg-[#0D0A08] flex-shrink-0 border border-[#B08D57]/25">
                         <Image
                           src={item.product.images?.[0]?.url || '/images/products/packaging-mockup.jpg'}
                           alt={isArabic ? item.product.name_ar : item.product.name_en}
@@ -213,7 +260,7 @@ export const MiniCart: React.FC = () => {
                         </h4>
                         <p className="font-body text-xs text-[#8C6E3D] dark:text-[#DFCA9B]">
                           <span dir="ltr" className="ltr-isolate">
-                            {item.variant.size_ml} ml — Extrait de Parfum
+                            {item.variant.size_ml} ml
                           </span>
                         </p>
                         <div className="font-display text-xs font-semibold text-[#14110F] dark:text-[#FDFBF7] mt-1">
@@ -348,10 +395,13 @@ export const MiniCart: React.FC = () => {
                 <Link
                   href={isArabic ? '/ar/checkout' : '/checkout'}
                   onClick={closeCart}
-                  className="w-full py-4 rounded-full bg-[#14110F] dark:bg-[#1E1714] hover:bg-[#6B1D2F] dark:hover:bg-[#8A1D2E] border border-[#B08D57]/50 text-[#FDFBF7] font-display text-xs uppercase tracking-widest flex items-center justify-center gap-2 transition-all duration-400 shadow-md group cursor-pointer"
+                  className="w-full py-3.5 rounded-full bg-[#6B1D2F] hover:bg-[#8A1D2E] border border-[#B08D57]/55 text-[#FDFBF7] font-display text-xs uppercase tracking-widest flex items-center justify-center gap-2 transition-all duration-300 shadow-lg group cursor-pointer"
                 >
                   <span>{isArabic ? 'المتابعة للشراء' : 'Proceed to Checkout'}</span>
-                  <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
+                  <ArrowRight
+                    size={14}
+                    className={isArabic ? 'rotate-180 group-hover:-translate-x-1 transition-transform' : 'group-hover:translate-x-1 transition-transform'}
+                  />
                 </Link>
               </div>
             )}
