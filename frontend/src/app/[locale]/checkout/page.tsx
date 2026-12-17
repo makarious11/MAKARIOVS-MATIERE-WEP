@@ -46,6 +46,8 @@ export default function CheckoutPage() {
   // Form Fields
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
+  const [hasWhatsAppOnPhone, setHasWhatsAppOnPhone] = useState(true);
+  const [whatsappPhone, setWhatsappPhone] = useState('');
   const [email, setEmail] = useState('');
   const [city, setCity] = useState('');
   const [streetAddress, setStreetAddress] = useState('');
@@ -184,14 +186,30 @@ export default function CheckoutPage() {
         : 'Please enter your full name (minimum 3 characters)';
     }
 
+    const isFakePhone = (raw: string) => {
+      const digits = raw.replace(/\D/g, '');
+      const tail = digits.slice(-8);
+      if (/^(\d)\1{7}$/.test(tail) || /(\d)\1{6,}/.test(digits)) return true;
+      if (digits.endsWith('12345678') || digits.endsWith('87654321') || digits === '01234567890') return true;
+      return false;
+    };
+
     if (!phone.trim()) {
       newErrors.phone = isArabic
         ? 'رقم الموبايل مطلوب لتأكيد التوصيل مع المندوب'
         : 'Phone number is required for courier delivery';
-    } else if (!validatePhone(phone)) {
+    } else if (!validatePhone(phone) || isFakePhone(phone)) {
       newErrors.phone = isArabic
-        ? 'يرجى إدخال رقم موبايل مصري صحيح (مثال: 01210593766)'
-        : 'Please enter a valid Egyptian mobile number (e.g. 01210593766)';
+        ? 'يرجى إدخال رقم موبايل مصري حقيقي وصحيح (11 رقم يبدأ بـ 010/011/012/015)'
+        : 'Please enter a real Egyptian mobile number (11 digits starting with 010/011/012/015)';
+    }
+
+    if (!hasWhatsAppOnPhone) {
+      if (!whatsappPhone.trim() || !validatePhone(whatsappPhone) || isFakePhone(whatsappPhone)) {
+        newErrors.whatsappPhone = isArabic
+          ? 'يرجى إدخال رقم واتساب مصري صحيح لمتابعة وتأكيد الطلب'
+          : 'Please enter a valid Egyptian WhatsApp number for order confirmation';
+      }
     }
 
     if (!streetAddress.trim() || streetAddress.trim().length < 5) {
@@ -319,7 +337,11 @@ export default function CheckoutPage() {
           governorate: selectedGov.value,
           city: city || selectedGov.name_en,
           address: streetAddress,
-          notes: orderNotes,
+          whatsapp_phone: hasWhatsAppOnPhone ? phone : whatsappPhone.trim(),
+          notes:
+            !hasWhatsAppOnPhone && whatsappPhone.trim()
+              ? `${orderNotes ? `${orderNotes} | ` : ''}WhatsApp: ${whatsappPhone.trim()}`
+              : orderNotes,
           payment_method: paymentMethod,
           payment_proof:
             paymentMethod === 'instapay' || paymentMethod === 'vodafone_cash'
@@ -590,6 +612,45 @@ export default function CheckoutPage() {
                       dir="ltr"
                       className="w-full p-3.5 rounded-xl bg-[#FBF6EE] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE] border border-[#B08D57]/40 font-body text-xs focus:outline-none focus:border-[#6B0F26] dark:focus:border-[#B08D57]"
                     />
+                  </div>
+
+                  {/* WhatsApp Confirmation Checkbox + Alternate WhatsApp Number */}
+                  <div className="sm:col-span-2 p-3.5 rounded-2xl bg-emerald-600/8 dark:bg-emerald-950/30 border border-emerald-600/30 space-y-3">
+                    <label className="flex items-center gap-2.5 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={hasWhatsAppOnPhone}
+                        onChange={(e) => {
+                          setHasWhatsAppOnPhone(e.target.checked);
+                          if (e.target.checked) setWhatsappPhone('');
+                        }}
+                        className="w-4 h-4 accent-emerald-600 rounded cursor-pointer"
+                      />
+                      <span className="text-xs font-medium text-[#14110F] dark:text-[#FBF6EE]">
+                        {isArabic
+                          ? 'هذا الرقم عليه واتساب لتأكيد الطلب ومتابعة الشحن (مهم لسرعة التوصيل)'
+                          : 'This number has WhatsApp for instant order confirmation & delivery tracking'}
+                      </span>
+                    </label>
+
+                    {!hasWhatsAppOnPhone && (
+                      <div className="space-y-1.5 pt-1">
+                        <label className="block font-display text-xs uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
+                          {isArabic ? 'رقم الواتساب الخاص بك *' : 'Your WhatsApp Number *'}
+                        </label>
+                        <input
+                          type="tel"
+                          value={whatsappPhone}
+                          onChange={(e) => setWhatsappPhone(e.target.value)}
+                          placeholder="01012345678"
+                          dir="ltr"
+                          className={`w-full p-3 rounded-xl bg-[#FBF6EE] dark:bg-[#1C1613] text-[#14110F] dark:text-[#FBF6EE] border font-body text-xs focus:outline-none focus:border-emerald-600 ${
+                            errors.whatsappPhone ? 'border-red-500' : 'border-emerald-600/40'
+                          }`}
+                        />
+                        {errors.whatsappPhone && <p className="text-[11px] text-red-500">{errors.whatsappPhone}</p>}
+                      </div>
+                    )}
                   </div>
 
                   {/* Governorate */}

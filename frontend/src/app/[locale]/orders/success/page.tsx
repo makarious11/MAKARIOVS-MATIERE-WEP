@@ -5,9 +5,10 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useLocale } from 'next-intl';
 import { motion } from 'framer-motion';
-import { CheckCircle2, ArrowRight, Package, Mail, Gift, Copy, Check, Share2 } from 'lucide-react';
+import { CheckCircle2, ArrowRight, Package, Mail, Gift, Copy, Check, Share2, MessageCircle } from 'lucide-react';
 import { WaxSeal } from '@/components/ui/WaxSeal';
 import { BotanicalPattern } from '@/components/ui/BotanicalPattern';
+import { WHATSAPP_NUMBER } from '@/lib/constants';
 
 interface SuccessPageProps {
   searchParams: Promise<{ number?: string }>;
@@ -212,7 +213,21 @@ export default function OrderSuccessPage({ searchParams }: SuccessPageProps) {
           </div>
         )}
 
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
+        <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3 pt-4">
+          <a
+            href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
+              isArabic
+                ? `أهلاً لافينوس ✨ بأكّد طلبي رقم ${orderNumber}`
+                : `Hello L’VENUS ✨ Confirming my order #${orderNumber}`
+            )}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full sm:w-auto px-7 py-3.5 rounded-full bg-[#25D366] hover:bg-[#1FB858] text-white font-display text-xs uppercase tracking-widest flex items-center justify-center gap-2 transition-colors shadow-md"
+          >
+            <MessageCircle size={15} />
+            <span>{isArabic ? 'تأكيد الطلب عبر واتساب' : 'Confirm Order on WhatsApp'}</span>
+          </a>
+
           <Link
             href={isArabic ? `/ar/orders/${orderNumber}` : `/orders/${orderNumber}`}
             className="w-full sm:w-auto px-8 py-3.5 rounded-full bg-[#14110F] dark:bg-[#6B0F26] hover:bg-[#6B0F26] dark:hover:bg-[#8B1835] text-[#FBF6EE] font-display text-xs uppercase tracking-widest flex items-center justify-center gap-2 transition-colors shadow-md"

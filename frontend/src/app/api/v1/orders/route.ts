@@ -103,6 +103,7 @@ export const POST = withSentinel('/api/v1/orders', 'backend', async (request: Re
 
     const name = sanitizeText(body?.name, 100);
     const phone = sanitizeText(body?.phone, 24);
+    const whatsappPhone = sanitizeText(body?.whatsapp_phone || '', 24);
     const email = sanitizeText(body?.email, 140);
     const governorate = sanitizeText(body?.governorate, 80);
     const city = sanitizeText(body?.city, 80);
@@ -122,9 +123,18 @@ export const POST = withSentinel('/api/v1/orders', 'backend', async (request: Re
       );
     }
 
-    if (!isValidEgyptianPhone(phone)) {
+    const phoneDigits = phone.replace(/\D/g, '');
+    const isFakePhone =
+      /(\d)\1{6,}/.test(phoneDigits) ||
+      phoneDigits.endsWith('12345678') ||
+      phoneDigits.endsWith('87654321') ||
+      phoneDigits === '01234567890';
+    if (!isValidEgyptianPhone(phone) || isFakePhone) {
       return NextResponse.json(
-        { message: 'Please enter a valid Egyptian mobile number' },
+        {
+          message: 'Please enter a real Egyptian mobile number',
+          message_ar: 'يرجى إدخال رقم موبايل مصري حقيقي وصحيح',
+        },
         { status: 422 }
       );
     }
@@ -578,7 +588,7 @@ export const POST = withSentinel('/api/v1/orders', 'backend', async (request: Re
         s.sendTelegramOwnerMessage(
           [
             `🛍️ طلب جديد (${orderNumber})`,
-            `• العميل: ${name} (${govData ? govData.name_ar : 'القاهرة'})`,
+            `• العميل: ${name} (${govData ? govData.name_ar : 'القاهرة'}) | ${phone}${whatsappPhone && whatsappPhone !== phone ? ` | واتساب: ${whatsappPhone}` : ''}`,
             `• الإجمالي: ${total} ج.م | الدفع: ${payment_method}`,
             `• الحالة: ${finalStatus}${
               claim.verificationStatus === 'pending_verification'
