@@ -23,13 +23,13 @@ export const MAISON_CATEGORIES: MaisonCategory[] = [
     id: 'cat-parfums',
     slug: 'parfums',
     name_en: 'Haute Parfumerie',
-    name_ar: 'العطور الاستثنائية',
+    name_ar: 'برفانات وعطور لافينوس',
     tagline_en: 'Chapitre I — Rare Extraits de Parfum',
-    tagline_ar: 'الفصل الأول — مستخلصات عطرية نادرة بتركيز فائق',
+    tagline_ar: 'عطور مركزة بثبات عالي ولمسة فخمة',
     description_en:
       'The foundational pillar of L’VENUS. Masterfully blended in Cairo with Parisian haute perfumery savoir-faire, concentrated at 32% to 38% pure oil.',
     description_ar:
-      'حجر الأساس لدار لافينوس. توليفات عطرية نادرة صيغت في القاهرة بحرفية باريسية رفيعة، بتركيز خالص يتراوح بين ٣٢٪ و٣٨٪.',
+      'برفانات لافينوس الأصلية بتركيز عالي جداً (٣٢٪ - ٣٨٪) عشان تفضل ثابتة معاكي طول اليوم بريحة مميزة ومش تقليدية.',
     image_url: '/images/products/la-fleur-du-nil-bottle.jpg',
     is_active: true,
     sort_order: 1,
@@ -38,13 +38,13 @@ export const MAISON_CATEGORIES: MaisonCategory[] = [
     id: 'cat-soin',
     slug: 'soin',
     name_en: 'Soin Botanique & Lip Care',
-    name_ar: 'العناية بالبشرة والشفاه',
+    name_ar: 'ليب جلوس وعناية بالشفاه',
     tagline_en: 'Chapitre II — Rare Botanical Skincare & Lip Radiance',
-    tagline_ar: 'الفصل الثاني — العناية بالبشرة والليب جلوس الفاخر',
+    tagline_ar: 'ليب جلوس بلمعان زجاجي وترطيب ناعم بدون تلزيق',
     description_en:
       'Cellular botanical treatments and hydrating lip elixirs formulated with cold-distilled Alexandrian Damask rose, desert date seed oil, and botanical squalane.',
     description_ar:
-      'علاجات نباتية حيوية للبشرة وإكسيرات مغذية للشفاه مدعومة بماء الورد السكندري المقطر على البارد وزيت بذور بلح الصحراء والمعادن الطبيعية النقية.',
+      'ليب جلوس بتركيبة غنية بزيوت طبيعية وورد الإسكندرية عشان يديكي لمعان زجاجي ناعم وترطيب عالي من غير أي تلزيق.',
     image_url: '/images/lipgloss/lipgloss-trio-portrait.jpg',
     is_active: true,
     sort_order: 2,
@@ -53,13 +53,13 @@ export const MAISON_CATEGORIES: MaisonCategory[] = [
     id: 'cat-brume',
     slug: 'brume',
     name_en: 'Brume & Body Splash',
-    name_ar: 'رذاذ الجسم والشعر الفاخر',
+    name_ar: 'بادي سبلاش وهير ميست',
     tagline_en: 'Chapitre III — Refreshing Fine Mists & Hair Veils',
-    tagline_ar: 'الفصل الثالث — رذاذ عطري فاخر ومنعش للجسم والشعر',
+    tagline_ar: 'بادي سبلاش منعش للجسم والشعر بيدوم طول اليوم',
     description_en:
       'Delicate, long-wearing body splashes and hair mists blended with neroli, Mediterranean sea breeze, and sheer white musks.',
     description_ar:
-      'رذاذ خفيف فاخر للجسم والشعر بنفحات النيرولي وزهر البرتقال والمسك الحريري لانتعاش ملكي يدوم طوال اليوم.',
+      'بادي سبلاش وهير ميست خفيف ومنعش بريحة زهر البرتقال والنيرولي والمسك الأبيض، يثبت معاكي طول اليوم من غير ما ينشف الشعر أو البشرة.',
     image_url: '/images/products/brume-botanique-bottle.jpg',
     is_active: true,
     sort_order: 3,
@@ -68,13 +68,13 @@ export const MAISON_CATEGORIES: MaisonCategory[] = [
     id: 'cat-coffrets',
     slug: 'coffrets',
     name_en: 'Discovery Sets & Coffrets',
-    name_ar: 'صناديق الاستكشاف والهدايا',
+    name_ar: 'بوكسات الهدايا والتجربة',
     tagline_en: 'Chapitre IV — Curated Discovery Sets & Travel Chests',
-    tagline_ar: 'الفصل الرابع — مجموعات الهدايا والاستكشاف الملكية',
+    tagline_ar: 'بوكسات هدايا شيك ومجموعات تجربة جاهزة للإهداء',
     description_en:
       'Lacquered presentation chests featuring miniature vials of our canonical extraits and artisanal botanicals.',
     description_ar:
-      'صناديق ورنيشية أنيقة تضم قوارير مصغرة من خلاصة إبداعات الدار لتجربة عطرية لا تُنسى.',
+      'بوكسات هدايا فخمة جاهزة للإهداء ومجموعات تجربة ميني عشان تجربي عطور لافينوس قبل ما تختاري الحجم الكبير.',
     image_url: '/images/products/coffret-decouverte-box.jpg',
     is_active: true,
     sort_order: 4,
@@ -210,7 +210,7 @@ export const CANONICAL_PERFUMES: PerfumeData[] = [
     base_notes_ar: ['صندل ميسور نقي', 'مسك نباتي ناعم', 'عنبر ذهبي'],
     callout_top: { en: 'Top Notes — Nile Wild Poppy & Bergamot', ar: 'القمة العطرية — خشخاش النيل والبرغموت' },
     callout_cap: { en: 'Hand-Carved Walnut Cap', ar: 'غطاء من خشب الجوز المحفور يدوياً' },
-    callout_seal: { en: 'Burgundy Venus Wax Seal', ar: 'ختم الشمع البرغندي الملكي' },
+    callout_seal: { en: 'Burgundy Venus Wax Seal', ar: 'ختم الشمع العنابي المميز' },
     variants: [
       { id: 101, name_en: '30 ml', name_ar: '٣٠ مل', size_ml: 30, price: 2350, compare_at_price: 2750, sku: 'LV-FN-30', stock: 18, is_default: false },
       { id: 102, name_en: '50 ml', name_ar: '٥٠ مل', size_ml: 50, price: 3600, compare_at_price: 4200, sku: 'LV-FN-50', stock: 25, is_default: true },
@@ -266,7 +266,7 @@ export const CANONICAL_PERFUMES: PerfumeData[] = [
     base_notes_ar: ['خلاصة فانيليا البوربون', 'أرز أطلس', 'جاوي مدخن'],
     callout_top: { en: 'Top Notes — Sea Salt & Bitter Orange', ar: 'القمة العطرية — نسيم الملح والبرتقال المر' },
     callout_cap: { en: 'Hand-Carved Walnut Cap', ar: 'غطاء من خشب الجوز المحفور يدوياً' },
-    callout_seal: { en: 'Burgundy Venus Wax Seal', ar: 'ختم الشمع البرغندي الملكي' },
+    callout_seal: { en: 'Burgundy Venus Wax Seal', ar: 'ختم الشمع العنابي المميز' },
     variants: [
       { id: 201, name_en: '30 ml', name_ar: '٣٠ مل', size_ml: 30, price: 2450, compare_at_price: 2850, sku: 'LV-AA-30', stock: 14, is_default: false },
       { id: 202, name_en: '50 ml', name_ar: '٥٠ مل', size_ml: 50, price: 3750, compare_at_price: 4300, sku: 'LV-AA-50', stock: 20, is_default: true },
@@ -322,7 +322,7 @@ export const CANONICAL_PERFUMES: PerfumeData[] = [
     base_notes_ar: ['فيتيفر هايتي', 'أخشاب البتولا', 'جلد فاخر ناعم', 'مسك كشميري'],
     callout_top: { en: 'Top Notes — Green Papyrus & Pink Pepper', ar: 'القمة العطرية — نبات البردي والفلفل الوردي' },
     callout_cap: { en: 'Hand-Carved Walnut Cap', ar: 'غطاء من خشب الجوز المحفور يدوياً' },
-    callout_seal: { en: 'Burgundy Venus Wax Seal', ar: 'ختم الشمع البرغندي الملكي' },
+    callout_seal: { en: 'Burgundy Venus Wax Seal', ar: 'ختم الشمع العنابي المميز' },
     variants: [
       { id: 301, name_en: '30 ml', name_ar: '٣٠ مل', size_ml: 30, price: 2500, compare_at_price: 2900, sku: 'LV-BL-30', stock: 15, is_default: false },
       { id: 302, name_en: '50 ml', name_ar: '٥٠ مل', size_ml: 50, price: 3800, compare_at_price: 4400, sku: 'LV-BL-50', stock: 22, is_default: true },
@@ -378,7 +378,7 @@ export const CANONICAL_PERFUMES: PerfumeData[] = [
     base_notes_ar: ['عنبر طبيعي نقي', 'جلد داكن ناعم', 'أخشاب البتولا', 'مسك أسود'],
     callout_top: { en: 'Top Notes — Saffron Threads & Black Pepper', ar: 'القمة العطرية — خيوط الزعفران والفلفل الأسود' },
     callout_cap: { en: 'Hand-Carved Walnut Cap', ar: 'غطاء من خشب الجوز المحفور يدوياً' },
-    callout_seal: { en: 'Burgundy Venus Wax Seal', ar: 'ختم الشمع البرغندي الملكي' },
+    callout_seal: { en: 'Burgundy Venus Wax Seal', ar: 'ختم الشمع العنابي المميز' },
     variants: [
       { id: 401, name_en: '30 ml', name_ar: '٣٠ مل', size_ml: 30, price: 3200, compare_at_price: 3600, sku: 'LV-OA-30', stock: 10, is_default: false },
       { id: 402, name_en: '50 ml', name_ar: '٥٠ مل', size_ml: 50, price: 4800, compare_at_price: 5400, sku: 'LV-OA-50', stock: 15, is_default: false },
@@ -475,20 +475,20 @@ export const CANONICAL_PERFUMES: PerfumeData[] = [
     category_slug: 'parfums',
     product_type: 'coffret',
     name_en: 'Le Coffret Découverte',
-    name_ar: 'مجموعة استكشاف لافينوس',
+    name_ar: 'بوكس تجربة عطور لافينوس',
     tagline_en: 'The Discovery Set — 4 rare Extraits de Parfum (4 × 5ml) with full price redeemable voucher',
-    tagline_ar: 'مجموعة الاكتشاف الملكية — ٤ خلاصات عطرية نادرة (٤ × ٥ مل) مع قسيمة استرداد كامل القيمة',
+    tagline_ar: 'بوكس تجربة فيه ٤ برفانات ميني (٤ × ٥ مل) + قسيمة خصم بقيمة البوكس كله',
     story_en:
       'The quintessential introduction to L’VENUS. Presented in a black lacquered embossed box with gold foil stamping and the burgundy Venus wax medallion. Contains four 5ml spray flacons representing our signature Extraits de Parfum: La Fleur du Nil, Ambre d’Alexandrie, Bois de Louxor, and Al Oud Al Aswad. Your entire investment of 950 EGP is redeemable as a voucher on your subsequent 50ml or 100ml flacon.',
     story_ar:
-      'المدخل المثالي لاكتشاف عالم لافينوس العطري. صندوق أسود ورنيشي فاخر محفور بلمسات ذهبية وممهور بختم الشمع العنابي الملكي. يضم ٤ عينات رذاذ بحجم ٥ مل من خلاصات عطور الدار الأيقونية: زهرة النيل، عنبر الإسكندرية، خشب الأقصر، والعود الأسود. تسترد كامل قيمة المجموعة (٩٥٠ ج.م) كقسيمة خصم فورية عند اقتنائك أي زجاجة بحجم كامل.',
+      'أحلى طريقة تجربي بيها عطور لافينوس براحتك قبل ما تشتري الحجم الكبير. البوكس أسود شيك مطبوع بالدهبي ومختوم بالشمع العنابي، وفيه ٤ عينات ٥ مل من أشهر ٤ برفانات عندنا: زهرة النيل، عنبر الإسكندرية، خشب الأقصر، والعود الأسود. والأجمل إنك بتستردي سعر البوكس كله (٩٥٠ ج.م) كخصم فوري لما تشتري أي زجاجة حجم كبير.',
     details_en:
       'Includes 4 × 5ml luxury glass atomizers with 32%-38% Extrait de Parfum concentration, tasting cards, and personal voucher code redeemable on any 50ml or 100ml fragrance.',
     details_ar:
-      'تشمل ٤ عينات زجاجية فاخرة بحجم ٥ مل بتركيز مستخلص عطري نقي (٣٢٪ - ٣٨٪)، مع بطاقات السرد العطري وقسيمة خصم تعادل كامل سعر المجموعة.',
+      'فيها ٤ زجاجات ميني ٥ مل بتركيز عالي (٣٢٪ - ٣٨٪) مع كروت تعريف لكل برفان وكود خصم بقيمة البوكس بالكامل.',
     family: 'coffret',
     family_en: 'Discovery Coffret',
-    family_ar: 'مجموعة استكشافية فاخرة',
+    family_ar: 'بوكس تجربة وهدايا',
     concentration: '4 × Extrait de Parfum (32% - 38%)',
     gender_vibe: 'Unisex',
     longevity: 9,
@@ -500,11 +500,11 @@ export const CANONICAL_PERFUMES: PerfumeData[] = [
     heart_notes_ar: ['ياسمين مصري', 'عنبر ملكي', 'أرز أطلس', 'عود كمبودي'],
     base_notes_en: ['Botanical Musk', 'Bourbon Vanilla', 'Saddle Leather', 'Royal Myrrh'],
     base_notes_ar: ['مسك نباتي', 'فانيليا بوربون', 'جلد فاخر', 'مر نبيل'],
-    callout_top: { en: '4 Signature Extraits de Parfum Flacons', ar: '٤ زجاجات رذاذ مصغرة من خلاصة العطور' },
-    callout_cap: { en: 'Lacquered Gift Coffret with Gold Foil', ar: 'علبة هدايا ورنيشية محفورة بالذهب' },
-    callout_seal: { en: 'Burgundy Wax Stamp & Redeemable Card', ar: 'ختم الشمع وبطاقة استرداد القيمة' },
+    callout_top: { en: '4 Signature Extraits de Parfum Flacons', ar: '٤ زجاجات ميني ٥ مل من أشهر عطور لافينوس' },
+    callout_cap: { en: 'Lacquered Gift Coffret with Gold Foil', ar: 'بوكس هدايا أسود فاخر مطبوع بالدهبي' },
+    callout_seal: { en: 'Burgundy Wax Stamp & Redeemable Card', ar: 'ختم الشمع العنابي + كارت استرداد القيمة' },
     variants: [
-      { id: 601, name_en: 'Discovery Set (4 × 5 ml)', name_ar: 'صندوق الاستكشاف (٤ × ٥ مل)', size_ml: 20, price: 950, compare_at_price: 1300, sku: 'LV-BOX-4X5', stock: 50, is_default: true },
+      { id: 601, name_en: 'Discovery Set (4 × 5 ml)', name_ar: 'بوكس التجربة (٤ × ٥ مل)', size_ml: 20, price: 950, compare_at_price: 1300, sku: 'LV-BOX-4X5', stock: 50, is_default: true },
     ],
     images: {
       hero: '/images/products/coffret-decouverte-box.jpg',
@@ -557,9 +557,9 @@ export const CANONICAL_PERFUMES: PerfumeData[] = [
     heart_notes_ar: ['حمض الهيالورونيك النباتي', 'زيت بذور بلح الصحراء', 'سيروم فيتامين E'],
     base_notes_en: ['Madagascar Vanilla Orchid', 'Golden Shea Nectar', 'Silk Squalane'],
     base_notes_ar: ['أوركيد فانيليا مدغشقر', 'رحيق الشيا الذهبي', 'سكوالين الحرير'],
-    callout_top: { en: 'Crystal-clear acrylic flacon with bevelled edges', ar: 'قارورة كريستالية مصقولة بحواف هندسية' },
+    callout_top: { en: 'Crystal-clear acrylic flacon with bevelled edges', ar: 'عبوة كريستال شيك بحواف مصقولة' },
     callout_cap: { en: 'Sculpted Venus profile emblem transparent cap', ar: 'غطاء زجاجي شفاف محفور بشعار لافينوس' },
-    callout_seal: { en: 'Plush velvet cloud applicator wand', ar: 'موزع مخملي فائق النعومة والدقة' },
+    callout_seal: { en: 'Plush velvet cloud applicator wand', ar: 'فرشة ناعمة جداً لتوزيع مظبوط' },
     variants: [
       {
         id: 711,
@@ -624,9 +624,9 @@ export const CANONICAL_PERFUMES: PerfumeData[] = [
     heart_notes_ar: ['حمض الهيالورونيك النباتي', 'زيت بذور بلح الصحراء', 'سيروم فيتامين E'],
     base_notes_en: ['Madagascar Vanilla Orchid', 'Golden Shea Nectar', 'Silk Squalane'],
     base_notes_ar: ['أوركيد فانيليا مدغشقر', 'رحيق الشيا الذهبي', 'سكوالين الحرير'],
-    callout_top: { en: 'Crystal-clear acrylic flacon with bevelled edges', ar: 'قارورة كريستالية مصقولة بحواف هندسية' },
+    callout_top: { en: 'Crystal-clear acrylic flacon with bevelled edges', ar: 'عبوة كريستال شيك بحواف مصقولة' },
     callout_cap: { en: 'Sculpted Venus profile emblem transparent cap', ar: 'غطاء زجاجي شفاف محفور بشعار لافينوس' },
-    callout_seal: { en: 'Plush velvet cloud applicator wand', ar: 'موزع مخملي فائق النعومة والدقة' },
+    callout_seal: { en: 'Plush velvet cloud applicator wand', ar: 'فرشة ناعمة جداً لتوزيع مظبوط' },
     variants: [
       {
         id: 721,
@@ -691,9 +691,9 @@ export const CANONICAL_PERFUMES: PerfumeData[] = [
     heart_notes_ar: ['حمض الهيالورونيك النباتي', 'زيت بذور بلح الصحراء', 'سيروم فيتامين E'],
     base_notes_en: ['Madagascar Vanilla Orchid', 'Golden Shea Nectar', 'Silk Squalane'],
     base_notes_ar: ['أوركيد فانيليا مدغشقر', 'رحيق الشيا الذهبي', 'سكوالين الحرير'],
-    callout_top: { en: 'Crystal-clear acrylic flacon with bevelled edges', ar: 'قارورة كريستالية مصقولة بحواف هندسية' },
+    callout_top: { en: 'Crystal-clear acrylic flacon with bevelled edges', ar: 'عبوة كريستال شيك بحواف مصقولة' },
     callout_cap: { en: 'Sculpted Venus profile emblem transparent cap', ar: 'غطاء زجاجي شفاف محفور بشعار لافينوس' },
-    callout_seal: { en: 'Plush velvet cloud applicator wand', ar: 'موزع مخملي فائق النعومة والدقة' },
+    callout_seal: { en: 'Plush velvet cloud applicator wand', ar: 'فرشة ناعمة جداً لتوزيع مظبوط' },
     variants: [
       {
         id: 731,
@@ -758,9 +758,9 @@ export const CANONICAL_PERFUMES: PerfumeData[] = [
     heart_notes_ar: ['حمض الهيالورونيك النباتي', 'زيت بذور بلح الصحراء', 'سيروم فيتامين E'],
     base_notes_en: ['Madagascar Vanilla Orchid', 'Golden Shea Nectar', 'Silk Squalane'],
     base_notes_ar: ['أوركيد فانيليا مدغشقر', 'رحيق الشيا الذهبي', 'سكوالين الحرير'],
-    callout_top: { en: 'Set of 3 crystal acrylic flacons with applicator wands', ar: 'طقم من ٣ قوارير كريستالية بموزعات مخملية' },
+    callout_top: { en: 'Set of 3 crystal acrylic flacons with applicator wands', ar: '٣ عبوات كريستال شيك بفرشة ناعمة' },
     callout_cap: { en: 'Engraved Venus profile caps with bevelled edges', ar: 'أغطية مصقولة ومحفورة بتاج وشعار لافينوس' },
-    callout_seal: { en: 'L’VENUS Couture Velvet Presentation Box', ar: 'صندوق تقديم مخملي راقي من لافينوس' },
+    callout_seal: { en: 'L’VENUS Couture Velvet Presentation Box', ar: 'بوكس هدايا مخملي شيك من لافينوس' },
     variants: [
       {
         id: 703,
@@ -801,13 +801,13 @@ export const CANONICAL_PERFUMES: PerfumeData[] = [
     category_slug: 'brume',
     product_type: 'mist',
     name_en: 'Brume Botanique d’Alexandrie — Body Splash & Mist',
-    name_ar: 'رذاذ الإسكندرية النباتي — عطر الجسم والشعر',
+    name_ar: 'بادي سبلاش الإسكندرية — للجسم والشعر',
     tagline_en: 'Refreshing fine mist body splash & hair veil with Mediterranean neroli and sheer white musk',
-    tagline_ar: 'رذاذ عطري أرستقراطي للجسم والشعر بنفحات زهر البرتقال والنيرولي والمسك الأبيض النقي',
+    tagline_ar: 'بادي سبلاش وهير ميست منعش بريحة زهر البرتقال والنيرولي والمسك الأبيض',
     story_en:
       'Engineered for full-body immersion and hair conditioning. Cold-infused with Mediterranean neroli blossoms, zesty green bergamot, aloe vera hydration, and airy silk musks. A featherweight, alcohol-tempered mist that surrounds the wearer in an aura of crisp coastal majesty.',
     story_ar:
-      'صُمم خصيصاً لرذاذ الجسم والشعر ليمنحك هالة من الانتعاش الأرستقراطي الراقي. يمزج بين زهر البرتقال المتوسطي ونيرولي الإسكندرية والبرغموت المنعش مع ماء الصبار المرطب والمسك الحريري، ليدوم شذاه طوال اليوم دون أن يثقل الشعر أو يجفف البشرة.',
+      'بادي سبلاش وهير ميست خفيف ومنعش للجسم والشعر. بيجمع بين ريحة زهر البرتقال والنيرولي والبرغموت مع خلاصة الصبار المرطبة والمسك الأبيض الناعم، يفضل ثابت معاكي طول اليوم من غير ما ينشف البشرة أو يتقل الشعر.',
     family: 'floral',
     family_en: 'Fresh Citrus & White Musk',
     family_ar: 'حمضيات منعشة ومسك أبيض نقي',
@@ -822,14 +822,14 @@ export const CANONICAL_PERFUMES: PerfumeData[] = [
     heart_notes_ar: ['ماء زهر البرتقال', 'فريزيا بيضاء', 'خلاصة الصبار المرطبة'],
     base_notes_en: ['Sheer Cashmere Musk', 'White Ambergris', 'Cedar Silk'],
     base_notes_ar: ['مسك كشميري نقي', 'عنبر أبيض شفاف', 'حرير الأرز'],
-    callout_top: { en: 'Continuous Ultra-Fine Micro-Mist Nozzle', ar: 'رذاذ دقيق فائق النعومة والانتشار' },
-    callout_cap: { en: 'Matte Noir Cap with Engraved Crown', ar: 'غطاء أسود مطفي محفور بتاج لافينوس' },
-    callout_seal: { en: 'Atelier Botanical Seal', ar: 'ختم النقاء النباتي المعتمد' },
+    callout_top: { en: 'Continuous Ultra-Fine Micro-Mist Nozzle', ar: 'بخاخ ناعم جداً لتوزيع مثالي' },
+    callout_cap: { en: 'Matte Noir Cap with Engraved Crown', ar: 'غطاء أسود مطفي محفور بشعار لافينوس' },
+    callout_seal: { en: 'Atelier Botanical Seal', ar: 'تركيبة آمنة ولطيفة على البشرة والشعر' },
     variants: [
       {
         id: 801,
         name_en: '150 ml Body & Hair Mist Spray',
-        name_ar: '١٥٠ مل رذاذ فاخر للجسم والشعر',
+        name_ar: '١٥٠ مل بادي سبلاش للجسم والشعر',
         size_ml: 150,
         price: 950,
         compare_at_price: 1250,

@@ -101,7 +101,7 @@ export const LipGlossHomeFeature: React.FC<LipGlossHomeFeatureProps> = ({
 
           <p className="font-body text-sm sm:text-base text-stone-600 dark:text-stone-300 max-w-lg mx-auto lg:mx-0 leading-relaxed">
             {isArabic
-              ? 'توليفة ملكية راقية تجمع بين البريق الساتاني الفاتن والعناية الخلوية العميقة. ثلاث درجات حصرية صُممت لتمنح الشفاه امتلاءً طبيعياً ولمعاناً زجاجياً فائق النعومة وخالٍ تماماً من اللزوجة.'
+              ? 'توليفة ملكية راقية تجمع بين اللمعان الزجاجي الفاتن وترطيب عميق طول اليوم. ثلاث درجات حصرية صُممت لتمنح الشفاه امتلاءً طبيعياً ولمعاناً زجاجياً فائق النعومة وخالٍ تماماً من اللزوجة.'
               : 'An exquisite alchemy of mirror-glass radiance and deep cellular care. Three bespoke shades formulated with cold-distilled Damask rose petals, desert date seed oil, and botanical squalane.'}
           </p>
 

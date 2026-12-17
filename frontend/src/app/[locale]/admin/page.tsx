@@ -1142,7 +1142,7 @@ export default function AdminDashboardPage() {
       base_notes_ar: productForm.base_notes_ar ? productForm.base_notes_ar.split(',').map((s) => s.trim()).filter(Boolean) : ['قاعدة العطر الفاخرة'],
       callout_top: { en: 'Hand-Selected Notes', ar: 'مكونات نقية منتقاة بعناية' },
       callout_cap: { en: 'Artisanal Presentation Cap', ar: 'غطاء فاخر مصقول' },
-      callout_seal: { en: 'Burgundy Wax Stamp', ar: 'ختم الشمع البرغندي' },
+      callout_seal: { en: 'Burgundy Wax Stamp', ar: 'ختم الشمع العنابي' },
       variants: productForm.variants.map((v, idx) => ({
         ...v,
         id: v.id || prodId * 10 + (idx + 1),
@@ -5187,7 +5187,7 @@ export default function AdminDashboardPage() {
                         <option value="perfume">عطر (Perfume)</option>
                         <option value="lipgloss">ليب غلوس وكوتور الشفاه (Lip Gloss)</option>
                         <option value="skincare">عناية بالبشرة والشفاه (Skincare)</option>
-                        <option value="mist">رذاذ الجسم والشعر (Body Splash & Mist)</option>
+                        <option value="mist">بادي سبلاش وهير ميست (Body Splash & Mist)</option>
                         <option value="coffret">صندوق استكشاف وهدايا (Discovery Coffret)</option>
                       </select>
                     </div>

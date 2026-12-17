@@ -158,7 +158,7 @@ export const Footer: React.FC = () => {
               </li>
               <li>
                 <Link href={isArabic ? '/ar/product/coffret-decouverte' : '/product/coffret-decouverte'} className="text-[#B08D57] hover:text-[#DFCA9B] font-semibold transition-colors">
-                  {isArabic ? 'مجموعة الاستكشاف' : 'Le Coffret Découverte'}
+                  {isArabic ? 'بوكس التجربة' : 'Le Coffret Découverte'}
                 </Link>
               </li>
               <li>
@@ -201,11 +201,11 @@ export const Footer: React.FC = () => {
           {/* Col 4: Newsletter */}
           <div className="md:col-span-4 space-y-4">
             <h4 className="font-display text-xs tracking-[0.25em] text-[#B08D57] uppercase font-semibold">
-              {isArabic ? 'النشرة الحصرية' : 'The Gazette'}
+              {isArabic ? 'النشرة البريدية' : 'The Gazette'}
             </h4>
             <p className="text-xs text-[#FDFBF7]/70 leading-relaxed font-body">
               {isArabic
-                ? 'اشترك لتصلك إشعارات إطلاق الدفعات المحدودة وشهادات الحصاد الموسمي.'
+                ? 'اشتركي عشان يوصلك أول بأول العروض الجديدة والإصدارات المحدودة.'
                 : 'Receive private notifications for limited vintage bottle releases and seasonal botanical harvests.'}
             </p>
 

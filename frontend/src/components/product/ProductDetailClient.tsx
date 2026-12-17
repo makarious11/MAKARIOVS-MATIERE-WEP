@@ -599,7 +599,7 @@ export function ProductDetailClient({
               className="text-3xl sm:text-4xl uppercase text-[#14110F] dark:text-[#FBF6EE]"
               style={{ fontFamily: isArabic ? "'Noto Naskh Arabic', serif" : "'Cormorant Garamond', Georgia, serif" }}
             >
-              {isArabic ? 'مستخلصات عطرية مكملة' : 'Companion Extraits'}
+              {isArabic ? 'برفانات وعطور مقترحة' : 'Companion Extraits'}
             </h2>
           </div>
 

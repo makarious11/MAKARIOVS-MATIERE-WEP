@@ -122,26 +122,26 @@ export const WaitingListModal: React.FC<WaitingListModalProps> = ({
                   {isArabic ? product.name_ar : product.name_en}
                 </h3>
                 <p className="text-xs text-[#B08D57] mb-4">
-                  {variant.name_en || `${variant.size_ml} ml`} — {isArabic ? 'نفدت هذه الدفعة الحرفية' : 'Atelier batch currently reserved'}
+                  {variant.name_en || `${variant.size_ml} ml`} — {isArabic ? 'المنتج غير متوفر حالياً' : 'Atelier batch currently reserved'}
                 </p>
 
                 <p className="text-xs text-[#14110F]/70 dark:text-[#FBF6EE]/70 mb-6">
                   {isArabic
-                    ? 'نظراً لأن عطور لافينوس تصاغ في دفعات حرفية محدودة، يسعدنا إدراجك في قائمة الحجز الفوري لتأكيد أولويتك مع إشعارك فور اكتمال تعتيق الدفعة القادمة.'
+                    ? 'سجّلي اسمك ورقم الواتساب عشان نبلغك فوراً أول ما الدفعة الجديدة تتوفر وتكون ليكي الأولوية.'
                     : 'Because our Extraits de Parfum mature in limited porcelain batches, register your priority allocation. You will receive private advance notification before public release.'}
                 </p>
 
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div>
                     <label className="block text-xs font-display tracking-wider uppercase text-[#14110F]/80 dark:text-[#FBF6EE]/80 mb-1">
-                      {isArabic ? 'الاسم الكريم' : 'Full Name'}
+                      {isArabic ? 'الاسم' : 'Full Name'}
                     </label>
                     <input
                       type="text"
                       required
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      placeholder={isArabic ? 'السيد / السيدة...' : 'Your name...'}
+                      placeholder={isArabic ? 'اكتبي اسمك...' : 'Your name...'}
                       className="w-full px-4 py-2.5 rounded-lg border border-[#B08D57]/30 bg-white/60 dark:bg-black/30 text-xs focus:outline-none focus:border-[#B08D57]"
                     />
                   </div>
@@ -184,7 +184,7 @@ export const WaitingListModal: React.FC<WaitingListModalProps> = ({
 
                 <p className="text-xs text-[#14110F]/70 dark:text-[#FBF6EE]/70 mb-4">
                   {isArabic
-                    ? 'شكراً لثقتكم. تم تسجيل بياناتكم وسيتواصل معكم مستشار الدار فور جاهزية الدفعة العطرية القادمة.'
+                    ? 'شكراً ليكي! سجلنا طلبك وهنتواصل معاكي على الواتساب أول ما المنتج يرجع يتوفر.'
                     : 'Your private allocation ticket is logged. The Atelier Concierge will contact you prior to flacon release.'}
                 </p>
 

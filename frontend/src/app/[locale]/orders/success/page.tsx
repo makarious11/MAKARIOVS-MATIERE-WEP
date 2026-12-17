@@ -127,7 +127,7 @@ export default function OrderSuccessPage({ searchParams }: SuccessPageProps) {
             style={{ fontFamily: isArabic ? "'Amiri', serif" : undefined }}
           >
             {isArabic
-              ? 'طلبك قيد التجهيز الآن في الأتيليه'
+              ? 'طلبك بيتجهّز دلوقتي بكل اهتمام'
               : 'Your order is being prepared in our atelier'}
           </p>
 

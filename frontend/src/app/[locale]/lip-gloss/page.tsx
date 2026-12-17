@@ -720,7 +720,7 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
           </h3>
           <p className="font-script text-base text-[#8C4A5A] dark:text-[#DFCA9B] italic">
             {isArabic
-              ? 'أكملي طقس أناقتك مع مستخلصات العطور النادرة'
+              ? 'كمّلي إطلالتك مع برفانات لافينوس المميزة'
               : 'Pair your lip radiance with our canonical Extraits de Parfum'}
           </p>
           <div className="pt-2 pb-16 lg:pb-0">

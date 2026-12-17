@@ -298,7 +298,7 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
                   ? 'شكراً لك! تقييمك وصل وسيظهر بعد مراجعة سريعة من فريق الدار.'
                   : 'Thank you! Your review was received and will appear after a quick moderation.'
                 : isArabic
-                ? 'تم نشر تقييمك وحفظه بنجاح في أرشيف الدار!'
+                ? 'تم نشر تقييمك بنجاح!'
                 : 'Your review has been published and saved to the maison archive.'}
             </span>
           </div>
@@ -327,7 +327,7 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
             <input
               type="text"
               required
-              placeholder={isArabic ? 'الاسم الكريم' : 'Your Name'}
+              placeholder={isArabic ? 'الاسم' : 'Your Name'}
               value={reviewName}
               onChange={(e) => setReviewName(e.target.value)}
               className="w-full px-4 py-2.5 rounded-xl bg-[#FDFBF7] dark:bg-[#140308] border border-[#B08D57]/30 text-xs text-[#14110F] dark:text-[#FBF6EE] focus:outline-none focus:border-[#B08D57]"

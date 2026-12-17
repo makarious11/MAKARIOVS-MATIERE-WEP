@@ -25,7 +25,7 @@ export const CraftSection: React.FC<CraftSectionProps> = ({ isArabic = false }) 
       number: '100%',
       title: isArabic ? 'مختوم يدوياً بالشمع' : 'Hand-Sealed With Wax',
       description: isArabic
-        ? 'تُختم كل قطعة يدوياً في مشاغلنا بختم الشمع البرغندي الملكي البارز بتفاصيل فينوس.'
+        ? 'تُختم كل قطعة يدوياً في مشاغلنا بختم الشمع العنابي المميز البارز بتفاصيل فينوس.'
         : 'Each creation is sealed by hand in our ateliers with molten burgundy wax bearing the classical Venus relief.',
     },
     {

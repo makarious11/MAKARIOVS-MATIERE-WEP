@@ -155,7 +155,7 @@ export async function POST(request: Request) {
       base_notes_ar: sanitizeNotes(body.base_notes_ar, ['قاعدة فاخرة']),
       callout_top: sanitizeCallout(body.callout_top, 'Hand-Selected Notes', 'مكونات منتقاة بعناية'),
       callout_cap: sanitizeCallout(body.callout_cap, 'Artisanal Presentation Cap', 'غطاء فاخر مصقول'),
-      callout_seal: sanitizeCallout(body.callout_seal, 'Burgundy Wax Stamp', 'ختم الشمع البرغندي'),
+      callout_seal: sanitizeCallout(body.callout_seal, 'Burgundy Wax Stamp', 'ختم الشمع العنابي'),
       images: safeImages,
       variants: safeVariants,
       reviews: safeReviews,

@@ -56,7 +56,7 @@ export const GiftOption: React.FC<GiftOptionProps> = ({
           </div>
           <p className="font-body text-xs text-[#3A332D]/70 dark:text-[#DFCA9B]/70 mt-0.5">
             {isArabic
-              ? 'صندوق أسود فاخر مع بطانة ورقية بنقوش نباتية، ومختوم يدوياً بختم الشمع البرغندي بتفاصيل فينوس.'
+              ? 'صندوق أسود فاخر مع بطانة ورقية بنقوش نباتية، ومختوم يدوياً بختم الشمع العنابي بتفاصيل فينوس.'
               : 'Rigid presentation black box with botanical paper liner, hand-stamped with genuine burgundy wax.'}
           </p>
         </div>

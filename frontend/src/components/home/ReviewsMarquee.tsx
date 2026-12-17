@@ -77,7 +77,7 @@ const CURATED_TESTIMONIALS: MarqueeItem[] = [
     city: 'Lyon',
     city_ar: 'ليون',
     quote_en: 'The packaging presentation, walnut cap, and burgundy wax seal made unboxing feel like a sacred ritual.',
-    quote_ar: 'صندوق التقديم الفاخر والغطاء الخشبي وختم الشمع البرغندي جعل تجربة فتح الصندوق طقساً ملكياً مقدساً.',
+    quote_ar: 'صندوق التقديم الفاخر والغطاء الخشبي وختم الشمع العنابي جعل تجربة فتح الصندوق طقساً ملكياً مقدساً.',
     perfume: 'L’VENUS Coffret',
     perfume_ar: 'صندوق لافينوس',
     rating: 5,

@@ -104,14 +104,14 @@ export default function LocalizedShopPage({ params }: PageProps) {
   const categoryFilterIds = new Set(['parfums', 'soin', 'brume', 'coffrets']);
 
   const filterOptions = [
-    { id: 'all', label_en: 'All Creations', label_ar: 'كافة الإبداعات' },
-    { id: 'parfums', label_en: 'Haute Parfumerie', label_ar: 'العطور الاستثنائية' },
+    { id: 'all', label_en: 'All Creations', label_ar: 'كل المنتجات' },
+    { id: 'parfums', label_en: 'Haute Parfumerie', label_ar: 'برفانات وعطور' },
     { id: 'soin', label_en: 'Lip Gloss', label_ar: 'ليب جلوس' },
-    { id: 'brume', label_en: 'Body & Hair Splash', label_ar: 'رذاذ الجسم والشعر' },
-    { id: 'coffrets', label_en: 'Discovery Sets', label_ar: 'صناديق الاستكشاف' },
-    { id: 'floral', label_en: 'Floral Notes', label_ar: 'زهري نباتي' },
-    { id: 'amber', label_en: 'Amber Notes', label_ar: 'عنبري دافئ' },
-    { id: 'oud', label_en: 'Oud Notes', label_ar: 'عود نقي' },
+    { id: 'brume', label_en: 'Body & Hair Splash', label_ar: 'بادي سبلاش' },
+    { id: 'coffrets', label_en: 'Discovery Sets', label_ar: 'بوكسات الهدايا' },
+    { id: 'floral', label_en: 'Floral Notes', label_ar: 'زهري ناعم' },
+    { id: 'amber', label_en: 'Amber Notes', label_ar: 'عنبر دافئ' },
+    { id: 'oud', label_en: 'Oud Notes', label_ar: 'عود فاخر' },
   ].filter((opt) => !categoryFilterIds.has(opt.id) || activeCategorySlugs.has(opt.id));
 
   const filtered = products
@@ -143,14 +143,14 @@ export default function LocalizedShopPage({ params }: PageProps) {
     {
       id: 'parfums',
       slug: 'parfums',
-      title_ar: 'العطور الاستثنائية',
+      title_ar: 'برفانات وعطور لافينوس',
       title_en: 'Haute Parfumerie',
-      chapter_ar: 'الفصل الأول · مستخلصات عطرية بتركيز فائق',
+      chapter_ar: 'برفانات مركزة بثبات عالي',
       chapter_en: 'Chapitre I · Rare Extraits de Parfum (32% - 38%)',
-      subtitle_ar: 'عطور الدار الأيقونية الأربعة بنقاء الزيوت الملكية',
+      subtitle_ar: 'عطور لافينوس الأربعة بتركيز عالي ولمسة فخمة',
       subtitle_en: 'The Sovereign Quad — Cairo Savoir-Faire with Parisian Mastery',
       description_ar:
-        'حجر الأساس لدار لافينوس. توليفات عطرية نادرة تجمع بين الأناقة الباريسية ونقاء الشرق، تشمل إبداعات الدار الأربعة الكبرى بتركيز نقي وثبات ممتد.',
+        'برفانات لافينوس الأصلية بتركيز عالي جداً (٣٢٪ - ٣٨٪) عشان تفضل ثابتة معاكي طول اليوم بريحة مميزة ومش تقليدية.',
       description_en:
         'The sovereign cornerstone of L’VENUS. Handcrafted extraits with unprecedented concentrations, blending pure botanical absolutes and rare oils.',
       image: '/images/products/la-fleur-du-nil-bottle.jpg',
@@ -196,45 +196,45 @@ export default function LocalizedShopPage({ params }: PageProps) {
     {
       id: 'brume',
       slug: 'brume',
-      title_ar: 'رذاذ الجسم والشعر الفاخر',
+      title_ar: 'بادي سبلاش وهير ميست',
       title_en: 'Brume & Body Splash',
-      chapter_ar: 'الفصل الثالث · رذاذ عطري ناعم وفواح',
+      chapter_ar: 'بادي سبلاش منعش للجسم والشعر',
       chapter_en: 'Chapitre III · Fine Refreshing Mists & Hair Veils',
-      subtitle_ar: 'انتعاش ملكي يدوم طوال اليوم بنفحات النيرولي والمسك الحريري',
+      subtitle_ar: 'انتعاش طول اليوم بريحة النيرولي والمسك الأبيض الناعم',
       subtitle_en: 'Long-Wearing Delicate Body Splashes & Hair Veils',
       description_ar:
-        'رذاذ خفيف فاخر صُمم ليغمر الجسم والشعر بهالة منعشة من زهر البرتقال ونسمات البحر الأبيض المتوسط والمسك الأبيض النقي.',
+        'بادي سبلاش وهير ميست خفيف ومنعش بريحة زهر البرتقال والنيرولي والمسك الأبيض، يفضل ثابت معاكي من غير ما ينشف الشعر أو البشرة.',
       description_en:
         'Delicate, long-wearing body and hair mists blended with neroli, Mediterranean sea breeze, and sheer white musks.',
       image: '/images/products/brume-botanique-bottle.jpg',
-      badge_ar: 'رذاذ الجسم والشعر',
+      badge_ar: 'بادي سبلاش وهير ميست',
       badge_en: 'Body & Hair Splashes',
       price_from: 950,
       highlights_ar: ['نيرولي سكندري', 'مسك أبيض', 'ترطيب خفيف', 'ثبات منعش'],
       highlights_en: ['Alexandrian Neroli', 'White Musk', 'Hydrating Mist', 'Long-Lasting'],
-      action_ar: 'استعراض رذاذ الجسم والشعر',
+      action_ar: 'تصفح البادي سبلاش',
       action_en: 'Explore Body Splash',
     },
     {
       id: 'coffrets',
       slug: 'coffrets',
-      title_ar: 'صناديق الاستكشاف والهدايا',
+      title_ar: 'بوكسات الهدايا والتجربة',
       title_en: 'Discovery Coffrets & Sets',
-      chapter_ar: 'الفصل الرابع · مجموعات الهدايا والاستكشاف الملكية',
+      chapter_ar: 'بوكسات هدايا جاهزة ومجموعات تجربة',
       chapter_en: 'Chapitre IV · Curated Discovery Sets & Travel Chests',
-      subtitle_ar: 'صناديق ورنيشية راقية تضم قوارير مصغرة من أندر إبداعات الدار',
+      subtitle_ar: 'بوكسات هدايا شيك ومجموعات ميني لتجربة عطور لافينوس',
       subtitle_en: 'Lacquered Presentation Chests & Miniature Discovery Coffrets',
       description_ar:
-        'صناديق هدايا فاخرة تضم قوارير مصغرة ومجموعات مختارة من خلاصة إبداعات الدار لتجربة لا تُنسى ولإهداء راقٍ يليق بأرقى المناسبات.',
+        'بوكسات هدايا فخمة جاهزة للإهداء ومجموعات تجربة ميني عشان تجربي عطور لافينوس براحتك وتختاري اللي يناسبك.',
       description_en:
         'Lacquered presentation chests featuring miniature vials of our canonical extraits and bespoke artisanal botanicals.',
       image: '/images/products/coffret-decouverte-box.jpg',
-      badge_ar: 'صناديق وهدايا ملكية',
+      badge_ar: 'بوكسات هدايا وتجربة',
       badge_en: 'Royal Gift Chests',
       price_from: 950,
-      highlights_ar: ['صندوق هدايا فاخر', 'مجموعة الاستكشاف', 'قوارير مصغرة'],
+      highlights_ar: ['بوكس هدايا شيك', 'بوكس تجربة ميني', 'جاهز للإهداء'],
       highlights_en: ['Luxury Gift Chest', 'Discovery Vials', 'Travel Coffret'],
-      action_ar: 'استعراض صناديق الهدايا',
+      action_ar: 'تصفح بوكسات الهدايا',
       action_en: 'Explore Coffrets',
     },
   ].filter((cat) => activeCategorySlugs.has(cat.slug));
@@ -267,7 +267,7 @@ export default function LocalizedShopPage({ params }: PageProps) {
             fontWeight: isArabic ? 500 : 300,
           }}
         >
-          {isArabic ? 'إبداعات الدار' : 'Les Créations'}
+          {isArabic ? 'منتجات لافينوس' : 'Les Créations'}
         </h1>
 
         {/* Script subheading */}
@@ -281,7 +281,7 @@ export default function LocalizedShopPage({ params }: PageProps) {
           }}
         >
           {isArabic
-            ? 'تصفح حسب الأصناف: عطور استثنائية، ليب جلوس، رذاذ الجسم، وصناديق الهدايا'
+            ? 'تصفحي حسب القسم: برفانات، ليب جلوس، بادي سبلاش، وبوكسات الهدايا'
             : 'Explore by Collections: Haute Parfumerie, Lip Gloss, Body Splash & Discovery Sets'}
         </p>
 

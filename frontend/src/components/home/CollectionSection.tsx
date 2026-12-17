@@ -46,14 +46,14 @@ export const CollectionSection: React.FC<CollectionSectionProps> = ({ isArabic =
     {
       id: 'parfums',
       slug: 'parfums',
-      title_ar: 'العطور الاستثنائية',
+      title_ar: 'برفانات وعطور لافينوس',
       title_en: 'Haute Parfumerie',
-      chapter_ar: 'الفصل الأول · خلاصات عطرية بتركيز فائق',
+      chapter_ar: 'برفانات مركزة بثبات عالي',
       chapter_en: 'Chapitre I · Rare Extraits de Parfum (32% - 38%)',
-      subtitle_ar: 'عطور الدار الأيقونية الأربعة بنقاء الزيوت الملكية',
+      subtitle_ar: 'عطور لافينوس الأربعة بتركيز عالي ولمسة فخمة',
       subtitle_en: 'The Sovereign Quad — Cairo Savoir-Faire with Parisian Mastery',
       description_ar:
-        'حجر الأساس لدار لافينوس. توليفات عطرية نادرة تجمع بين الأناقة الباريسية ونقاء الشرق، تشمل إبداعات الدار الأربعة الكبرى بتركيز نقي وثبات ممتد.',
+        'برفانات لافينوس الأصلية بتركيز عالي جداً (٣٢٪ - ٣٨٪) عشان تفضل ثابتة معاكي طول اليوم بريحة مميزة ومش تقليدية.',
       description_en:
         'The sovereign cornerstone of L’VENUS. Handcrafted extraits with unprecedented concentrations, blending pure botanical absolutes and rare oils.',
       image: '/images/products/la-fleur-du-nil-bottle.jpg',
@@ -98,46 +98,46 @@ export const CollectionSection: React.FC<CollectionSectionProps> = ({ isArabic =
     {
       id: 'brume',
       slug: 'brume',
-      title_ar: 'رذاذ الجسم والشعر الفاخر',
+      title_ar: 'بادي سبلاش وهير ميست',
       title_en: 'Brume & Body Splash',
-      chapter_ar: 'الفصل الثالث · رذاذ عطري ناعم وفواح',
+      chapter_ar: 'بادي سبلاش منعش للجسم والشعر',
       chapter_en: 'Chapitre III · Fine Refreshing Mists & Hair Veils',
-      subtitle_ar: 'انتعاش ملكي يدوم طوال اليوم بنفحات النيرولي والمسك الحريري',
+      subtitle_ar: 'انتعاش طول اليوم بريحة النيرولي والمسك الأبيض الناعم',
       subtitle_en: 'Long-Wearing Delicate Body Splashes & Hair Veils',
       description_ar:
-        'رذاذ خفيف فاخر صُمم ليغمر الجسم والشعر بهالة منعشة من زهر البرتقال ونسمات البحر الأبيض المتوسط والمسك الأبيض النقي.',
+        'بادي سبلاش وهير ميست خفيف ومنعش بريحة زهر البرتقال والنيرولي والمسك الأبيض، يفضل ثابت معاكي من غير ما ينشف الشعر أو البشرة.',
       description_en:
         'Delicate, long-wearing body and hair mists blended with neroli, Mediterranean sea breeze, and sheer white musks.',
       image: '/images/products/brume-botanique-bottle.jpg',
-      badge_ar: 'رذاذ الجسم والشعر',
+      badge_ar: 'بادي سبلاش وهير ميست',
       badge_en: 'Body & Hair Splashes',
       price_from: 950,
       highlights_ar: ['نيرولي سكندري', 'مسك أبيض', 'ترطيب خفيف', 'ثبات منعش'],
       highlights_en: ['Alexandrian Neroli', 'White Musk', 'Hydrating Mist', 'Long-Lasting'],
-      action_ar: 'استعراض رذاذ الجسم والشعر',
+      action_ar: 'تصفح البادي سبلاش',
       action_en: 'Explore Body Splash',
       href: isArabic ? '/ar/shop?category=brume' : '/shop?category=brume',
     },
     {
       id: 'coffrets',
       slug: 'coffrets',
-      title_ar: 'صناديق الاستكشاف والهدايا',
+      title_ar: 'بوكسات الهدايا والتجربة',
       title_en: 'Discovery Coffrets & Sets',
-      chapter_ar: 'الفصل الرابع · مجموعات الهدايا والاستكشاف الملكية',
+      chapter_ar: 'بوكسات هدايا جاهزة ومجموعات تجربة',
       chapter_en: 'Chapitre IV · Curated Discovery Sets & Travel Chests',
-      subtitle_ar: 'صناديق ورنيشية راقية تضم قوارير مصغرة من أندر إبداعات الدار',
+      subtitle_ar: 'بوكسات هدايا شيك ومجموعات ميني لتجربة عطور لافينوس',
       subtitle_en: 'Lacquered Presentation Chests & Miniature Discovery Coffrets',
       description_ar:
-        'صناديق هدايا فاخرة تضم قوارير مصغرة ومجموعات مختارة من خلاصة إبداعات الدار لتجربة لا تُنسى ولإهداء راقٍ يليق بأرقى المناسبات.',
+        'بوكسات هدايا فخمة جاهزة للإهداء ومجموعات تجربة ميني عشان تجربي عطور لافينوس براحتك وتختاري اللي يناسبك.',
       description_en:
         'Lacquered presentation chests featuring miniature vials of our canonical extraits and bespoke artisanal botanicals.',
       image: '/images/products/coffret-decouverte-box.jpg',
-      badge_ar: 'صناديق وهدايا ملكية',
+      badge_ar: 'بوكسات هدايا وتجربة',
       badge_en: 'Royal Gift Chests',
       price_from: 950,
-      highlights_ar: ['صندوق هدايا فاخر', 'مجموعة الاستكشاف', 'قوارير مصغرة'],
+      highlights_ar: ['بوكس هدايا شيك', 'بوكس تجربة ميني', 'جاهز للإهداء'],
       highlights_en: ['Luxury Gift Chest', 'Discovery Vials', 'Travel Coffret'],
-      action_ar: 'استعراض صناديق الهدايا',
+      action_ar: 'تصفح بوكسات الهدايا',
       action_en: 'Explore Coffrets',
       href: isArabic ? '/ar/shop?category=coffrets' : '/shop?category=coffrets',
     },
@@ -189,7 +189,7 @@ export const CollectionSection: React.FC<CollectionSectionProps> = ({ isArabic =
               className="text-lg sm:text-xl text-[#B08D57]"
               style={{ fontFamily: isArabic ? "'Amiri', serif" : "'Pinyon Script', cursive" }}
             >
-              {isArabic ? 'عطور استثنائية · ليب جلوس · رذاذ الجسم · مجموعات الهدايا' : 'Haute Parfumerie · Lip Gloss 3D · Body Splash · Coffrets'}
+              {isArabic ? 'برفانات · ليب جلوس · بادي سبلاش · بوكسات هدايا' : 'Haute Parfumerie · Lip Gloss 3D · Body Splash · Coffrets'}
             </p>
             <span className="font-display text-[11px] tracking-[0.2em] uppercase text-[#FDFBF7]/50 block">
               {isArabic ? 'اختر الصنف للدخول في تفاصيل الأنواع والألوان' : 'Select a line to explore creations and formulas'}
