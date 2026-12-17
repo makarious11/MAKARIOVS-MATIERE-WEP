@@ -10,7 +10,6 @@ import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { MiniCart } from '@/components/layout/MiniCart';
 import { LoaderScreen } from '@/components/ui/LoaderScreen';
-import { WhatsAppFloat } from '@/components/ui/WhatsAppFloat';
 import { FirstOrderPopup } from '@/components/ui/FirstOrderPopup';
 
 export const metadata: Metadata = {
@@ -135,7 +134,6 @@ export default async function RootLayout({
             <Header />
             <main className="flex-1">{children}</main>
             <MiniCart />
-            <WhatsAppFloat />
             <FirstOrderPopup />
             <Footer />
           </Providers>

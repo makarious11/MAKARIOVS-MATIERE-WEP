@@ -10,7 +10,7 @@ export const WhatsAppConcierge: React.FC = () => {
   const [isVisible, setIsVisible] = useState(false);
   const pathname = usePathname();
   const isArabic = pathname ? pathname.startsWith('/ar') : false;
-  const onAdmin = isAdminRoute(pathname);
+  const onAdmin = isAdminRoute(pathname) || /\/(checkout|cart)(\/|$)/.test(pathname || '');
 
   useEffect(() => {
     if (onAdmin) return;
@@ -23,8 +23,8 @@ export const WhatsAppConcierge: React.FC = () => {
 
   const phoneNumber = '201210593766'; // Official L'VENUS Atelier VIP Concierge line
   const message = isArabic
-    ? encodeURIComponent('مرحباً بكم في دار لافينوس. أود الاستفسار حول إبداعات الدار وطلب استشارة عطرية خاصة.')
-    : encodeURIComponent("Greetings from L'VENUS. I would like to inquire about the Maison's creations and request a fragrance consultation.");
+    ? encodeURIComponent('أهلاً لافينوس، عايزة أستفسر عن المنتجات المتوفرة ✨')
+    : encodeURIComponent("Hello L'VENUS, I'd like to ask about your products ✨");
 
   const waUrl = `https://wa.me/${phoneNumber}?text=${message}`;
 
@@ -33,7 +33,7 @@ export const WhatsAppConcierge: React.FC = () => {
       {isVisible && (
         <aside
           aria-label="WhatsApp VIP Concierge"
-          className="fixed bottom-16 sm:bottom-20 left-4 sm:left-6 z-40"
+          className="fixed bottom-24 left-4 lg:bottom-6 lg:left-6 z-[45]"
         >
           <motion.a
             href={waUrl}
