@@ -4,20 +4,22 @@
 // ============================================================
 
 export const BRAND_NAME = "L'VENUS";
-export const BRAND_NAME_AR = 'لوفينوس';
+export const BRAND_NAME_AR = 'لافينوس';
 export const BRAND_TAGLINE = 'Haute Couture, Beauty & Parfums — Crafted by Makarious';
 export const BRAND_TAGLINE_AR = 'أزياء فاخرة، تجميل وعطور — بإتقان مكاريوس';
 export const BRAND_ORIGIN = 'MAISON DE LUXE — LE CAIRE · PARIS';
 export const BRAND_ORIGIN_AR = 'دار الأناقة والفخامة — القاهرة · باريس';
 
 export const APP_NAME = "L'VENUS";
-export const APP_NAME_AR = 'لوفينوس';
+export const APP_NAME_AR = 'لافينوس';
 
 export const API_URL =
   process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000/api';
 
 export const SUPPORTED_LOCALES = ['en', 'ar'] as const;
 export const DEFAULT_LOCALE = 'en' as const;
+
+export const FREE_SHIPPING_THRESHOLD_EGP = 2500;
 
 export function isAdminRoute(pathname?: string | null): boolean {
   return Boolean(pathname && /^\/(?:ar\/)?admin(?:\/|$)/.test(pathname));
@@ -74,5 +76,7 @@ export const NOTES_FAMILIES = [
 
 /** Minimum order for free shipping (EGP) */
 export const FREE_SHIPPING_THRESHOLD = 2500;
+export const WHATSAPP_NUMBER = '201210593766';
+export const SUPPORT_EMAIL = 'concierge@lvenus.com';
 
 export const PAGINATION_LIMIT = 12;

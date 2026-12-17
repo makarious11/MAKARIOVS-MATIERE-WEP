@@ -16,6 +16,9 @@ backend/storage/logs/*.log
 backend/bootstrap/cache/*.php
 backend/database/database.sqlite
 *.sqlite
+*.sqlite-wal
+*.sqlite-shm
+frontend/data/backups/
 
 # ── OS / Editor ───────────────────────────────────────────
 .DS_Store

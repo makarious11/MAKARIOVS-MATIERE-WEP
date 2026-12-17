@@ -23,7 +23,7 @@ export default function StoryPage() {
         {/* Header */}
         <div className="text-center space-y-3">
           <span className="font-display text-xs tracking-[0.35em] uppercase text-[#B08D57] font-semibold">
-            {isArabic ? 'دار لوفينوس للأناقة والعطور — القاهرة · باريس' : 'MAISON L’VENUS — LE CAIRE · PARIS'}
+            {isArabic ? 'دار لافينوس للأناقة والعطور — القاهرة · باريس' : 'MAISON L’VENUS — LE CAIRE · PARIS'}
           </span>
           <h1
             className="text-4xl sm:text-6xl uppercase tracking-widest text-[#14110F] dark:text-[#FBF6EE]"
@@ -59,7 +59,7 @@ export default function StoryPage() {
           {/* Vertical Classical Torso & Laurel Accent */}
           <div className="hidden lg:flex lg:col-span-3 flex-col items-center justify-center p-6 border-r border-[#B08D57]/20 sticky top-36">
             <span className="text-[10px] tracking-[0.2em] uppercase text-[#B08D57] -rotate-90 origin-center whitespace-nowrap mb-8 font-medium">
-              {isArabic ? 'أرشيف دار لوفينوس' : 'MAISON L’VENUS ARCHIVE'}
+              {isArabic ? 'أرشيف دار لافينوس' : 'MAISON L’VENUS ARCHIVE'}
             </span>
             <img
               src="/brand/Side_profile.svg"
@@ -85,11 +85,11 @@ export default function StoryPage() {
             {isArabic ? (
               <>
                 <p className="text-xl sm:text-2xl font-light text-[#14110F] dark:text-[#FBF6EE] leading-relaxed">
-                  لوفينوس (L’VENUS) لم تولد كعلامة تجارية عابرة، ولم تُبنَ على أرقام أو صيحات مؤقتة. بدأت الدار في القاهرة كحلم فني عميق صاغه مكاريوس، يسعى لإحياء المعنى الحقيقي للفخامة المستدامة: الجمال الخالد، وندرة المكونات، وتقدير الحرفة اليدوية التي تتوارثها الأجيال.
+                  لافينوس (L’VENUS) لم تولد كعلامة تجارية عابرة، ولم تُبنَ على أرقام أو صيحات مؤقتة. بدأت الدار في القاهرة كحلم فني عميق صاغه مكاريوس، يسعى لإحياء المعنى الحقيقي للفخامة المستدامة: الجمال الخالد، وندرة المكونات، وتقدير الحرفة اليدوية التي تتوارثها الأجيال.
                 </p>
 
                 <p>
-                  منذ فجر الحضارة، كانت مصر موطن أندر النباتات العطرية والزهور الملكية وبلورات الراتنجات المقدسة. وفي المقابل، صاغت باريس على مر القرون أرقى تقاليد الخياطة الرفيعة وهندسة التصميم الفاخر. في لوفينوس، تلتقي هاتان الروحيتان في حوار إبداعي مستمر يجمع بين ثراء الشرق وسحر باريس.
+                  منذ فجر الحضارة، كانت مصر موطن أندر النباتات العطرية والزهور الملكية وبلورات الراتنجات المقدسة. وفي المقابل، صاغت باريس على مر القرون أرقى تقاليد الخياطة الرفيعة وهندسة التصميم الفاخر. في لافينوس، تلتقي هاتان الروحيتان في حوار إبداعي مستمر يجمع بين ثراء الشرق وسحر باريس.
                 </p>
 
                 <blockquote className="border-r-4 border-[#B08D57] pr-6 my-8 italic text-xl text-[#14110F] dark:text-[#FBF6EE] bg-[#F2E6D5]/40 dark:bg-[#1C1613] py-4 rounded-l-2xl">
@@ -105,7 +105,7 @@ export default function StoryPage() {
                 </p>
 
                 <p>
-                  وكما بنيت أعظم دور الأناقة في التاريخ على أسس راسخة، تمتد رؤية لوفينوس المستقبلية لتشمل خطوطاً متكاملة من <strong>العناية الفائقة بالبشرة (Soin Botanique)</strong> بمستخلصات الورد السكندري وزيوت الصحراء النادرة، مروراً بـ <strong>الأزياء الراقية (Haute Couture)</strong> المنسوجة من أندر أقطان مصر والحرير الفاخر، والمقتنيات الجلدية المحاكة يدوياً.
+                  وكما بنيت أعظم دور الأناقة في التاريخ على أسس راسخة، تمتد رؤية لافينوس المستقبلية لتشمل خطوطاً متكاملة من <strong>العناية الفائقة بالبشرة (Soin Botanique)</strong> بمستخلصات الورد السكندري وزيوت الصحراء النادرة، مروراً بـ <strong>الأزياء الراقية (Haute Couture)</strong> المنسوجة من أندر أقطان مصر والحرير الفاخر، والمقتنيات الجلدية المحاكة يدوياً.
                 </p>
               </>
             ) : (
@@ -149,7 +149,7 @@ export default function StoryPage() {
                     Makarious
                   </span>
                   <span className="text-xs text-[#8C6E3D] dark:text-[#DFCA9B] italic font-serif">
-                    {isArabic ? 'المؤسس والمدير الإبداعي — دار لوفينوس' : 'Founder & Creative Director — Maison L’VENUS'}
+                    {isArabic ? 'المؤسس والمدير الإبداعي — دار لافينوس' : 'Founder & Creative Director — Maison L’VENUS'}
                   </span>
                 </div>
               </div>

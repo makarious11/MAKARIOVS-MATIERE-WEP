@@ -23,11 +23,22 @@ const FinalCTA = dynamic(
   () => import('@/components/home/FinalCTA').then((m) => m.FinalCTA)
 );
 
-export const metadata: Metadata = {
-  title: 'L’VENUS',
-  description:
-    'L’VENUS — Crafted by Makarious. A luxury Maison uniting haute couture, accessories, beauty, and rare fragrances rooted in Egyptian heritage and Parisian elegance.',
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const isArabic = locale === 'ar';
+  return {
+    title: {
+      absolute: isArabic ? 'لافينوس — L’VENUS' : 'L’VENUS',
+    },
+    description: isArabic
+      ? 'لافينوس (L’VENUS) — دار فاخرة تجمع بين مستحضرات التجميل والليب جلوس والعطور النادرة والأزياء الراقية بلمسة مصرية وباريسية.'
+      : 'L’VENUS — Crafted by Makarious. A luxury Maison uniting haute couture, accessories, beauty, and rare fragrances rooted in Egyptian heritage and Parisian elegance.',
+  };
+}
 
 export default async function HomePage() {
   const locale = await getLocale();

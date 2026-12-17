@@ -438,7 +438,7 @@ export const SmartUxConcierge: React.FC = () => {
                 <Sparkles size={15} className="text-[#DFCA9B]" />
                 <div>
                   <span className="text-xs font-display tracking-wider uppercase block">
-                    {isArabic ? 'مساعد لوفينوس الذكي' : 'L’VENUS Assistant'}
+                    {isArabic ? 'مساعد لافينوس الذكي' : 'L’VENUS Assistant'}
                   </span>
                   <span className="text-[10px] text-[#DFCA9B]/80 block">
                     {isArabic ? 'إرشاد فوري وخفيف' : 'Quick Concierge Help'}

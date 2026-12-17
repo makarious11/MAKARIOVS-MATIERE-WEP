@@ -23,7 +23,7 @@ export const WhatsAppConcierge: React.FC = () => {
 
   const phoneNumber = '201210593766'; // Official L'VENUS Atelier VIP Concierge line
   const message = isArabic
-    ? encodeURIComponent('مرحباً بكم في دار لوفينوس. أود الاستفسار حول إبداعات الدار وطلب استشارة عطرية خاصة.')
+    ? encodeURIComponent('مرحباً بكم في دار لافينوس. أود الاستفسار حول إبداعات الدار وطلب استشارة عطرية خاصة.')
     : encodeURIComponent("Greetings from L'VENUS. I would like to inquire about the Maison's creations and request a fragrance consultation.");
 
   const waUrl = `https://wa.me/${phoneNumber}?text=${message}`;

@@ -71,7 +71,7 @@ export const Footer: React.FC = () => {
 
       {/* Subtle Mystical Snake Watermark in Footer */}
       <div className="absolute right-10 bottom-10 w-44 h-auto opacity-10 pointer-events-none select-none">
-        <img src="/brand/Snake.svg" alt="" className="w-full h-auto brightness-0 invert" />
+        <img src="/brand/Snake.svg" alt="" aria-hidden="true" loading="lazy" decoding="async" className="w-full h-auto brightness-0 invert" />
       </div>
 
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -85,6 +85,8 @@ export const Footer: React.FC = () => {
               <img
                 src="/brand/VINUS_LOSO.svg"
                 alt="L'VENUS"
+                loading="lazy"
+                decoding="async"
                 className="w-16 h-16 sm:w-20 sm:h-20 brightness-0 invert object-contain shrink-0"
               />
               <h2
@@ -95,7 +97,7 @@ export const Footer: React.FC = () => {
                   fontWeight: 300,
                 }}
               >
-                {isArabic ? 'لوفينوس' : "L’VENUS"}
+                {isArabic ? 'لافينوس' : "L’VENUS"}
               </h2>
             </div>
             <p
@@ -161,7 +163,7 @@ export const Footer: React.FC = () => {
               </li>
               <li>
                 <Link href={isArabic ? '/ar/lip-gloss' : '/lip-gloss'} className="text-[#E8A5B2] hover:text-white font-semibold transition-colors">
-                  {isArabic ? 'إكسير الشفاه — ليب غلوس كوتور' : 'Élixir Lèvres — Lip Gloss'}
+                  {isArabic ? 'ليب جلوس لافينوس' : 'L’VENUS Lip Gloss'}
                 </Link>
               </li>
             </ul>
@@ -240,7 +242,7 @@ export const Footer: React.FC = () => {
             {isArabic ? (
               <>
                 <span dir="ltr" className="ltr-isolate">© {new Date().getFullYear()}</span>{' '}
-                دار لوفينوس للأناقة والفخامة. جميع الحقوق محفوظة.
+                دار لافينوس للأناقة والفخامة. جميع الحقوق محفوظة.
               </>
             ) : (
               <span dir="ltr" className="ltr-isolate">
@@ -249,7 +251,7 @@ export const Footer: React.FC = () => {
             )}
           </p>
 
-          <div className="flex items-center gap-6">
+          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
             <button
               onClick={() => changeLanguage(isArabic ? 'en' : 'ar')}
               className="hover:text-[#B08D57] transition-colors cursor-pointer uppercase font-display tracking-widest text-[11px]"
@@ -263,6 +265,14 @@ export const Footer: React.FC = () => {
             <span className="text-[#B08D57]/40">·</span>
             <Link href={isArabic ? '/ar/legal/returns' : '/legal/returns'} className="hover:text-[#B08D57] transition-colors">
               {isArabic ? 'سياسة الإرجاع' : 'Returns'}
+            </Link>
+            <span className="text-[#B08D57]/40">·</span>
+            <Link href={isArabic ? '/ar/legal/privacy' : '/legal/privacy'} className="hover:text-[#B08D57] transition-colors">
+              {isArabic ? 'الخصوصية' : 'Privacy'}
+            </Link>
+            <span className="text-[#B08D57]/40">·</span>
+            <Link href={isArabic ? '/ar/legal/terms' : '/legal/terms'} className="hover:text-[#B08D57] transition-colors">
+              {isArabic ? 'الشروط' : 'Terms'}
             </Link>
           </div>
         </div>

@@ -36,7 +36,7 @@ export const BrandStoryStrip: React.FC<BrandStoryStripProps> = ({ isArabic = fal
                 className="w-28 h-auto object-contain opacity-75 dark:opacity-90 dark:brightness-0 dark:invert drop-shadow-sm select-none"
               />
               <span className="text-[10px] tracking-[0.2em] uppercase text-[#B08D57] rotate-90 origin-center whitespace-nowrap mt-6">
-                {isArabic ? 'دار لوفينوس' : 'L’VENUS MAISON'}
+                {isArabic ? 'دار لافينوس' : 'L’VENUS MAISON'}
               </span>
             </div>
           </motion.div>
@@ -78,7 +78,7 @@ export const BrandStoryStrip: React.FC<BrandStoryStripProps> = ({ isArabic = fal
             >
               {isArabic ? (
                 <p>
-                  دار لوفينوس (L’VENUS) تأسست برؤية معمارية وفنية صاغها مكاريوس، تجمع بين نقاء المواد الطبيعية النادرة وأصالة الحرفة اليدوية في القاهرة، مع دقة وأناقة التصميم الباريسي الرفيع. نؤمن بأن الفخامة الحقيقية ليست مجرد موضة عابرة، بل هي فن ابتكار قطع راقية تخلّد حضور صاحبها وترافقه عبر الزمن.
+                  دار لافينوس (L’VENUS) تأسست برؤية معمارية وفنية صاغها مكاريوس، تجمع بين نقاء المواد الطبيعية النادرة وأصالة الحرفة اليدوية في القاهرة، مع دقة وأناقة التصميم الباريسي الرفيع. نؤمن بأن الفخامة الحقيقية ليست مجرد موضة عابرة، بل هي فن ابتكار قطع راقية تخلّد حضور صاحبها وترافقه عبر الزمن.
                 </p>
               ) : (
                 <p className="relative">
@@ -145,7 +145,7 @@ export const BrandStoryStrip: React.FC<BrandStoryStripProps> = ({ isArabic = fal
               <div className="absolute inset-x-0 bottom-0 p-6 bg-gradient-to-t from-[#14110F]/85 via-[#14110F]/40 to-transparent flex items-center justify-between text-[#FDFBF7]">
                 <div>
                   <span className="font-display text-xs tracking-widest uppercase block text-[#B08D57]">
-                    {isArabic ? 'صندوق لوفينوس الفاخر' : 'L’VENUS COFFRET'}
+                    {isArabic ? 'صندوق لافينوس الفاخر' : 'L’VENUS COFFRET'}
                   </span>
                   <span className="text-sm font-serif">
                     {isArabic ? 'علبة تقديم مصنوعة يدوياً' : 'Hand-Crafted Presentation Box'}

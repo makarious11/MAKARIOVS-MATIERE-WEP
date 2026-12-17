@@ -14,6 +14,7 @@ import {
 import { getPaymentClaims, getPaymentMethodBreakdown, verifyFinancialAuditChain } from '@/lib/paymentVault';
 import { getSentinelOverviewForAdmin, reportSentinelIncident } from '@/lib/sentinel';
 import { getSqlDb } from '@/lib/sqlDatabase';
+import { readAbandonedCheckouts } from '@/lib/abandonedCheckouts';
 import {
   buildAdminNotificationsReport,
   executeOwnerCatalogCommand,
@@ -467,7 +468,7 @@ function fallbackCustomerReply(
 
   return {
     reply: isArabic
-      ? `أهلاً بك في دار لوفينوس! ${picksText ? `من أبرز الإبداعات المتوفرة الآن: ${picksText}.` : ''} اسألني عن أي عطر أو ترشيح خاص بك، الشحن، أو طرق الدفع.`
+      ? `أهلاً بك في دار لافينوس! ${picksText ? `من أبرز الإبداعات المتوفرة الآن: ${picksText}.` : ''} اسألني عن أي عطر أو ترشيح خاص بك، الشحن، أو طرق الدفع.`
       : `Welcome to L’VENUS! ${picksText ? `Featured in stock: ${picksText}.` : ''} Ask me for tailored fragrance picks, shipping rates, or payment help.${route.includes('/checkout') ? ' Need help completing checkout?' : ''}`,
     links: [
       { label: isArabic ? 'تصفح المتجر' : 'Shop', href: `${prefix}/shop` },
@@ -494,7 +495,7 @@ export async function generateCustomerConciergeReply(params: {
           .join(', ')})`
       : 'Customer Cart: Empty';
 
-  const systemInstruction = `You are the L'VENUS Luxury Maison AI Concierge (لوفينوس — Crafted by Makarious, Cairo · Paris).
+  const systemInstruction = `You are the L'VENUS Luxury Maison AI Concierge (لافينوس — Crafted by Makarious, Cairo · Paris).
 Role: Impress the customer with refined, warm, concise, expert luxury guidance on fragrances, beauty, lip gloss, couture, shipping across Egypt, payment options, and order tracking.
 Rules:
 1. Reply in the same language as the user (${params.isArabic ? 'Egyptian Arabic preferred when user writes Arabic' : 'English or Arabic matching user'}).
@@ -673,9 +674,10 @@ export async function generateOwnerOperationsWithAction(
     return {
       actionExecuted: false,
       answer: [
-        'أهلاً بك يا مدير دار لوفينوس (L’VENUS AI Ops Bot) ✨',
+        'أهلاً بك يا مدير دار لافينوس (L’VENUS AI Ops Bot) ✨',
         'اسألني عن أي شيء أو أعطني أوامر تعديل مباشرة في الكتالوج والمخزون (بدون حذف):',
         '• /alerts — كل الإشعارات والتنبيهات (النواقص، التحويلات المعلقة، الأعطال)',
+        '• /abandoned — السلات المتروكة مع روابط واتساب لاسترجاع العملاء',
         '• /stock — تقرير المخزون والكميات الحالية',
         '• /lowstock — المنتجات النافدة أو القريبة من النفاد',
         '• /coupons — قائمة أكواد الخصم وحالتها',
@@ -705,6 +707,21 @@ export async function generateOwnerOperationsWithAction(
 
   if (/^\/(alerts|notifications)$/i.test(q)) {
     return { actionExecuted: false, answer: alertsReport.text };
+  }
+
+  if (/^\/abandoned$/i.test(q)) {
+    const abandoned = readAbandonedCheckouts().filter((c) => !c.recovered);
+    if (abandoned.length === 0) {
+      return { actionExecuted: false, answer: '🛒 لا توجد سلات متروكة غير مكتملة حالياً.' };
+    }
+    const lines = abandoned.slice(0, 10).map((c) => {
+      const waPhone = c.phone.startsWith('0') ? `20${c.phone.slice(1)}` : c.phone;
+      return `• ${c.name} (${c.governorate}) — ${c.subtotal.toLocaleString()} ج.م\n  ${c.itemsSummary}\n  📲 واتساب: https://wa.me/${waPhone}`;
+    });
+    return {
+      actionExecuted: false,
+      answer: `🛒 السلات المتروكة الجاهزة للاسترجاع (${abandoned.length}):\n\n${lines.join('\n\n')}`,
+    };
   }
 
   if (/^\/lowstock$/i.test(q)) {
@@ -769,7 +786,7 @@ export async function generateOwnerOperationsWithAction(
     };
   }
 
-  const systemInstruction = `You are the Private AI Operations & Catalog Manager for the owner of L'VENUS (دار لوفينوس).
+  const systemInstruction = `You are the Private AI Operations & Catalog Manager for the owner of L'VENUS (دار لافينوس).
 You have LIVE access to store inventory quantities, prices, orders, financial vault breakdown, System Sentinel errors, and Admin notifications.
 You can ALSO execute NON-DESTRUCTIVE Admin catalog/inventory commands when explicitly requested by the owner.
 

@@ -161,7 +161,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ isArabic = false }) =>
               textTransform: 'uppercase',
             }}
           >
-            {isArabic ? 'لوفينوس' : "L’VENUS"}
+            {isArabic ? 'لافينوس' : "L’VENUS"}
           </motion.h1>
         </motion.div>
 
@@ -279,7 +279,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ isArabic = false }) =>
               style={{ fontSize: 'clamp(80px, 14vw, 180px)', lineHeight: 0.9, visibility: 'hidden', userSelect: 'none' }}
               aria-hidden="true"
             >
-              {isArabic ? 'لوفينوس' : "L’VENUS"}
+              {isArabic ? 'لافينوس' : "L’VENUS"}
             </div>
 
             {/* Script Tagline */}

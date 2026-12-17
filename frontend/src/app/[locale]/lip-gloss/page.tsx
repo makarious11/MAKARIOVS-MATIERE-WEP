@@ -142,8 +142,8 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
         ? 'Élixir Lèvres Satiné — Complete Shade Trio'
         : `Élixir Lèvres Satiné — ${shade.name_en}`,
       name_ar: isTrio
-        ? 'إكسير الشفاه الساتاني — المجموعة الثلاثية الكاملة'
-        : `إكسير الشفاه الساتاني — ${shade.name_ar}`,
+        ? 'مجموعة الليب جلوس الثلاثية الكاملة'
+        : `ليب جلوس لافينوس — ${shade.name_ar}`,
       images: [
         {
           id: 1,
@@ -223,8 +223,8 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
               <Sparkles size={12} className="text-[#B08D57]" />
               <span>
                 {isArabic
-                  ? 'مجموعة الشفاه الملكية — إصدار الكوتور'
-                  : 'Chapitre II · Haute Cosmétique Collection'}
+                  ? 'مجموعة الليب جلوس الفاخرة'
+                  : 'Chapitre II · L’VENUS Lip Gloss Collection'}
               </span>
             </motion.div>
 
@@ -251,8 +251,8 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
               </h1>
               <p className="font-script text-lg sm:text-2xl text-[#8C4A5A] dark:text-[#DFCA9B] italic">
                 {isArabic
-                  ? 'إكسير الشفاه الساتاني — بورد الإسكندرية وبلح الصحراء'
-                  : 'Élixir Lèvres Satiné · Plumping Mirror-Glass Radiance'}
+                  ? 'ليب جلوس بلمعان زجاجي — بورد الإسكندرية وبلح الصحراء'
+                  : 'L’VENUS Lip Gloss · Plumping Mirror-Glass Radiance'}
               </p>
             </motion.div>
 
@@ -476,7 +476,7 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
                 </h3>
                 <p className="text-sm font-body text-stone-700 dark:text-stone-300 leading-relaxed max-w-xl">
                   {isArabic
-                    ? 'اقتني المجموعة الثلاثية الكاملة (نود خوخي، وردي كوتور، وتوتي ملكي) داخل صندوق مخملي فاخر بخصم خاص، لتتألقي بدرجة تناسب كل وقت من اليوم.'
+                    ? 'اقتني المجموعة الثلاثية الكاملة (نود خوخي، داستي روز، وتوتي ملكي) داخل صندوق مخملي فاخر بخصم خاص، لتتألقي بدرجة تناسب كل وقت من اليوم.'
                     : 'Own all three bespoke shades (01 Nude Peach, 02 Dusty Rose, and 03 Deep Berry) presented in the L’VENUS signature velvet presentation box at exclusive privilege pricing.'}
                 </p>
 
@@ -583,7 +583,7 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
                 </span>
                 <div>
                   <h4 className="text-xs font-display font-semibold uppercase text-[#2B171D] dark:text-[#FBF6EE]">
-                    {isArabic ? '٠٢ وردي كوتور (Dusty Rose)' : '02 Dusty Rose — The Iconic Parisian Mauve'}
+                    {isArabic ? '٠٢ داستي روز (Dusty Rose)' : '02 Dusty Rose — The Iconic Parisian Mauve'}
                   </h4>
                   <p className="text-xs text-stone-500">
                     {isArabic ? 'الدرجة الأكثر طلباً التي تليق بكل المناسبات' : 'The universally flattering signature'}
@@ -702,7 +702,7 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
       <section className="py-20 px-4 text-center border-t border-[#B08D57]/20 bg-[#F6ECE7] dark:bg-[#171013]">
         <div className="max-w-xl mx-auto space-y-4">
           <span className="font-display text-xs tracking-widest3 uppercase text-[#B08D57]">
-            {isArabic ? 'كوتور الشفاه — دار لوفينوس' : 'Maison L’VENUS Haute Cosmétique'}
+            {isArabic ? 'مجموعة الليب جلوس — دار لافينوس' : 'Maison L’VENUS Lip Gloss'}
           </span>
           <h3 className="font-display text-2xl sm:text-3xl uppercase tracking-widest text-[#2B171D] dark:text-[#FBF6EE]">
             {isArabic ? 'استكشفي عطور الدار الملكية' : 'Harmonize With Haute Parfumerie'}

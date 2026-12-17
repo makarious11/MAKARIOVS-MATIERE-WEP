@@ -100,7 +100,7 @@ export const WaitingListModal: React.FC<WaitingListModalProps> = ({
 
                 <p className="text-xs text-[#14110F]/70 dark:text-[#FBF6EE]/70 mb-6">
                   {isArabic
-                    ? 'نظراً لأن عطور لوفينوس تصاغ في دفعات حرفية محدودة، يسعدنا إدراجك في قائمة الحجز الفوري لتأكيد أولويتك مع إشعارك فور اكتمال تعتيق الدفعة القادمة.'
+                    ? 'نظراً لأن عطور لافينوس تصاغ في دفعات حرفية محدودة، يسعدنا إدراجك في قائمة الحجز الفوري لتأكيد أولويتك مع إشعارك فور اكتمال تعتيق الدفعة القادمة.'
                     : 'Because our Extraits de Parfum mature in limited porcelain batches, register your priority allocation. You will receive private advance notification before public release.'}
                 </p>
 

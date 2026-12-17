@@ -1,30 +1,59 @@
 import { MetadataRoute } from 'next';
-import { PERFUMES } from '@/lib/catalog';
+import { getServerCatalog } from '@/lib/serverDb';
+
+export const dynamic = 'force-dynamic';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://lvenus.com';
+  const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://lvenus.com').replace(/\/+$/, '');
+  const now = new Date();
 
-  const productRoutes = PERFUMES.map((perfume) => ({
-    url: `${baseUrl}/product/${perfume.slug}`,
-    lastModified: new Date(),
-    changeFrequency: 'weekly' as const,
-    priority: 0.9,
-  }));
+  const staticPaths = [
+    { path: '', priority: 1.0, freq: 'weekly' as const },
+    { path: '/shop', priority: 0.95, freq: 'daily' as const },
+    { path: '/lip-gloss', priority: 0.95, freq: 'weekly' as const },
+    { path: '/quiz', priority: 0.85, freq: 'monthly' as const },
+    { path: '/track', priority: 0.7, freq: 'monthly' as const },
+    { path: '/wishlist', priority: 0.65, freq: 'monthly' as const },
+    { path: '/story', priority: 0.8, freq: 'monthly' as const },
+    { path: '/contact', priority: 0.75, freq: 'monthly' as const },
+    { path: '/legal/shipping', priority: 0.5, freq: 'monthly' as const },
+    { path: '/legal/returns', priority: 0.5, freq: 'monthly' as const },
+    { path: '/legal/privacy', priority: 0.4, freq: 'monthly' as const },
+    { path: '/legal/terms', priority: 0.4, freq: 'monthly' as const },
+  ];
 
-  const staticRoutes = [
-    '',
-    '/shop',
-    '/story',
-    '/contact',
-    '/legal/shipping',
-    '/legal/returns',
-  ].map((route) => ({
-    url: `${baseUrl}${route}`,
-    lastModified: new Date(),
-    changeFrequency: 'monthly' as const,
-    priority: route === '' ? 1.0 : 0.7,
-  }));
+  const entries: MetadataRoute.Sitemap = [];
 
-  return [...staticRoutes, ...productRoutes];
+  for (const item of staticPaths) {
+    const enUrl = `${baseUrl}${item.path}`;
+    const arUrl = `${baseUrl}/ar${item.path}`;
+    const alternates = {
+      languages: {
+        'en-US': enUrl,
+        'ar-EG': arUrl,
+      },
+    };
+    entries.push(
+      { url: enUrl, lastModified: now, changeFrequency: item.freq, priority: item.priority, alternates },
+      { url: arUrl, lastModified: now, changeFrequency: item.freq, priority: item.priority, alternates }
+    );
+  }
+
+  const catalog = getServerCatalog().filter((p) => p.is_hidden !== true);
+  for (const prod of catalog) {
+    const enUrl = `${baseUrl}/product/${prod.slug}`;
+    const arUrl = `${baseUrl}/ar/product/${prod.slug}`;
+    const alternates = {
+      languages: {
+        'en-US': enUrl,
+        'ar-EG': arUrl,
+      },
+    };
+    entries.push(
+      { url: enUrl, lastModified: now, changeFrequency: 'weekly', priority: 0.9, alternates },
+      { url: arUrl, lastModified: now, changeFrequency: 'weekly', priority: 0.9, alternates }
+    );
+  }
+
+  return entries;
 }
-

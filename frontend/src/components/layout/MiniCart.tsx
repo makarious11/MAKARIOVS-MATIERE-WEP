@@ -5,20 +5,64 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Plus, Minus, Trash2, ArrowRight, Tag } from 'lucide-react';
+import { X, Plus, Minus, Trash2, ArrowRight, Tag, Sparkles, Truck } from 'lucide-react';
 import { useCartStore } from '@/store/cartStore';
 import { useUIStore } from '@/store/uiStore';
 import { WaxSeal } from '@/components/ui/WaxSeal';
 import { NumberRoll } from '@/components/ui/NumberRoll';
 import { Price } from '@/components/ui/Price';
-import { isAdminRoute } from '@/lib/constants';
+import { FREE_SHIPPING_THRESHOLD_EGP, isAdminRoute } from '@/lib/constants';
+import { CANONICAL_PERFUMES } from '@/lib/catalog';
+import { trackCommerceEvent } from '@/lib/analytics';
 
 export const MiniCart: React.FC = () => {
   const { isCartOpen, closeCart } = useUIStore();
-  const { items, subtotal, discount, total, coupon, updateQty, removeItem, applyCoupon, removeCoupon } =
+  const { items, subtotal, discount, total, coupon, addItem, updateQty, removeItem, applyCoupon, removeCoupon } =
     useCartStore();
   const pathname = usePathname();
   const isArabic = pathname.startsWith('/ar');
+
+  const remainingForFreeShipping = Math.max(0, FREE_SHIPPING_THRESHOLD_EGP - subtotal);
+  const freeShippingProgressPct = Math.min(100, Math.round((subtotal / FREE_SHIPPING_THRESHOLD_EGP) * 100));
+
+  // Smart 1-Click Complementary Add-On (pick an in-stock lip gloss or discovery coffret not yet in bag)
+  const cartSlugs = new Set(items.map((i) => i.product.slug));
+  const upsellProduct = CANONICAL_PERFUMES.find(
+    (p) =>
+      !cartSlugs.has(p.slug) &&
+      (p.slug === 'lip-gloss-dusty-rose' || p.slug === 'coffret-decouverte') &&
+      p.variants.some((v) => (v.stock ?? 0) > 0)
+  );
+  const upsellVariant = upsellProduct?.variants.find((v) => (v.stock ?? 0) > 0);
+
+  const handleAddUpsell = () => {
+    if (!upsellProduct || !upsellVariant) return;
+    const payload: any = {
+      id: upsellProduct.id,
+      slug: upsellProduct.slug,
+      name_en: upsellProduct.name_en,
+      name_ar: upsellProduct.name_ar,
+      images: [
+        {
+          id: 1,
+          product_id: upsellProduct.id,
+          url: upsellProduct.images.bottle,
+          alt_en: upsellProduct.name_en,
+          alt_ar: upsellProduct.name_ar,
+          sort_order: 1,
+        },
+      ],
+      variants: upsellProduct.variants,
+    };
+    addItem(payload, upsellVariant, 1);
+    trackCommerceEvent('AddToCart', {
+      content_ids: [upsellProduct.slug],
+      content_name: isArabic ? upsellProduct.name_ar : upsellProduct.name_en,
+      value: upsellVariant.price,
+      currency: 'EGP',
+      quantity: 1,
+    });
+  };
 
   const [couponCode, setCouponCode] = useState('');
   const [couponError, setCouponError] = useState('');
@@ -96,6 +140,33 @@ export const MiniCart: React.FC = () => {
               </button>
             </div>
 
+            {/* Free Shipping Progress Bar */}
+            {items.length > 0 && (
+              <div className="px-6 py-3 bg-[#F2E6D5]/80 dark:bg-[#1C1613] border-b border-[#B08D57]/25 space-y-1.5">
+                <div className="flex items-center justify-between text-[11px] font-display text-[#14110F] dark:text-[#FBF6EE]">
+                  <span className="flex items-center gap-1.5">
+                    <Truck size={13} className="text-[#6B0F26] dark:text-[#D4AF37]" />
+                    {remainingForFreeShipping === 0
+                      ? isArabic
+                        ? '✨ حصلتِ على شحن مجاني ومؤمن لجميع المحافظات!'
+                        : '✨ Complimentary insured shipping unlocked!'
+                      : isArabic
+                      ? `أضف بـ ${remainingForFreeShipping.toLocaleString()} ج.م أخرى للحصول على شحن مجاني`
+                      : `Add ${remainingForFreeShipping.toLocaleString()} EGP more for Free Shipping`}
+                  </span>
+                  <span className="text-[10px] font-mono text-[#8C6E3D] dark:text-[#DFCA9B]">
+                    {freeShippingProgressPct}%
+                  </span>
+                </div>
+                <div className="w-full h-1.5 rounded-full bg-[#14110F]/10 dark:bg-white/10 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-[#6B0F26] via-[#B08D57] to-[#D4AF37] transition-all duration-500"
+                    style={{ width: `${freeShippingProgressPct}%` }}
+                  />
+                </div>
+              </div>
+            )}
+
             {/* Items list / Empty state */}
             <div className="flex-1 overflow-y-auto p-6 space-y-6">
               {items.length === 0 ? (
@@ -106,7 +177,7 @@ export const MiniCart: React.FC = () => {
                   </p>
                   <p className="font-body text-xs text-[#3A332D]/70 max-w-xs">
                     {isArabic
-                      ? 'اختر عطرك المفضل من مجموعة لوفينوس الحصرية لبدء رحلتك العطرية.'
+                      ? 'اختر عطرك المفضل من مجموعة لافينوس الحصرية لبدء رحلتك العطرية.'
                       : 'Discover our four signature Extraits de Parfum and begin your olfactory journey.'}
                   </p>
                   <Link
@@ -180,6 +251,40 @@ export const MiniCart: React.FC = () => {
                       </div>
                     </div>
                   ))}
+
+                  {/* 1-Click Complementary Add-On (Upsell) */}
+                  {upsellProduct && upsellVariant && (
+                    <div className="mt-4 p-3.5 rounded-xl bg-gradient-to-r from-[#FDFBF7] to-[#F2E6D5] dark:from-[#1A1311] dark:to-[#260711] border border-[#B08D57]/40 flex items-center gap-3">
+                      <div className="relative w-12 h-14 rounded-lg overflow-hidden bg-[#FDFBF7] flex-shrink-0 border border-[#B08D57]/25">
+                        <Image
+                          src={upsellProduct.images.bottle}
+                          alt={isArabic ? upsellProduct.name_ar : upsellProduct.name_en}
+                          fill
+                          className="object-cover"
+                          sizes="48px"
+                        />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <span className="text-[10px] font-display uppercase tracking-widest text-[#B08D57] flex items-center gap-1">
+                          <Sparkles size={10} />
+                          {isArabic ? 'لمسة تكميلية مقترحة' : 'Atelier Pairing'}
+                        </span>
+                        <h5 className="font-display text-xs text-[#14110F] dark:text-[#FBF6EE] truncate">
+                          {isArabic ? upsellProduct.name_ar : upsellProduct.name_en}
+                        </h5>
+                        <span className="text-[11px] font-semibold text-[#6B0F26] dark:text-[#DFCA9B]">
+                          <Price amount={upsellVariant.price} />
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleAddUpsell}
+                        className="px-3 py-1.5 rounded-full bg-[#14110F] dark:bg-[#B08D57] text-[#FDFBF7] dark:text-[#14110F] text-[11px] font-display uppercase tracking-wider hover:bg-[#6B0F26] transition-colors cursor-pointer shrink-0"
+                      >
+                        {isArabic ? '+ أضف' : '+ Add'}
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

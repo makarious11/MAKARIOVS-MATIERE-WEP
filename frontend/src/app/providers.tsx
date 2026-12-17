@@ -27,6 +27,10 @@ const ChristmasThemeOverlay = dynamic(
   () => import('@/components/ui/ChristmasThemeOverlay').then((m) => m.ChristmasThemeOverlay),
   { ssr: false }
 );
+const MarketingPixels = dynamic(
+  () => import('@/components/analytics/MarketingPixels').then((m) => m.MarketingPixels),
+  { ssr: false }
+);
 
 // Create a stable QueryClient for the app lifetime
 function makeQueryClient() {
@@ -116,6 +120,7 @@ export default function Providers({ children }: { children: ReactNode }) {
       {!onAdmin && <WhatsAppConcierge />}
       {!onAdmin && <SmartUxConcierge />}
       {!onAdmin && <ChristmasThemeOverlay />}
+      {!onAdmin && <MarketingPixels />}
     </QueryClientProvider>
   );
 }

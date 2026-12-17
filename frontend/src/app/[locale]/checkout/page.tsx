@@ -16,6 +16,8 @@ import { OrderSummary } from '@/components/checkout/OrderSummary';
 import { BotanicalPattern } from '@/components/ui/BotanicalPattern';
 import { saveNewOrderToStorage, MaisonOrder, playLuxuryChime } from '@/lib/orders';
 import { getCurrentPatron, registerPatron } from '@/lib/patronAuth';
+import { FREE_SHIPPING_THRESHOLD_EGP } from '@/lib/constants';
+import { trackCommerceEvent } from '@/lib/analytics';
 import {
   parseNominatimLocation,
   checkGovernorateMismatch,
@@ -67,8 +69,20 @@ export default function CheckoutPage() {
     }
   }, []);
 
-  const shippingFee = selectedGov.fee;
+  const shippingFee = subtotal >= FREE_SHIPPING_THRESHOLD_EGP ? 0 : selectedGov.fee;
   const orderTotal = subtotal + shippingFee - discount;
+
+  useEffect(() => {
+    if (items.length > 0 && subtotal > 0) {
+      trackCommerceEvent('InitiateCheckout', {
+        content_ids: items.map((i) => i.product.slug),
+        value: orderTotal,
+        currency: 'EGP',
+        quantity: items.reduce((s, i) => s + i.quantity, 0),
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Egyptian phone validator: (+20 or 010/011/012/015)
   const validatePhone = (num: string): boolean => {
@@ -219,6 +233,18 @@ export default function CheckoutPage() {
   const handleNextStep = () => {
     if (currentStep === 1) {
       if (!validateStep1()) return;
+      // Non-blocking abandoned checkout lead capture (auto-cleared on order completion)
+      void fetch('/api/v1/checkout/abandoned', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: fullName,
+          phone,
+          governorate: selectedGov.name_ar || selectedGov.name_en,
+          subtotal,
+          itemsSummary: items.map((i) => `${i.product.name_ar} (${i.variant.size_ml}ml)×${i.quantity}`).join('، '),
+        }),
+      }).catch(() => {});
       setCurrentStep(2);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else if (currentStep === 2) {
@@ -379,6 +405,20 @@ export default function CheckoutPage() {
       };
 
       saveNewOrderToStorage(newMaisonOrder);
+
+      trackCommerceEvent('Purchase', {
+        order_id: orderNumber,
+        value: verifiedTotal,
+        currency: 'EGP',
+        content_ids: validItems.map((i) => i.product.slug),
+        quantity: validItems.reduce((s, i) => s + i.quantity, 0),
+        items: validItems.map((i) => ({
+          id: i.product.slug,
+          name: isArabic ? i.product.name_ar : i.product.name_en,
+          price: i.variant.price,
+          quantity: i.quantity,
+        })),
+      });
 
       // 4. Handle Local Card Gateway (Paymob Egypt 3D-Secure)
       if (paymentMethod === 'card') {

@@ -10,6 +10,7 @@ import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { MiniCart } from '@/components/layout/MiniCart';
 import { LoaderScreen } from '@/components/ui/LoaderScreen';
+import { WhatsAppFloat } from '@/components/ui/WhatsAppFloat';
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
@@ -28,7 +29,7 @@ export const metadata: Metadata = {
     'accessories',
     'Cairo',
     'Paris',
-    'لوفينوس',
+    'لافينوس',
     'أزياء فاخرة',
     'تجميل',
     'عطور فاخرة',
@@ -66,6 +67,7 @@ export default async function RootLayout({
   const locale = await getLocale();
   const messages = await getMessages();
   const isRtl = locale === 'ar';
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000').replace(/\/+$/, '');
 
   return (
     <html
@@ -80,8 +82,33 @@ export default async function RootLayout({
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cairo:wght@300;400;500;600;700&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Noto+Naskh+Arabic:wght@400;500;600;700&family=Pinyon+Script&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cairo:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Noto+Naskh+Arabic:wght@400;600;700&family=Pinyon+Script&display=swap"
           rel="stylesheet"
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              '@context': 'https://schema.org',
+              '@graph': [
+                {
+                  '@type': 'Organization',
+                  name: 'L’VENUS',
+                  alternateName: 'لافينوس',
+                  url: siteUrl,
+                  logo: `${siteUrl}/brand/VINUS_LOSO.svg`,
+                  email: 'concierge@lvenus.com',
+                  areaServed: 'EG',
+                },
+                {
+                  '@type': 'WebSite',
+                  name: 'L’VENUS',
+                  url: siteUrl,
+                  inLanguage: ['en', 'ar'],
+                },
+              ],
+            }).replace(/</g, '\\u003c'),
+          }}
         />
       </head>
       <body className="bg-[#FDFBF7] dark:bg-[#0D0A08] text-[#14110F] dark:text-[#FDFBF7] antialiased selection:bg-[#6B1D2F] selection:text-[#FDFBF7] min-h-screen flex flex-col justify-between transition-colors duration-200">
@@ -107,6 +134,7 @@ export default async function RootLayout({
             <Header />
             <main className="flex-1">{children}</main>
             <MiniCart />
+            <WhatsAppFloat />
             <Footer />
           </Providers>
         </NextIntlClientProvider>

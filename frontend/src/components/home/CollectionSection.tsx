@@ -53,7 +53,7 @@ export const CollectionSection: React.FC<CollectionSectionProps> = ({ isArabic =
       subtitle_ar: 'عطور الدار الأيقونية الأربعة بنقاء الزيوت الملكية',
       subtitle_en: 'The Sovereign Quad — Cairo Savoir-Faire with Parisian Mastery',
       description_ar:
-        'حجر الأساس لدار لوفينوس. توليفات عطرية نادرة تجمع بين الأناقة الباريسية ونقاء الشرق، تشمل إبداعات الدار الأربعة الكبرى بتركيز نقي وثبات ممتد.',
+        'حجر الأساس لدار لافينوس. توليفات عطرية نادرة تجمع بين الأناقة الباريسية ونقاء الشرق، تشمل إبداعات الدار الأربعة الكبرى بتركيز نقي وثبات ممتد.',
       description_en:
         'The sovereign cornerstone of L’VENUS. Handcrafted extraits with unprecedented concentrations, blending pure botanical absolutes and rare oils.',
       image: '/images/products/la-fleur-du-nil-bottle.jpg',
@@ -69,29 +69,29 @@ export const CollectionSection: React.FC<CollectionSectionProps> = ({ isArabic =
     {
       id: 'soin',
       slug: 'soin',
-      title_ar: 'كوتور الشفاه',
-      title_en: 'Élixir Lèvres & Lip Gloss',
-      chapter_ar: 'الفصل الثاني · إكسير الشفاه الساتاني وتجربة ٣D',
-      chapter_en: 'Chapitre II · Haute Cosmétique & 3D Interactive Studio',
-      subtitle_ar: 'مجموعة الظلال الثلاثية — بريق زجاجي ناعم وترطيب عميق',
+      title_ar: 'ليب جلوس',
+      title_en: 'L’VENUS Lip Gloss',
+      chapter_ar: 'الفصل الثاني · ليب جلوس بلمعان زجاجي وتجربة ٣D',
+      chapter_en: 'Chapitre II · Mirror-Glass Lip Gloss & 3D Studio',
+      subtitle_ar: 'مجموعة الدرجات الثلاث — بريق زجاجي ناعم وترطيب عميق',
       subtitle_en: 'The Iconic 3-Shade Collection in Pure Crystal Flacons',
       description_ar:
-        'ثلاث درجات حصرية مميزة (نود خوخي دافئ، وردي كوتور، وتوتي ملكي) في قوارير كريستالية فاخرة بلمعان زجاجي ممتلئ، مع تجربة استوديو الشفاه التفاعلي.',
+        'ثلاث درجات حصرية مميزة (نود خوخي دافئ، داستي روز، وتوتي ملكي) في عبوات كريستالية فاخرة بلمعان زجاجي ممتلئ، مع تجربة استوديو الليب جلوس التفاعلي.',
       description_en:
         'Three bespoke shades (01 Nude Peach, 02 Dusty Rose, 03 Deep Berry) formulated with cold-distilled Damask petals and desert date seed oil.',
       image: '/images/lipgloss/lipgloss-trio-portrait.jpg',
       badge_ar: '٣ درجات + طقم ثلاثي',
-      badge_en: '3 Couture Shades + Trio Set',
+      badge_en: '3 Shades + Trio Set',
       price_from: 750,
-      highlights_ar: ['٠١ نود خوخي', '٠٢ وردي كوتور', '٠٣ توتي ملكي', 'الطقم الثلاثي'],
+      highlights_ar: ['٠١ نود خوخي', '٠٢ داستي روز', '٠٣ توتي ملكي', 'الطقم الثلاثي'],
       highlights_en: ['01 Nude Peach', '02 Dusty Rose', '03 Deep Berry', 'Trio Set'],
-      action_ar: 'دخول استوديو الشفاه التفاعلي',
-      action_en: 'Enter 3D Lip Studio',
+      action_ar: 'دخول استوديو الليب جلوس التفاعلي',
+      action_en: 'Enter 3D Lip Gloss Studio',
       href: isArabic ? '/ar/lip-gloss' : '/lip-gloss',
       isNew: true,
       shades: [
         { name_ar: 'نود خوخي', name_en: 'Nude Peach', hex: '#D49678' },
-        { name_ar: 'وردي كوتور', name_en: 'Dusty Rose', hex: '#B67583' },
+        { name_ar: 'داستي روز', name_en: 'Dusty Rose', hex: '#B67583' },
         { name_ar: 'توتي ملكي', name_en: 'Deep Berry', hex: '#783B4B' },
       ],
     },
@@ -173,7 +173,7 @@ export const CollectionSection: React.FC<CollectionSectionProps> = ({ isArabic =
                 fontWeight: 300,
               }}
             >
-              {isArabic ? 'أصناف وخطوط لوفينوس' : 'Maison Collections'}
+              {isArabic ? 'أصناف وخطوط لافينوس' : 'Maison Collections'}
             </h2>
           </div>
 
@@ -182,7 +182,7 @@ export const CollectionSection: React.FC<CollectionSectionProps> = ({ isArabic =
               className="text-lg sm:text-xl text-[#B08D57]"
               style={{ fontFamily: isArabic ? "'Amiri', serif" : "'Pinyon Script', cursive" }}
             >
-              {isArabic ? 'عطور استثنائية · كوتور الشفاه · رذاذ الجسم · مجموعات الهدايا' : 'Haute Parfumerie · Lip Gloss 3D · Body Splash · Coffrets'}
+              {isArabic ? 'عطور استثنائية · ليب جلوس · رذاذ الجسم · مجموعات الهدايا' : 'Haute Parfumerie · Lip Gloss 3D · Body Splash · Coffrets'}
             </p>
             <span className="font-display text-[11px] tracking-[0.2em] uppercase text-[#FDFBF7]/50 block">
               {isArabic ? 'اختر الصنف للدخول في تفاصيل الأنواع والألوان' : 'Select a line to explore creations and formulas'}
@@ -313,7 +313,7 @@ export const CollectionSection: React.FC<CollectionSectionProps> = ({ isArabic =
             <Layers size={14} className="text-[#DFCA9B]" />
             <span>
               {isArabic
-                ? 'استعراض كافة إبداعات دار لوفينوس في الكاتالوج الكامل'
+                ? 'استعراض كافة إبداعات دار لافينوس في الكاتالوج الكامل'
                 : 'Browse All Creations in The Royal Catalog'}
             </span>
             <ArrowRight

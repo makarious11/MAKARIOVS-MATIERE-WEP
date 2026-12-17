@@ -22,7 +22,7 @@ export default async function ShippingPolicyPage() {
         <div className="prose prose-sm font-body text-[#3A332D] dark:text-[#C8C0B7] leading-relaxed space-y-4 max-w-none">
           <p>
             {isArabic
-              ? 'تُشحن جميع طلبات لوفينوس (L’VENUS) من مركز التوزيع الخاص بنا في القاهرة داخل عبوات فاخرة مؤمّنة ومكيّفة للحفاظ على جودة القطع والمنتجات. كل طرد يُختم يدوياً بالشمع العنابي الأصلي ويُرفق بشهادة أصالة.'
+              ? 'تُشحن جميع طلبات لافينوس (L’VENUS) من مركز التوزيع الخاص بنا في القاهرة داخل عبوات فاخرة مؤمّنة ومكيّفة للحفاظ على جودة القطع والمنتجات. كل طرد يُختم يدوياً بالشمع العنابي الأصلي ويُرفق بشهادة أصالة.'
               : 'All L’VENUS orders are dispatched from our Cairo fulfillment vault in temperature-controlled, protective luxury packaging. Each parcel is hand-sealed with authentic burgundy wax and accompanied by a certificate of authenticity.'}
           </p>
           <p>

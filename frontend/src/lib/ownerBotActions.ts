@@ -276,7 +276,7 @@ function findMatchingProduct(
   // Token-based Arabic/English fuzzy match (handles "الليب جلوس الخوخي", "نود خوخي", etc.)
   const normQ = normalizeArabicProductQuery(q);
   const queryAliases = normQ
-    .replace(/الليب\s*جلوس|ليب\s*جلوس|جلوس|غلوس/g, 'اكسير الشفاه')
+    .replace(/الليب\s*جلوس|ليب\s*غلوس|غلوس/g, 'ليب جلوس')
     .split(' ')
     .map((t) => t.replace(/^ال(?=\S{2,})/, ''))
     .filter((t) => t.length >= 2 && !['عطر', 'منتج', 'بتاع'].includes(t));
@@ -648,7 +648,7 @@ export async function executeOwnerCatalogCommand(rawAction: unknown): Promise<Ow
       featured_on_home: false,
       name_ar: nameAr,
       name_en: nameEn,
-      tagline_ar: sanitizeText(cmd.tagline_ar || 'إصدار فاخر جديد من دار لوفينوس', 200),
+      tagline_ar: sanitizeText(cmd.tagline_ar || 'إصدار فاخر جديد من دار لافينوس', 200),
       tagline_en: sanitizeText(cmd.tagline_en || 'New Haute Edition by L’VENUS', 200),
       variants: [
         {

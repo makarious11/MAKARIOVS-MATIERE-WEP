@@ -1,6 +1,8 @@
+import crypto from 'crypto';
 import { NextResponse } from 'next/server';
 import { getServerOrders, getServerPatrons, saveServerPatron, ServerPatronRecord } from '@/lib/serverDb';
 import { normalizePhone } from '@/lib/patronAuth';
+import { getSqlDb } from '@/lib/sqlDatabase';
 import {
   PATRON_COOKIE_NAME,
   buildSecureCookieOptions,
@@ -18,6 +20,91 @@ import {
 } from '@/lib/security';
 
 export const dynamic = 'force-dynamic';
+
+const MAX_PATRON_PIN_FAILURES = 5;
+const PATRON_LOCKOUT_MS = 15 * 60 * 1000; // 15 minutes per account
+const DUMMY_PASSWORD_HASH = hashSecret('lv_dummy_constant_time_guard_2026');
+
+interface AccountLockRecord {
+  count: number;
+  lockedUntil: number;
+}
+
+const gPatronLocks = globalThis as unknown as {
+  __LV_PATRON_LOCKS__?: Record<string, AccountLockRecord>;
+};
+
+function readPatronLockouts(): Record<string, AccountLockRecord> {
+  const db = getSqlDb();
+  if (db) {
+    try {
+      const row = db.prepare("SELECT value_json FROM security_kv WHERE key = 'patron_lockouts'").get();
+      if (row?.value_json) {
+        const parsed = JSON.parse(row.value_json);
+        if (parsed && typeof parsed === 'object') {
+          gPatronLocks.__LV_PATRON_LOCKS__ = parsed;
+          return parsed;
+        }
+      }
+    } catch {}
+  }
+  if (!gPatronLocks.__LV_PATRON_LOCKS__) gPatronLocks.__LV_PATRON_LOCKS__ = {};
+  return gPatronLocks.__LV_PATRON_LOCKS__;
+}
+
+function writePatronLockouts(locks: Record<string, AccountLockRecord>): void {
+  gPatronLocks.__LV_PATRON_LOCKS__ = locks;
+  const db = getSqlDb();
+  if (db) {
+    try {
+      db.prepare('INSERT OR REPLACE INTO security_kv (key, value_json, updated_at) VALUES (?, ?, ?)').run(
+        'patron_lockouts',
+        JSON.stringify(locks),
+        new Date().toISOString()
+      );
+    } catch {}
+  }
+}
+
+function hashAccountKey(normIdentifier: string): string {
+  return crypto.createHash('sha256').update(`patron:${normIdentifier}`).digest('hex').slice(0, 24);
+}
+
+function checkPatronAccountLock(normIdentifier: string): { locked: boolean; retrySeconds: number } {
+  const key = hashAccountKey(normIdentifier);
+  const locks = readPatronLockouts();
+  const rec = locks[key];
+  if (!rec) return { locked: false, retrySeconds: 0 };
+  const now = Date.now();
+  if (rec.lockedUntil > now) {
+    return { locked: true, retrySeconds: Math.ceil((rec.lockedUntil - now) / 1000) };
+  }
+  return { locked: false, retrySeconds: 0 };
+}
+
+function recordPatronAccountFailure(normIdentifier: string): { lockedNow: boolean; retrySeconds: number } {
+  const key = hashAccountKey(normIdentifier);
+  const locks = readPatronLockouts();
+  const now = Date.now();
+  const prev = locks[key];
+  const nextCount = prev && prev.lockedUntil <= now ? prev.count + 1 : (prev?.count || 0) + 1;
+  const lockedUntil = nextCount >= MAX_PATRON_PIN_FAILURES ? now + PATRON_LOCKOUT_MS : 0;
+  locks[key] = { count: lockedUntil ? 0 : nextCount, lockedUntil };
+  writePatronLockouts(locks);
+  return {
+    lockedNow: lockedUntil > now,
+    retrySeconds: lockedUntil > now ? Math.ceil(PATRON_LOCKOUT_MS / 1000) : 0,
+  };
+}
+
+function clearPatronAccountFailures(normIdentifier: string): void {
+  const key = hashAccountKey(normIdentifier);
+  const locks = readPatronLockouts();
+  if (locks[key]) {
+    delete locks[key];
+    writePatronLockouts(locks);
+  }
+}
 
 function stripSensitivePatronFields(p: ServerPatronRecord) {
   return {
@@ -75,7 +162,7 @@ export async function GET(request: Request) {
   });
 }
 
-// POST: Secure Patron Sign In / Register / Logout with PIN protection & rate limiting
+// POST: Secure Patron Sign In / Register / Logout with PIN protection, per-account lockout & anti-enumeration
 export async function POST(request: Request) {
   const ip = getClientIp(request);
 
@@ -143,11 +230,11 @@ export async function POST(request: Request) {
         );
       }
 
-      if (pin.length < 4 || pin.length > 64) {
+      if (pin.length < 6 || pin.length > 64) {
         return NextResponse.json(
           {
-            message: 'Please choose a Security PIN / Password (at least 4 characters)',
-            message_ar: 'يرجى اختيار كلمة سر / رمز أمان (4 أحرف أو أرقام على الأقل) لحماية حسابك',
+            message: 'Please choose a Security PIN / Password (at least 6 characters)',
+            message_ar: 'يرجى اختيار كلمة سر / رمز أمان (6 أحرف أو أرقام على الأقل) لحماية حسابك',
           },
           { status: 422 }
         );
@@ -161,8 +248,8 @@ export async function POST(request: Request) {
         return NextResponse.json(
           {
             alreadyRegistered: true,
-            message: 'This mobile number is already registered. Please sign in instead.',
-            message_ar: 'هذا الرقم مسجل بالفعل في سجلات الدار. لا يمكن إنشاء حسابين بنفس الرقم، يرجى تسجيل الدخول.',
+            message: 'Unable to complete registration with this number. If you already have an account, please sign in.',
+            message_ar: 'تعذر إنشاء عضوية جديدة بهذا الرقم. إذا كان لديك حساب سابق يرجى تسجيل الدخول.',
           },
           { status: 409 }
         );
@@ -209,27 +296,50 @@ export async function POST(request: Request) {
       const isPhone = /\d/.test(identifier) && !identifier.includes('@');
       const norm = isPhone ? normalizePhone(identifier) : identifier.toLowerCase();
 
+      // Per-account brute-force lockout check (prevents distributed multi-IP PIN guessing)
+      const lockStatus = checkPatronAccountLock(norm);
+      if (lockStatus.locked) {
+        logSecurityEvent({
+          severity: 'warning',
+          event: 'PATRON_ACCOUNT_LOCKED',
+          ip,
+          path: 'POST /api/v1/patrons/auth',
+          details: `Blocked login attempt on temporarily locked patron account (${lockStatus.retrySeconds}s left)`,
+        });
+        return NextResponse.json(
+          {
+            message: `Account temporarily locked due to failed attempts. Try again in ${Math.ceil(lockStatus.retrySeconds / 60)} minutes.`,
+            message_ar: `تم قفل المحاولات مؤقتاً لحماية الحساب. يرجى المحاولة بعد ${Math.ceil(lockStatus.retrySeconds / 60)} دقيقة.`,
+          },
+          { status: 429 }
+        );
+      }
+
       const patrons = getServerPatrons();
       const found = patrons.find((p) =>
         isPhone ? normalizePhone(p.phone) === norm : p.email?.toLowerCase() === norm
       );
 
+      // Anti-enumeration: run constant-time scrypt verification and return unified 401 when account doesn't exist
       if (!found) {
+        verifyHashedSecret(pin || 'invalid_probe', DUMMY_PASSWORD_HASH);
+        recordPatronAccountFailure(norm);
         return NextResponse.json(
           {
-            message: 'No account found for these details. Please register as a New Member.',
-            message_ar: 'لا يوجد حساب مسجل بهذه البيانات. يمكنك إنشاء عضوية جديدة خلال ثوانٍ.',
+            requiresPin: true,
+            message: 'Invalid login credentials. Please check your phone/email and PIN, or register a new account.',
+            message_ar: 'بيانات الدخول أو كلمة السر غير صحيحة. تأكد من البيانات أو أنشئ عضوية جديدة.',
           },
-          { status: 404 }
+          { status: 401 }
         );
       }
 
-      // If account has a PIN/passwordHash, verify it strictly
       if (found.passwordHash) {
         if (!pin || !verifyHashedSecret(pin, found.passwordHash)) {
+          const fail = recordPatronAccountFailure(norm);
           logSecurityEvent({
-            severity: 'warning',
-            event: 'PATRON_LOGIN_FAILED',
+            severity: fail.lockedNow ? 'critical' : 'warning',
+            event: fail.lockedNow ? 'PATRON_ACCOUNT_LOCKOUT_TRIGGERED' : 'PATRON_LOGIN_FAILED',
             ip,
             path: 'POST /api/v1/patrons/auth',
             details: `Invalid PIN for patron identifier (${isPhone ? 'phone' : 'email'})`,
@@ -237,23 +347,25 @@ export async function POST(request: Request) {
           return NextResponse.json(
             {
               requiresPin: true,
-              message: 'Incorrect Security PIN / Password',
-              message_ar: 'كلمة السر / رمز الحماية غير صحيح',
+              message: 'Invalid login credentials. Please check your phone/email and PIN, or register a new account.',
+              message_ar: 'بيانات الدخول أو كلمة السر غير صحيحة. تأكد من البيانات أو أنشئ عضوية جديدة.',
             },
             { status: 401 }
           );
         }
+        clearPatronAccountFailures(norm);
       } else {
         // Legacy / guest-checkout patron without PIN yet: require verifying an existing Order Reference
         const patronOrders = getOrdersForSinglePatron(found);
         const orderRefInput = sanitizeText(body.orderRef, 30).toUpperCase();
 
         if (patronOrders.length === 0) {
+          recordPatronAccountFailure(norm);
           return NextResponse.json(
             {
               needsActivation: true,
-              message: 'Account has no verified order history for PIN activation. Please contact concierge or register with a new account.',
-              message_ar: 'لا يمكن تفعيل الحساب برقم الهاتف فقط بدون رقم طلب سابق موثق. يرجى التواصل مع خدمة العملاء.',
+              message: 'Account has no verified order history for PIN activation. Please contact concierge.',
+              message_ar: 'لا يمكن تفعيل الحساب بدون رقم طلب سابق موثق. يرجى التواصل مع خدمة العملاء.',
             },
             { status: 403 }
           );
@@ -261,30 +373,31 @@ export async function POST(request: Request) {
 
         const hasMatchingOrder = patronOrders.some((o) => o.id.toUpperCase() === orderRefInput);
         if (!hasMatchingOrder) {
+          if (orderRefInput) recordPatronAccountFailure(norm);
           return NextResponse.json(
             {
               needsActivation: true,
-              message: 'Please verify your Order Reference (e.g. LV-xxxxxxxx) and set a Security PIN to activate account access.',
-              message_ar: 'لتأمين حسابك قبل الدخول، أدخل رقم أحد طلباتك السابقة (مثال: LV-xxxxxxxx) مع كلمة سر جديدة.',
+              message: 'Please verify your Order Reference (e.g. LV-xxxxxxxx) and set a 6+ char Security PIN to activate access.',
+              message_ar: 'لتأمين حسابك قبل الدخول، أدخل رقم أحد طلباتك السابقة (مثال: LV-xxxxxxxx) مع كلمة سر جديدة (6 خانات على الأقل).',
             },
             { status: 401 }
           );
         }
 
-        if (!pin || pin.length < 4) {
+        if (!pin || pin.length < 6) {
           return NextResponse.json(
             {
               needsActivation: true,
-              message: 'Please choose a Security PIN (min 4 chars) to protect your account.',
-              message_ar: 'يرجى تعيين رمز أمان / كلمة سر (4 أحرف أو أرقام على الأقل) لحماية حسابك عند الدخول.',
+              message: 'Please choose a Security PIN (min 6 chars) to protect your account.',
+              message_ar: 'يرجى تعيين رمز أمان / كلمة سر (6 أحرف أو أرقام على الأقل) لحماية حسابك عند الدخول.',
             },
             { status: 422 }
           );
         }
 
-        // Bind PIN cleanly so future logins use PIN directly
         found.passwordHash = hashSecret(pin);
         saveServerPatron(found);
+        clearPatronAccountFailures(norm);
       }
 
       const token = createPatronSessionToken(found.id, found.phone);

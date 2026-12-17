@@ -53,13 +53,15 @@ function applySecurityHeaders(response: NextResponse, pathname: string): NextRes
     'camera=(), microphone=(), geolocation=(self), payment=(self)'
   );
 
-  // Content Security Policy tuned to protect against XSS while allowing Google Fonts, Nominatim Geocoding, Tesseract OCR & Next.js
+  // Content Security Policy tuned to protect against XSS while allowing Google Fonts, Nominatim Geocoding, Tesseract OCR, Next.js & optional official Marketing Pixels (Meta, TikTok, GA4, Clarity)
+  const analyticsHosts =
+    'https://connect.facebook.net https://www.facebook.com https://analytics.tiktok.com https://www.googletagmanager.com https://www.google-analytics.com https://www.clarity.ms';
   const scriptSrc = isDev
-    ? "script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'"
-    : "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'";
+    ? `script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' ${analyticsHosts}`
+    : `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' ${analyticsHosts}`;
   const connectSrc = isDev
-    ? "connect-src 'self' https://nominatim.openstreetmap.org https://tessdata.projectnaptha.com https://cdn.jsdelivr.net http://localhost:* ws://localhost:*"
-    : "connect-src 'self' https://nominatim.openstreetmap.org https://tessdata.projectnaptha.com https://cdn.jsdelivr.net";
+    ? `connect-src 'self' https://nominatim.openstreetmap.org https://tessdata.projectnaptha.com https://cdn.jsdelivr.net ${analyticsHosts} http://localhost:* ws://localhost:*`
+    : `connect-src 'self' https://nominatim.openstreetmap.org https://tessdata.projectnaptha.com https://cdn.jsdelivr.net ${analyticsHosts}`;
 
   const csp = [
     "default-src 'self'",

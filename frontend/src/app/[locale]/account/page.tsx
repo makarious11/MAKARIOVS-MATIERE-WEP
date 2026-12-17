@@ -254,7 +254,7 @@ export default function AccountPage() {
               <WaxSeal size={68} />
             </div>
             <span className="font-display text-xs tracking-widest3 uppercase text-[#B08D57] block">
-              {isArabic ? 'محراب عملاء دار لوفينوس' : 'Maison L’VENUS Patron Sanctuary'}
+              {isArabic ? 'محراب عملاء دار لافينوس' : 'Maison L’VENUS Patron Sanctuary'}
             </span>
             <h1 className="font-display text-2xl sm:text-4xl uppercase tracking-wider text-[#14110F] dark:text-[#FBF6EE]">
               {isArabic ? 'بوابة العضوية والشحنات' : 'Patron Account Access'}
@@ -562,7 +562,7 @@ export default function AccountPage() {
                   {patron.name}
                 </h1>
                 <span className="px-2.5 py-0.5 rounded-full text-[10px] tracking-widest uppercase bg-[#B08D57]/20 text-[#8C6E3D] dark:text-[#DFCA9B] font-semibold border border-[#B08D57]/40">
-                  {isArabic ? 'عضو دار لوفينوس' : 'Patron Member'}
+                  {isArabic ? 'عضو دار لافينوس' : 'Patron Member'}
                 </span>
               </div>
               <p className="font-body text-xs text-[#8C6E3D] dark:text-[#DFCA9B] italic mt-0.5">

@@ -380,7 +380,7 @@ export const ChristmasThemeOverlay: React.FC = () => {
           <Sparkles size={13} className="text-[#D4AF37] shrink-0" />
           <span className="truncate">
             {isArabic
-              ? '🎄 موسم أعياد الكريسماس — دار لوفينوس'
+              ? '🎄 موسم أعياد الكريسماس — دار لافينوس'
               : '🎄 Joyeux Noël — L’VENUS Festive Atelier'}
           </span>
           <button

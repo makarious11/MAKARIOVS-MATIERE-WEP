@@ -403,7 +403,7 @@ export function parseTransferReceiptText(
       ownerMatched ||
       lower.includes('lvenus') ||
       lower.includes('makarious') ||
-      lower.includes('لوفينوس') ||
+      lower.includes('لافينوس') ||
       lower.includes('مكاريوس')
   );
 

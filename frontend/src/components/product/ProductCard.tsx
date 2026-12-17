@@ -13,6 +13,8 @@ import { NumberRoll } from '@/components/ui/NumberRoll';
 import { Price } from '@/components/ui/Price';
 import { useCartStore } from '@/store/cartStore';
 import { useUIStore } from '@/store/uiStore';
+import { useWishlistStore } from '@/store/wishlistStore';
+import { trackCommerceEvent } from '@/lib/analytics';
 import type { PerfumeData } from '@/lib/catalog';
 
 interface ProductCardProps {
@@ -22,7 +24,8 @@ interface ProductCardProps {
 
 export const ProductCard: React.FC<ProductCardProps> = ({ perfume, isArabic = false }) => {
   const [isHovered, setIsHovered] = useState(false);
-  const [isLiked, setIsLiked] = useState(false);
+  const isLiked = useWishlistStore((s) => s.slugs.includes(perfume.slug));
+  const toggleWishlist = useWishlistStore((s) => s.toggleItem);
   const { addItem } = useCartStore();
   const { openCart } = useUIStore();
 
@@ -49,6 +52,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({ perfume, isArabic = fa
       variants: perfume.variants,
     };
     addItem(productPayload, availableVariant, 1);
+    trackCommerceEvent('AddToCart', {
+      content_ids: [perfume.slug],
+      content_name: isArabic ? perfume.name_ar : perfume.name_en,
+      value: availableVariant.price,
+      currency: 'EGP',
+      quantity: 1,
+    });
     openCart();
   };
 
@@ -70,7 +80,15 @@ export const ProductCard: React.FC<ProductCardProps> = ({ perfume, isArabic = fa
         <button
           onClick={(e) => {
             e.preventDefault();
-            setIsLiked(!isLiked);
+            const added = toggleWishlist(perfume.slug);
+            if (added) {
+              trackCommerceEvent('AddToWishlist', {
+                content_ids: [perfume.slug],
+                content_name: isArabic ? perfume.name_ar : perfume.name_en,
+                value: lowestPrice,
+                currency: 'EGP',
+              });
+            }
           }}
           className="p-1.5 rounded-full text-[#3A332D]/40 dark:text-[#DFCA9B]/50 hover:text-[#6B0F26] transition-colors cursor-pointer"
           aria-label="Save to wishlist"

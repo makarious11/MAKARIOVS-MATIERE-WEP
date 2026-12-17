@@ -694,7 +694,7 @@ export const INITIAL_COUPONS: ServerCoupon[] = [
     max_uses: 1000,
     used_count: 5,
     is_active: true,
-    description: 'كود امتياز لوفينوس الرسمي',
+    description: 'كود امتياز لافينوس الرسمي',
     created_at: '2026-11-20',
   },
 ];

@@ -22,7 +22,8 @@ export async function GET(request: Request) {
       reviews,
     });
   } catch (err) {
-    return NextResponse.json({ message: 'Failed to fetch reviews', error: String(err) }, { status: 500 });
+    void err;
+    return NextResponse.json({ message: 'Failed to fetch reviews' }, { status: 500 });
   }
 }
 
@@ -73,7 +74,8 @@ export async function POST(request: Request) {
       message: 'Review saved permanently to royal archive',
     });
   } catch (err) {
-    return NextResponse.json({ message: 'Internal server error', error: String(err) }, { status: 500 });
+    void err;
+    return NextResponse.json({ message: 'Internal server error' }, { status: 500 });
   }
 }
 
@@ -97,6 +99,7 @@ export async function DELETE(request: Request) {
       message: 'Review deleted successfully',
     });
   } catch (err) {
-    return NextResponse.json({ message: 'Error deleting review', error: String(err) }, { status: 500 });
+    void err;
+    return NextResponse.json({ message: 'Error deleting review' }, { status: 500 });
   }
 }

@@ -169,7 +169,7 @@ export default function AdminDashboardPage() {
       if (!res.ok || !data?.authenticated) {
         setErrorMsg(
           isArabic
-            ? data?.message_ar || data?.message || 'مفتاح المرور غير صحيح — الوصول مقيد لمديري دار لوفينوس فقط'
+            ? data?.message_ar || data?.message || 'مفتاح المرور غير صحيح — الوصول مقيد لمديري دار لافينوس فقط'
             : data?.message || 'Invalid Master Key — Access strictly restricted to Maison Directors'
         );
       } else {
@@ -1111,7 +1111,7 @@ export default function AdminDashboardPage() {
       name_en: productForm.name_en.trim(),
       name_ar: productForm.name_ar.trim(),
       tagline_en: productForm.tagline_en.trim() || 'A bespoke creation from Maison L’VENUS',
-      tagline_ar: productForm.tagline_ar.trim() || 'إبداع ملكي استثنائي من دار لوفينوس',
+      tagline_ar: productForm.tagline_ar.trim() || 'إبداع ملكي استثنائي من دار لافينوس',
       story_en: productForm.story_en.trim() || productForm.tagline_en.trim(),
       story_ar: productForm.story_ar.trim() || productForm.tagline_ar.trim(),
       family: productForm.family,
@@ -1667,7 +1667,7 @@ export default function AdminDashboardPage() {
                 {isArabic ? 'المشغل الخاص — حماية مشددة' : 'ATELIER PRIVÉ — SECURED VAULT'}
               </span>
               <h1 className="font-serif text-3xl tracking-wider text-[#FBF6EE]">
-                {isArabic ? 'بوابة إدارة لوفينوس' : 'Maison L’VENUS'}
+                {isArabic ? 'بوابة إدارة لافينوس' : 'Maison L’VENUS'}
               </h1>
               <p className="text-xs text-[#8C6E3D] dark:text-[#DFCA9B]/70 mt-1 font-body italic">
                 {isArabic
@@ -1762,7 +1762,7 @@ export default function AdminDashboardPage() {
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="font-serif text-2xl sm:text-3xl text-[#14110F] dark:text-[#FBF6EE]">
-                  {isArabic ? 'إدارة دار لوفينوس' : 'L’VENUS — Maison Atelier'}
+                  {isArabic ? 'إدارة دار لافينوس' : 'L’VENUS — Maison Atelier'}
                 </h1>
                 <span className="px-2 py-0.5 rounded-full bg-[#6B0F26] text-white text-[9px] uppercase tracking-widest font-bold">
                   DIRECTOR
@@ -2304,7 +2304,7 @@ export default function AdminDashboardPage() {
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="font-serif text-xl text-[#14110F] dark:text-[#FBF6EE]">
-                  {isArabic ? 'خطوط وأقسام دار لوفينوس' : 'Maison Lines & Categories'}
+                  {isArabic ? 'خطوط وأقسام دار لافينوس' : 'Maison Lines & Categories'}
                 </h3>
                 <p className="text-xs text-[#8C6E3D] dark:text-[#DFCA9B]/80 font-body">
                   {isArabic
@@ -2492,7 +2492,7 @@ export default function AdminDashboardPage() {
                               {o.phone && (
                                 <a
                                   href={`https://wa.me/20${normalizePhone(o.phone).replace(/^0/, '')}?text=${encodeURIComponent(
-                                    `مرحباً ${o.customer}، نتشرف بالتواصل معك بخصوص طلبك رقم ${o.id} من دار لوفينوس.`
+                                    `مرحباً ${o.customer}، نتشرف بالتواصل معك بخصوص طلبك رقم ${o.id} من دار لافينوس.`
                                   )}`}
                                   target="_blank"
                                   rel="noopener noreferrer"
@@ -2686,7 +2686,7 @@ export default function AdminDashboardPage() {
                             {patron.phone ? (
                               <a
                                 href={`https://wa.me/20${normalizePhone(patron.phone).replace(/^0/, '')}?text=${encodeURIComponent(
-                                  `مرحباً ${patron.name}، نتشرف بالتواصل معك من دار لوفينوس للعطور والمستحضرات الملكية.`
+                                  `مرحباً ${patron.name}، نتشرف بالتواصل معك من دار لافينوس للعطور والمستحضرات الملكية.`
                                 )}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
@@ -5438,7 +5438,7 @@ export default function AdminDashboardPage() {
                         }
                         className="px-3 py-1 rounded-full bg-white dark:bg-[#14100E] border border-[#B08D57]/40 text-[10px] hover:border-[#6B0F26] cursor-pointer"
                       >
-                        هوية لوفينوس الملكية
+                        هوية لافينوس الملكية
                       </button>
                     </div>
                   </div>
@@ -5941,7 +5941,7 @@ export default function AdminDashboardPage() {
                     {selectedOrder.phone && (
                       <a
                         href={`https://wa.me/20${normalizePhone(selectedOrder.phone).replace(/^0/, '')}?text=${encodeURIComponent(
-                          `مرحباً ${selectedOrder.customer}، نتواصل معك بخصوص طلبك رقم ${selectedOrder.id} من دار لوفينوس.`
+                          `مرحباً ${selectedOrder.customer}، نتواصل معك بخصوص طلبك رقم ${selectedOrder.id} من دار لافينوس.`
                         )}`}
                         target="_blank"
                         rel="noopener noreferrer"
@@ -6221,7 +6221,7 @@ export default function AdminDashboardPage() {
                   {selectedPatron.phone && (
                     <a
                       href={`https://wa.me/20${normalizePhone(selectedPatron.phone).replace(/^0/, '')}?text=${encodeURIComponent(
-                        `مرحباً ${selectedPatron.name}، نتواصل معك من دار لوفينوس للعطور والمستحضرات الفاخرة.`
+                        `مرحباً ${selectedPatron.name}، نتواصل معك من دار لافينوس للعطور والمستحضرات الفاخرة.`
                       )}`}
                       target="_blank"
                       rel="noopener noreferrer"

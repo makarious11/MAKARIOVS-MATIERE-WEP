@@ -79,7 +79,7 @@ const CURATED_TESTIMONIALS: MarqueeItem[] = [
     quote_en: 'The packaging presentation, walnut cap, and burgundy wax seal made unboxing feel like a sacred ritual.',
     quote_ar: 'صندوق التقديم الفاخر والغطاء الخشبي وختم الشمع البرغندي جعل تجربة فتح الصندوق طقساً ملكياً مقدساً.',
     perfume: 'L’VENUS Coffret',
-    perfume_ar: 'صندوق لوفينوس',
+    perfume_ar: 'صندوق لافينوس',
     rating: 5,
   },
 ];
@@ -110,7 +110,7 @@ export const ReviewsMarquee: React.FC<ReviewsMarqueeProps> = ({ isArabic = false
             quote_en: String(r.body_en || r.body_ar),
             quote_ar: String(r.body_ar || r.body_en),
             perfume: prod?.name_en || r.product_slug || 'L’VENUS',
-            perfume_ar: prod?.name_ar || r.product_slug || 'لوفينوس',
+            perfume_ar: prod?.name_ar || r.product_slug || 'لافينوس',
             rating: Math.min(5, Math.max(1, Number(r.rating) || 5)),
           };
         });

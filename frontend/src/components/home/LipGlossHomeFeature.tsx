@@ -40,8 +40,8 @@ export const LipGlossHomeFeature: React.FC<LipGlossHomeFeatureProps> = ({
             <Sparkles size={12} className="text-[#B08D57]" />
             <span>
               {isArabic
-                ? 'الفصل الثاني — إكسير الشفاه والغلوس الكوتور'
-                : 'Chapitre II · Haute Cosmétique Edition'}
+                ? 'الفصل الثاني — مجموعة الليب جلوس'
+                : 'Chapitre II · L’VENUS Lip Gloss Edition'}
             </span>
           </div>
 

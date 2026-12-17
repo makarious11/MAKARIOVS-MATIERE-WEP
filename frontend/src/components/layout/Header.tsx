@@ -4,19 +4,34 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ShoppingBag, User, Menu, X, Globe } from 'lucide-react';
+import { ShoppingBag, User, Menu, X, Globe, Search, Heart } from 'lucide-react';
 import { useCartStore } from '@/store/cartStore';
 import { useUIStore } from '@/store/uiStore';
+import { useWishlistStore } from '@/store/wishlistStore';
 import { WaxSeal } from '@/components/ui/WaxSeal';
 import { CurrencySelector } from '@/components/ui/CurrencySelector';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
+import { InstantSearchModal } from '@/components/layout/InstantSearchModal';
 import { isAdminRoute } from '@/lib/constants';
 
 export const Header: React.FC = () => {
   const [isScrolled, setIsScrolled] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
   const { itemCount } = useCartStore();
+  const wishlistCount = useWishlistStore((s) => s.slugs.length);
   const { openCart, isMenuOpen, toggleMenu, closeMenu, setLocale } = useUIStore();
   const pathname = usePathname();
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -66,7 +81,7 @@ export const Header: React.FC = () => {
 
   const navLinks = [
     { href: isArabic ? '/ar/shop' : '/shop', label: isArabic ? 'الإبداعات' : 'Créations' },
-    { href: isArabic ? '/ar/lip-gloss' : '/lip-gloss', label: isArabic ? 'كوتور الشفاه' : 'Lip Gloss' },
+    { href: isArabic ? '/ar/lip-gloss' : '/lip-gloss', label: isArabic ? 'ليب جلوس' : 'Lip Gloss' },
     { href: isArabic ? '/ar/story' : '/story', label: isArabic ? 'عالم الدار' : 'La Maison' },
     { href: isArabic ? '/ar/contact' : '/contact', label: isArabic ? 'تواصل معنا' : 'Atelier & Contact' },
   ];
@@ -141,7 +156,7 @@ export const Header: React.FC = () => {
                         : "'Cormorant Garamond', Georgia, serif",
                     }}
                   >
-                    {isArabic ? 'لوفينوس' : "L’VENUS"}
+                    {isArabic ? 'لافينوس' : "L’VENUS"}
                   </span>
                 </div>
                 <span
@@ -183,6 +198,39 @@ export const Header: React.FC = () => {
                 <Globe size={13} strokeWidth={1.5} className="text-[#B08D57]" />
                 <span className="font-semibold">{isArabic ? 'EN' : 'AR'}</span>
               </button>
+
+              {/* Instant Search Trigger */}
+              <button
+                type="button"
+                onClick={() => setIsSearchOpen(true)}
+                className={`p-1.5 transition-colors cursor-pointer ${
+                  useLightChrome
+                    ? 'text-[#FDFBF7]/90 hover:text-[#DFCA9B]'
+                    : 'text-[#14110F]/85 dark:text-[#FDFBF7]/85 hover:text-[#6B1D2F] dark:hover:text-[#DFCA9B]'
+                }`}
+                aria-label={isArabic ? 'بحث فوري' : 'Instant search'}
+                title={isArabic ? 'بحث (Ctrl+K)' : 'Search (Ctrl+K)'}
+              >
+                <Search size={18} strokeWidth={1.45} />
+              </button>
+
+              {/* Wishlist Link */}
+              <Link
+                href={isArabic ? '/ar/wishlist' : '/wishlist'}
+                className={`relative p-1.5 transition-colors cursor-pointer ${
+                  useLightChrome
+                    ? 'text-[#FDFBF7]/90 hover:text-[#DFCA9B]'
+                    : 'text-[#14110F]/85 dark:text-[#FDFBF7]/85 hover:text-[#6B1D2F] dark:hover:text-[#DFCA9B]'
+                }`}
+                aria-label="Wishlist"
+              >
+                <Heart size={18} strokeWidth={1.45} />
+                {wishlistCount > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-[#B08D57] text-[#14110F] text-[9px] font-bold flex items-center justify-center">
+                    {wishlistCount}
+                  </span>
+                )}
+              </Link>
 
               {/* Account Link */}
               <Link
@@ -247,7 +295,7 @@ export const Header: React.FC = () => {
                     className="font-serif text-2xl tracking-[0.2em] text-[#FDFBF7] uppercase"
                     style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
                   >
-                    {isArabic ? 'لوفينوس' : "L’VENUS"}
+                    {isArabic ? 'لافينوس' : "L’VENUS"}
                   </span>
                   <span
                     className="text-[11px] text-[#B08D57] italic"
@@ -324,6 +372,12 @@ export const Header: React.FC = () => {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <InstantSearchModal
+        isOpen={isSearchOpen}
+        onClose={() => setIsSearchOpen(false)}
+        isArabic={isArabic}
+      />
     </>
   );
 };

@@ -70,7 +70,7 @@ export default function OrderSuccessPage({ searchParams }: SuccessPageProps) {
             <CheckCircle2 size={14} className="text-[#6B0F26] dark:text-[#B08D57]" />
             <span>
               {isArabic
-                ? 'تم تأكيد وختم الطلب — لوفينوس'
+                ? 'تم تأكيد وختم الطلب — لافينوس'
                 : 'Order Sealed & Confirmed — L’VENUS'}
             </span>
           </div>
@@ -83,7 +83,7 @@ export default function OrderSuccessPage({ searchParams }: SuccessPageProps) {
                 : undefined,
             }}
           >
-            {isArabic ? 'شكراً لتشريفك لدار لوفينوس' : 'Merci, Noble Patron'}
+            {isArabic ? 'شكراً لتشريفك لدار لافينوس' : 'Merci, Noble Patron'}
           </h1>
 
           <p

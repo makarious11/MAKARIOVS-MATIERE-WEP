@@ -53,6 +53,21 @@ export const POST = withSentinel('/api/v1/telegram/webhook', 'webhook', async (r
     );
   }
 
+  // Fail-closed in production: the owner bot can change prices/stock, so a Telegram secret token is mandatory.
+  if (!webhookSecret && process.env.NODE_ENV === 'production') {
+    logSecurityEvent({
+      severity: 'critical',
+      event: 'TELEGRAM_WEBHOOK_SECRET_MISSING',
+      ip,
+      path: 'POST /api/v1/telegram/webhook',
+      details: 'Rejected webhook call because TELEGRAM_WEBHOOK_SECRET is not configured in production',
+    });
+    return NextResponse.json(
+      { ok: false, message: 'Telegram webhook secret is not configured' },
+      { status: 503 }
+    );
+  }
+
   if (webhookSecret) {
     const headerSecret = request.headers.get('x-telegram-bot-api-secret-token') || '';
     if (!headerSecret || !safeCompare(headerSecret, webhookSecret)) {
@@ -88,7 +103,7 @@ export const POST = withSentinel('/api/v1/telegram/webhook', 'webhook', async (r
     await sendTelegramReply(
       botToken,
       chatId,
-      '⛔ غير مصرح لهذا الحساب بالوصول إلى بيانات إدارة متجر لوفينوس.'
+      '⛔ غير مصرح لهذا الحساب بالوصول إلى بيانات إدارة متجر لافينوس.'
     );
     return NextResponse.json({ ok: true });
   }

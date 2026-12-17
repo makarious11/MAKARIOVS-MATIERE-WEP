@@ -89,7 +89,7 @@ export default function NotFoundPage() {
             className="text-3xl sm:text-4xl uppercase tracking-widest text-[#14110F] dark:text-[#FBF6EE]"
             style={{ fontFamily: isArabic ? "'Noto Naskh Arabic', serif" : 'var(--font-display)' }}
           >
-            {isArabic ? 'تِهْت في أروقة دار لوفينوس' : 'Lost in the Maison'}
+            {isArabic ? 'تِهْت في أروقة دار لافينوس' : 'Lost in the Maison'}
           </h1>
           <p
             className="text-2xl text-[#6B0F26] dark:text-[#DFCA9B] italic"

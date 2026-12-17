@@ -12,6 +12,9 @@ import {
   deleteServerOrder,
 } from '@/lib/serverDb';
 import { EGYPT_GOVERNORATES } from '@/lib/governorates';
+import { FREE_SHIPPING_THRESHOLD_EGP } from '@/lib/constants';
+import { dispatchMetaCapiPurchase } from '@/lib/metaCapi';
+import { markAbandonedCheckoutRecovered } from '@/lib/abandonedCheckouts';
 import { MaisonOrder } from '@/lib/orders';
 import {
   ORDER_RECEIPT_COOKIE_NAME,
@@ -340,13 +343,15 @@ export const POST = withSentinel('/api/v1/orders', 'backend', async (request: Re
           g.name_en.toLowerCase() === governorate.toLowerCase() ||
           g.name_ar === governorate
       ) || EGYPT_GOVERNORATES[0];
-    const shippingFee = govData ? govData.fee : 65;
+    const shippingFee =
+      recalculatedSubtotal >= FREE_SHIPPING_THRESHOLD_EGP ? 0 : govData ? govData.fee : 65;
 
     // Gift box fee
     const giftFee = gift_box ? 150 : 0;
 
     // Dynamic coupon calculation from server database
     let discount = 0;
+    let couponToConsume: string | null = null;
     if (coupon_code) {
       const codeUpper = coupon_code.toUpperCase();
       const serverCoupons = getServerCoupons();
@@ -362,9 +367,7 @@ export const POST = withSentinel('/api/v1/orders', 'backend', async (request: Re
         } else {
           discount = Math.min(matchingCoupon.value, recalculatedSubtotal);
         }
-        try {
-          incrementServerCouponUsage(matchingCoupon.code);
-        } catch {}
+        couponToConsume = matchingCoupon.code;
       }
     }
 
@@ -461,6 +464,13 @@ export const POST = withSentinel('/api/v1/orders', 'backend', async (request: Re
     // 1. Save order persistently to disk
     saveServerOrder(maisonOrder);
 
+    // Consume coupon usage ONLY after the order was persisted successfully
+    if (couponToConsume) {
+      try {
+        incrementServerCouponUsage(couponToConsume);
+      } catch {}
+    }
+
     // 2. Register payment claim & attempt instant 1-to-1 SMS cross-match (and deduct stock if verified/COD)
     const claim = registerPaymentClaim({
       orderNumber,
@@ -518,7 +528,24 @@ export const POST = withSentinel('/api/v1/orders', 'backend', async (request: Re
       registeredAt: new Date().getFullYear().toString(),
     });
 
-    // 5b. Non-blocking Telegram Admin notification for new order / pending claim
+    // 5b. Mark any abandoned checkout record for this phone as recovered + dispatch Meta CAPI Purchase
+    try {
+      markAbandonedCheckoutRecovered(phone, orderNumber);
+    } catch {}
+
+    void dispatchMetaCapiPurchase({
+      orderNumber,
+      totalEgp: total,
+      phone,
+      email,
+      city: city || (govData ? govData.name_en : 'Cairo'),
+      ip,
+      userAgent: request.headers.get('user-agent'),
+      sourceUrl: request.headers.get('referer') || undefined,
+      contentIds: validatedItems.map((i) => i.product_slug),
+    });
+
+    // 5c. Non-blocking Telegram Admin notification for new order / pending claim
     void import('@/lib/sentinel')
       .then((s) =>
         s.sendTelegramOwnerMessage(

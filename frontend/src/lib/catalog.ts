@@ -29,7 +29,7 @@ export const MAISON_CATEGORIES: MaisonCategory[] = [
     description_en:
       'The foundational pillar of L’VENUS. Masterfully blended in Cairo with Parisian haute perfumery savoir-faire, concentrated at 32% to 38% pure oil.',
     description_ar:
-      'حجر الأساس لدار لوفينوس. توليفات عطرية نادرة صيغت في القاهرة بحرفية باريسية رفيعة، بتركيز خالص يتراوح بين ٣٢٪ و٣٨٪.',
+      'حجر الأساس لدار لافينوس. توليفات عطرية نادرة صيغت في القاهرة بحرفية باريسية رفيعة، بتركيز خالص يتراوح بين ٣٢٪ و٣٨٪.',
     image_url: '/images/products/la-fleur-du-nil-bottle.jpg',
     is_active: true,
     sort_order: 1,
@@ -40,7 +40,7 @@ export const MAISON_CATEGORIES: MaisonCategory[] = [
     name_en: 'Soin Botanique & Lip Care',
     name_ar: 'العناية بالبشرة والشفاه',
     tagline_en: 'Chapitre II — Rare Botanical Skincare & Lip Radiance',
-    tagline_ar: 'الفصل الثاني — إكسيرات وعناية نباتية فائقة النقاء وغلوس الشفاه',
+    tagline_ar: 'الفصل الثاني — العناية بالبشرة والليب جلوس الفاخر',
     description_en:
       'Cellular botanical treatments and hydrating lip elixirs formulated with cold-distilled Alexandrian Damask rose, desert date seed oil, and botanical squalane.',
     description_ar:
@@ -361,7 +361,7 @@ export const CANONICAL_PERFUMES: PerfumeData[] = [
     story_en:
       'The sovereign pinnacle of L’VENUS Haute Parfumerie. Wild Cambodian oud aged to velvet maturity, laced with Persian saffron threads, dark Damascena rose petals, and noble myrrh. Deep, commanding, and wrapped in warm leather. A statement of timeless authority.',
     story_ar:
-      'درة تاج عطور دار لوفينوس. خلاصة العود الكمبودي البري المعتق ببراعة حتى وصل لنعومة المخمل، ممزوجاً بخيوط الزعفران الفارسي وبتلات الورد الجوري والمر الملكي. عطر وقور ذو هيبة أصيلة وحضور لا يغيب.',
+      'درة تاج عطور دار لافينوس. خلاصة العود الكمبودي البري المعتق ببراعة حتى وصل لنعومة المخمل، ممزوجاً بخيوط الزعفران الفارسي وبتلات الورد الجوري والمر الملكي. عطر وقور ذو هيبة أصيلة وحضور لا يغيب.',
     family: 'oud',
     family_en: 'Oud & Noble Spice',
     family_ar: 'عود نقي وتوابل نبيلة',
@@ -418,7 +418,7 @@ export const CANONICAL_PERFUMES: PerfumeData[] = [
     story_en:
       'The inaugural skincare creation from L’VENUS. Hand-crafted in small porcelain batches, combining pure Alexandrian Damask rose hydrosol with cold-pressed desert jojoba, squalane, and revitalizing mineral peptides. Restores radiance, firm elasticity, and velvet softness to fatigued skin.',
     story_ar:
-      'أولى إبداعات العناية الفائقة من دار لوفينوس. مصاغ في دفعات خزفية محدودة من ماء الورد السكندري النقي وزيت بذور الجوجوبا الصحراوية والببتيدات الحيوية، ليعيد النضارة والمرونة الفائقة والملمس الحريري للبشرة.',
+      'أولى إبداعات العناية الفائقة من دار لافينوس. مصاغ في دفعات خزفية محدودة من ماء الورد السكندري النقي وزيت بذور الجوجوبا الصحراوية والببتيدات الحيوية، ليعيد النضارة والمرونة الفائقة والملمس الحريري للبشرة.',
     details_en:
       'Formulated with 98.4% natural botanical actives. Enriched with natural hyaluronic acid, cold-pressed seed oils, and royal Egyptian rose water. Dermatologically tested for all skin types including sensitive.',
     details_ar:
@@ -475,13 +475,13 @@ export const CANONICAL_PERFUMES: PerfumeData[] = [
     category_slug: 'parfums',
     product_type: 'coffret',
     name_en: 'Le Coffret Découverte',
-    name_ar: 'مجموعة استكشاف لوفينوس',
+    name_ar: 'مجموعة استكشاف لافينوس',
     tagline_en: 'The Discovery Set — 4 rare Extraits de Parfum (4 × 5ml) with full price redeemable voucher',
     tagline_ar: 'مجموعة الاكتشاف الملكية — ٤ خلاصات عطرية نادرة (٤ × ٥ مل) مع قسيمة استرداد كامل القيمة',
     story_en:
       'The quintessential introduction to L’VENUS. Presented in a black lacquered embossed box with gold foil stamping and the burgundy Venus wax medallion. Contains four 5ml spray flacons representing our signature Extraits de Parfum: La Fleur du Nil, Ambre d’Alexandrie, Bois de Louxor, and Al Oud Al Aswad. Your entire investment of 950 EGP is redeemable as a voucher on your subsequent 50ml or 100ml flacon.',
     story_ar:
-      'المدخل المثالي لاكتشاف عالم لوفينوس العطري. صندوق أسود ورنيشي فاخر محفور بلمسات ذهبية وممهور بختم الشمع العنابي الملكي. يضم ٤ عينات رذاذ بحجم ٥ مل من خلاصات عطور الدار الأيقونية: زهرة النيل، عنبر الإسكندرية، خشب الأقصر، والعود الأسود. تسترد كامل قيمة المجموعة (٩٥٠ ج.م) كقسيمة خصم فورية عند اقتنائك أي زجاجة بحجم كامل.',
+      'المدخل المثالي لاكتشاف عالم لافينوس العطري. صندوق أسود ورنيشي فاخر محفور بلمسات ذهبية وممهور بختم الشمع العنابي الملكي. يضم ٤ عينات رذاذ بحجم ٥ مل من خلاصات عطور الدار الأيقونية: زهرة النيل، عنبر الإسكندرية، خشب الأقصر، والعود الأسود. تسترد كامل قيمة المجموعة (٩٥٠ ج.م) كقسيمة خصم فورية عند اقتنائك أي زجاجة بحجم كامل.',
     details_en:
       'Includes 4 × 5ml luxury glass atomizers with 32%-38% Extrait de Parfum concentration, tasting cards, and personal voucher code redeemable on any 50ml or 100ml fragrance.',
     details_ar:
@@ -535,10 +535,10 @@ export const CANONICAL_PERFUMES: PerfumeData[] = [
     shade_hex: '#D49678',
     shade_name_en: '01 Nude Peach',
     shade_name_ar: '٠١ نود خوخي دافئ',
-    name_en: 'Élixir Lèvres Satiné — 01 Nude Peach',
-    name_ar: 'إكسير الشفاه الساتاني — ٠١ نود خوخي دافئ',
-    tagline_en: 'Couture plumping lip gloss in warm sunlit nude peach with mirror-glass reflection',
-    tagline_ar: 'غلوس الشفاه الفاخر بلون نود خوخي دافئ ولمعان زجاجي عاكس بقطرات الورد وبلح الصحراء',
+    name_en: 'L’VENUS Lip Gloss — 01 Nude Peach',
+    name_ar: 'ليب جلوس — ٠١ نود خوخي دافئ',
+    tagline_en: 'Plumping lip gloss in warm sunlit nude peach with mirror-glass reflection',
+    tagline_ar: 'ليب جلوس فاخر بلون نود خوخي دافئ ولمعان زجاجي بقطرات الورد وبلح الصحراء',
     story_en:
       'A warm, sun-drenched nude peach inspired by Alexandrian coastal dawns. Formulated with cold-pressed Damask rose petals, desert date seed oil, and botanical squalane. Delivers deep cushiony hydration with an ethereal mirror-glass shine that never feels sticky.',
     story_ar:
@@ -558,13 +558,13 @@ export const CANONICAL_PERFUMES: PerfumeData[] = [
     base_notes_en: ['Madagascar Vanilla Orchid', 'Golden Shea Nectar', 'Silk Squalane'],
     base_notes_ar: ['أوركيد فانيليا مدغشقر', 'رحيق الشيا الذهبي', 'سكوالين الحرير'],
     callout_top: { en: 'Crystal-clear acrylic flacon with bevelled edges', ar: 'قارورة كريستالية مصقولة بحواف هندسية' },
-    callout_cap: { en: 'Sculpted Venus profile emblem transparent cap', ar: 'غطاء زجاجي شفاف محفور بشعار لوفينوس' },
+    callout_cap: { en: 'Sculpted Venus profile emblem transparent cap', ar: 'غطاء زجاجي شفاف محفور بشعار لافينوس' },
     callout_seal: { en: 'Plush velvet cloud applicator wand', ar: 'موزع مخملي فائق النعومة والدقة' },
     variants: [
       {
         id: 711,
-        name_en: '5 ml Couture Lip Flacon',
-        name_ar: '٥ مل قارورة كوتور محفورة',
+        name_en: '5 ml Lip Gloss Flacon',
+        name_ar: '٥ مل عبوة ليب جلوس',
         size_ml: 5,
         price: 750,
         compare_at_price: 950,
@@ -601,18 +601,18 @@ export const CANONICAL_PERFUMES: PerfumeData[] = [
     product_type: 'lipgloss',
     shade_hex: '#B67583',
     shade_name_en: '02 Dusty Rose',
-    shade_name_ar: '٠٢ وردي كوتور',
-    name_en: 'Élixir Lèvres Satiné — 02 Dusty Rose',
-    name_ar: 'إكسير الشفاه الساتاني — ٠٢ وردي كوتور',
-    tagline_en: 'The signature couture mauve-rose gloss infused with Damask rose and plumping botanical squalane',
-    tagline_ar: 'درجة الدار الأيقونية بلون الورد المشمشي الكوتور ولمعان الكريستال الفاتن',
+    shade_name_ar: '٠٢ داستي روز',
+    name_en: 'L’VENUS Lip Gloss — 02 Dusty Rose',
+    name_ar: 'ليب جلوس — ٠٢ داستي روز',
+    tagline_en: 'The signature mauve-rose lip gloss infused with Damask rose and plumping botanical squalane',
+    tagline_ar: 'درجة الدار الأيقونية بلون داستي روز ناعم ولمعان زجاجي فاتن',
     story_en:
       'The iconic L’VENUS signature shade. An elegant dusty rose with cool undertones that complements every complexion. Infused with pure Damask rose absolute and desert date nectar for timeless Parisian elegance.',
     story_ar:
-      'درجة لوفينوس الأيقونية الخالدة. وردي كوتور ساتاني بنغمات هادئة تناسب كافة درجات البشرة وتمنح الشفاه بريقاً زجاجياً عاكساً مع نفحات الورد الطبيعي.',
+      'درجة لافينوس الأيقونية الخالدة. ليب جلوس بلون داستي روز ناعم بنغمات هادئة تناسب كافة درجات البشرة وتمنح الشفاه بريقاً زجاجياً عاكساً مع نفحات الورد الطبيعي.',
     family: 'botanical',
     family_en: 'Dusty Rose & Botanical Radiance',
-    family_ar: 'وردي كوتور وإشراقة نباتية',
+    family_ar: 'داستي روز وإشراقة نباتية',
     concentration: 'Cellular Lip Gloss & Elixir',
     gender_vibe: 'Feminine',
     longevity: 8,
@@ -625,13 +625,13 @@ export const CANONICAL_PERFUMES: PerfumeData[] = [
     base_notes_en: ['Madagascar Vanilla Orchid', 'Golden Shea Nectar', 'Silk Squalane'],
     base_notes_ar: ['أوركيد فانيليا مدغشقر', 'رحيق الشيا الذهبي', 'سكوالين الحرير'],
     callout_top: { en: 'Crystal-clear acrylic flacon with bevelled edges', ar: 'قارورة كريستالية مصقولة بحواف هندسية' },
-    callout_cap: { en: 'Sculpted Venus profile emblem transparent cap', ar: 'غطاء زجاجي شفاف محفور بشعار لوفينوس' },
+    callout_cap: { en: 'Sculpted Venus profile emblem transparent cap', ar: 'غطاء زجاجي شفاف محفور بشعار لافينوس' },
     callout_seal: { en: 'Plush velvet cloud applicator wand', ar: 'موزع مخملي فائق النعومة والدقة' },
     variants: [
       {
         id: 721,
-        name_en: '5 ml Couture Lip Flacon',
-        name_ar: '٥ مل قارورة كوتور محفورة',
+        name_en: '5 ml Lip Gloss Flacon',
+        name_ar: '٥ مل عبوة ليب جلوس',
         size_ml: 5,
         price: 750,
         compare_at_price: 950,
@@ -669,8 +669,8 @@ export const CANONICAL_PERFUMES: PerfumeData[] = [
     shade_hex: '#783B4B',
     shade_name_en: '03 Deep Berry',
     shade_name_ar: '٠٣ توتي ملكي',
-    name_en: 'Élixir Lèvres Satiné — 03 Deep Berry',
-    name_ar: 'إكسير الشفاه الساتاني — ٠٣ توتي ملكي',
+    name_en: 'L’VENUS Lip Gloss — 03 Deep Berry',
+    name_ar: 'ليب جلوس — ٠٣ توتي ملكي',
     tagline_en: 'Rich sovereign berry tint with velvet depth and high-lacquer mirror radiance',
     tagline_ar: 'درجة التوت الملكي الفاخرة بعمق جذاب ولمعان زجاجي ساحر يفيض بالأنوثة والسيادة',
     story_en:
@@ -692,13 +692,13 @@ export const CANONICAL_PERFUMES: PerfumeData[] = [
     base_notes_en: ['Madagascar Vanilla Orchid', 'Golden Shea Nectar', 'Silk Squalane'],
     base_notes_ar: ['أوركيد فانيليا مدغشقر', 'رحيق الشيا الذهبي', 'سكوالين الحرير'],
     callout_top: { en: 'Crystal-clear acrylic flacon with bevelled edges', ar: 'قارورة كريستالية مصقولة بحواف هندسية' },
-    callout_cap: { en: 'Sculpted Venus profile emblem transparent cap', ar: 'غطاء زجاجي شفاف محفور بشعار لوفينوس' },
+    callout_cap: { en: 'Sculpted Venus profile emblem transparent cap', ar: 'غطاء زجاجي شفاف محفور بشعار لافينوس' },
     callout_seal: { en: 'Plush velvet cloud applicator wand', ar: 'موزع مخملي فائق النعومة والدقة' },
     variants: [
       {
         id: 731,
-        name_en: '5 ml Couture Lip Flacon',
-        name_ar: '٥ مل قارورة كوتور محفورة',
+        name_en: '5 ml Lip Gloss Flacon',
+        name_ar: '٥ مل عبوة ليب جلوس',
         size_ml: 5,
         price: 750,
         compare_at_price: 950,
@@ -736,14 +736,14 @@ export const CANONICAL_PERFUMES: PerfumeData[] = [
     shade_hex: '#B67583',
     shade_name_en: 'The Lip Gloss Collection Trio',
     shade_name_ar: 'المجموعة الثلاثية الكاملة',
-    name_en: 'Élixir Lèvres Satiné — The Shade Collection Trio',
-    name_ar: 'إكسير الشفاه الساتاني — المجموعة الثلاثية الكاملة',
-    tagline_en: 'The complete three-shade couture lip gloss collection: Nude Peach, Dusty Rose & Deep Berry',
-    tagline_ar: 'المجموعة الثلاثية الكاملة لليب غلوس لوفينوس بالألوان الثلاثة: نود خوخي، وردي كوتور، وتوتي ملكي',
+    name_en: 'L’VENUS Lip Gloss — The Shade Collection Trio',
+    name_ar: 'مجموعة الليب جلوس الثلاثية الكاملة',
+    tagline_en: 'The complete three-shade lip gloss collection: Nude Peach, Dusty Rose & Deep Berry',
+    tagline_ar: 'المجموعة الثلاثية الكاملة لليب جلوس لافينوس بالألوان الثلاثة: نود خوخي، داستي روز، وتوتي ملكي',
     story_en:
       'Experience the complete spectrum of L’VENUS lip radiance. All three bespoke shades—01 Nude Peach, 02 Dusty Rose, and 03 Deep Berry—presented together in crystal flacons with pure Damask rose infusion.',
     story_ar:
-      'اختبري الطيف الكامل لتألق شفاه لوفينوس الملكي. تشمل المجموعة الكاملة الدرجات الثلاث الحصرية: ٠١ نود خوخي دافئ، ٠٢ وردي كوتور ساتاني، و٠٣ توتي ملكي عميق في قوارير كريستالية نقية.',
+      'اختبري المجموعة الكاملة لليب جلوس لافينوس. تشمل المجموعة الدرجات الثلاث الحصرية: ٠١ نود خوخي دافئ، ٠٢ داستي روز ناعم، و٠٣ توتي ملكي عميق في عبوات كريستالية أنيقة.',
     family: 'botanical',
     family_en: 'Couture Lip Radiance Trio',
     family_ar: 'ثلاثية الشفاه النباتية الفاخرة',
@@ -759,8 +759,8 @@ export const CANONICAL_PERFUMES: PerfumeData[] = [
     base_notes_en: ['Madagascar Vanilla Orchid', 'Golden Shea Nectar', 'Silk Squalane'],
     base_notes_ar: ['أوركيد فانيليا مدغشقر', 'رحيق الشيا الذهبي', 'سكوالين الحرير'],
     callout_top: { en: 'Set of 3 crystal acrylic flacons with applicator wands', ar: 'طقم من ٣ قوارير كريستالية بموزعات مخملية' },
-    callout_cap: { en: 'Engraved Venus profile caps with bevelled edges', ar: 'أغطية مصقولة ومحفورة بتاج وشعار لوفينوس' },
-    callout_seal: { en: 'L’VENUS Couture Velvet Presentation Box', ar: 'صندوق تقديم مخملي راقي من لوفينوس' },
+    callout_cap: { en: 'Engraved Venus profile caps with bevelled edges', ar: 'أغطية مصقولة ومحفورة بتاج وشعار لافينوس' },
+    callout_seal: { en: 'L’VENUS Couture Velvet Presentation Box', ar: 'صندوق تقديم مخملي راقي من لافينوس' },
     variants: [
       {
         id: 703,
@@ -823,7 +823,7 @@ export const CANONICAL_PERFUMES: PerfumeData[] = [
     base_notes_en: ['Sheer Cashmere Musk', 'White Ambergris', 'Cedar Silk'],
     base_notes_ar: ['مسك كشميري نقي', 'عنبر أبيض شفاف', 'حرير الأرز'],
     callout_top: { en: 'Continuous Ultra-Fine Micro-Mist Nozzle', ar: 'رذاذ دقيق فائق النعومة والانتشار' },
-    callout_cap: { en: 'Matte Noir Cap with Engraved Crown', ar: 'غطاء أسود مطفي محفور بتاج لوفينوس' },
+    callout_cap: { en: 'Matte Noir Cap with Engraved Crown', ar: 'غطاء أسود مطفي محفور بتاج لافينوس' },
     callout_seal: { en: 'Atelier Botanical Seal', ar: 'ختم النقاء النباتي المعتمد' },
     variants: [
       {

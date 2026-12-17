@@ -82,7 +82,7 @@ export default function LocalizedShopPage({ params }: PageProps) {
   const filterOptions = [
     { id: 'all', label_en: 'All Creations', label_ar: 'كافة الإبداعات' },
     { id: 'parfums', label_en: 'Haute Parfumerie', label_ar: 'العطور الاستثنائية' },
-    { id: 'soin', label_en: 'Couture Lip Gloss', label_ar: 'كوتور الشفاه' },
+    { id: 'soin', label_en: 'Lip Gloss', label_ar: 'ليب جلوس' },
     { id: 'brume', label_en: 'Body & Hair Splash', label_ar: 'رذاذ الجسم والشعر' },
     { id: 'coffrets', label_en: 'Discovery Sets', label_ar: 'صناديق الاستكشاف' },
     { id: 'floral', label_en: 'Floral Notes', label_ar: 'زهري نباتي' },
@@ -126,7 +126,7 @@ export default function LocalizedShopPage({ params }: PageProps) {
       subtitle_ar: 'عطور الدار الأيقونية الأربعة بنقاء الزيوت الملكية',
       subtitle_en: 'The Sovereign Quad — Cairo Savoir-Faire with Parisian Mastery',
       description_ar:
-        'حجر الأساس لدار لوفينوس. توليفات عطرية نادرة تجمع بين الأناقة الباريسية ونقاء الشرق، تشمل إبداعات الدار الأربعة الكبرى بتركيز نقي وثبات ممتد.',
+        'حجر الأساس لدار لافينوس. توليفات عطرية نادرة تجمع بين الأناقة الباريسية ونقاء الشرق، تشمل إبداعات الدار الأربعة الكبرى بتركيز نقي وثبات ممتد.',
       description_en:
         'The sovereign cornerstone of L’VENUS. Handcrafted extraits with unprecedented concentrations, blending pure botanical absolutes and rare oils.',
       image: '/images/products/la-fleur-du-nil-bottle.jpg',
@@ -141,31 +141,31 @@ export default function LocalizedShopPage({ params }: PageProps) {
     {
       id: 'soin',
       slug: 'soin',
-      title_ar: 'كوتور الشفاه',
-      title_en: 'Élixir Lèvres & Lip Gloss',
-      chapter_ar: 'الفصل الثاني · إكسير الشفاه الساتاني وتجربة ٣D',
-      chapter_en: 'Chapitre II · Haute Cosmétique & 3D Interactive Studio',
-      subtitle_ar: 'مجموعة الظلال الثلاثية — بريق زجاجي ناعم وترطيب عميق',
+      title_ar: 'ليب جلوس',
+      title_en: 'L’VENUS Lip Gloss',
+      chapter_ar: 'الفصل الثاني · ليب جلوس بلمعان زجاجي وتجربة ٣D',
+      chapter_en: 'Chapitre II · Mirror-Glass Lip Gloss & 3D Studio',
+      subtitle_ar: 'مجموعة الدرجات الثلاث — بريق زجاجي ناعم وترطيب عميق',
       subtitle_en: 'The Iconic 3-Shade Collection in Pure Crystal Flacons',
       description_ar:
-        'ثلاث درجات حصرية مميزة (نود خوخي دافئ، وردي كوتور، وتوتي ملكي) في قوارير كريستالية فاخرة بلمعان زجاجي ممتلئ، مع تجربة استوديو الشفاه التفاعلي.',
+        'ثلاث درجات حصرية مميزة (نود خوخي دافئ، داستي روز، وتوتي ملكي) في عبوات كريستالية فاخرة بلمعان زجاجي ممتلئ، مع تجربة استوديو الليب جلوس التفاعلي.',
       description_en:
         'Three bespoke shades (01 Nude Peach, 02 Dusty Rose, 03 Deep Berry) formulated with cold-distilled Damask petals and desert date seed oil.',
       image: '/images/lipgloss/lipgloss-trio-portrait.jpg',
       badge_ar: '٣ درجات + طقم ثلاثي',
-      badge_en: '3 Couture Shades + Trio Set',
+      badge_en: '3 Shades + Trio Set',
       price_from: 750,
-      highlights_ar: ['٠١ نود خوخي', '٠٢ وردي كوتور', '٠٣ توتي ملكي', 'الطقم الثلاثي'],
+      highlights_ar: ['٠١ نود خوخي', '٠٢ داستي روز', '٠٣ توتي ملكي', 'الطقم الثلاثي'],
       highlights_en: ['01 Nude Peach', '02 Dusty Rose', '03 Deep Berry', 'Trio Set'],
-      action_ar: 'استعراض ألوان ودرجات الشفاه',
+      action_ar: 'استعراض درجات الليب جلوس',
       action_en: 'Explore Lip Gloss Shades',
       specialUrl: isArabic ? '/ar/lip-gloss' : '/lip-gloss',
-      specialAction_ar: 'دخول استوديو الشفاه التفاعلي',
-      specialAction_en: 'Enter 3D Lip Studio',
+      specialAction_ar: 'دخول استوديو الليب جلوس التفاعلي',
+      specialAction_en: 'Enter 3D Lip Gloss Studio',
       isNew: true,
       shades: [
         { name_ar: 'نود خوخي', name_en: 'Nude Peach', hex: '#D49678' },
-        { name_ar: 'وردي كوتور', name_en: 'Dusty Rose', hex: '#B67583' },
+        { name_ar: 'داستي روز', name_en: 'Dusty Rose', hex: '#B67583' },
         { name_ar: 'توتي ملكي', name_en: 'Deep Berry', hex: '#783B4B' },
       ],
     },
@@ -228,7 +228,7 @@ export default function LocalizedShopPage({ params }: PageProps) {
         <span
           className={`absolute top-6 ${isArabic ? 'right-6 sm:right-10' : 'left-6 sm:left-10'} font-display text-[10px] uppercase tracking-[0.3em] text-[#FBF6EE]/50 z-10`}
         >
-          {isArabic ? 'دار لوفينوس للأناقة / الكاتالوج الملكي' : 'Maison L’VENUS / Royal Catalog'}
+          {isArabic ? 'دار لافينوس للأناقة / الكاتالوج الملكي' : 'Maison L’VENUS / Royal Catalog'}
         </span>
 
         {/* Giant heading — solid fill in Arabic to avoid cursive inner stroke intersections */}
@@ -257,7 +257,7 @@ export default function LocalizedShopPage({ params }: PageProps) {
           }}
         >
           {isArabic
-            ? 'تصفح حسب الأصناف: عطور استثنائية، كوتور الشفاه، رذاذ الجسم، وصناديق الهدايا'
+            ? 'تصفح حسب الأصناف: عطور استثنائية، ليب جلوس، رذاذ الجسم، وصناديق الهدايا'
             : 'Explore by Collections: Haute Parfumerie, Lip Gloss, Body Splash & Discovery Sets'}
         </p>
 
@@ -328,7 +328,7 @@ export default function LocalizedShopPage({ params }: PageProps) {
           >
             <div className="text-center max-w-2xl mx-auto space-y-2">
               <span className="font-display text-xs uppercase tracking-[0.3em] text-[#B08D57]">
-                {isArabic ? 'أقسام إبداعات لوفينوس' : 'The Signature Collections'}
+                {isArabic ? 'أقسام إبداعات لافينوس' : 'The Signature Collections'}
               </span>
               <h2 className="text-3xl sm:text-4xl font-serif text-[#14110F] dark:text-[#FBF6EE]">
                 {isArabic ? 'اختر الصنف لاستكشاف الأنواع والألوان' : 'Select a Category to Explore Shades & Items'}
@@ -544,7 +544,7 @@ export default function LocalizedShopPage({ params }: PageProps) {
                   </h3>
                   <p className="text-xs text-stone-600 dark:text-stone-300">
                     {isArabic
-                      ? 'يمكنك فحص القارورة الكريستالية بحرية ثلاثية الأبعاد ومشاهدة درجات ٠١ نود خوخي، ٠٢ وردي كوتور، و٠٣ توتي ملكي.'
+                      ? 'يمكنك فحص عبوة الليب جلوس الكريستالية بحرية ثلاثية الأبعاد ومشاهدة درجات ٠١ نود خوخي، ٠٢ داستي روز، و٠٣ توتي ملكي.'
                       : 'Freely inspect the crystal flacon in full 3D and switch through shades with realistic reflection.'}
                   </p>
                 </div>
