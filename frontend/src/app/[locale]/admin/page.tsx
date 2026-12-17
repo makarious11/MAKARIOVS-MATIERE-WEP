@@ -1743,7 +1743,7 @@ export default function AdminDashboardPage() {
   }
 
   return (
-    <div className="relative min-h-screen bg-[#FBF6EE] dark:bg-[#17040A] text-[#14110F] dark:text-[#FBF6EE] pt-8 pb-16 select-none transition-colors duration-300">
+    <div className="relative min-h-screen bg-[#FBF6EE] dark:bg-[#17040A] text-[#14110F] dark:text-[#FBF6EE] pt-4 sm:pt-8 pb-12 sm:pb-16 select-none transition-colors duration-300">
       {/* Toast Notification for Live Orders */}
       {latestToast && (
         <div className="fixed top-6 right-4 z-50 max-w-sm w-full bg-[#1C1613] text-[#FBF6EE] border border-[#B08D57] rounded-2xl p-4 shadow-2xl flex items-start gap-3 animate-slide-in">
@@ -1766,21 +1766,23 @@ export default function AdminDashboardPage() {
         </div>
       )}
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 space-y-5 sm:space-y-8">
         {/* Header Bar */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between pb-6 border-b border-[#B08D57]/20 dark:border-[#B08D57]/30 gap-4">
-          <div className="flex items-center gap-4">
-            <WaxSeal size={48} />
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="font-serif text-2xl sm:text-3xl text-[#14110F] dark:text-[#FBF6EE]">
+        <div className="flex flex-col md:flex-row md:items-center justify-between pb-4 sm:pb-6 border-b border-[#B08D57]/20 dark:border-[#B08D57]/30 gap-3 sm:gap-4">
+          <div className="flex items-center gap-3 sm:gap-4">
+            <div className="scale-75 sm:scale-100 origin-center shrink-0">
+              <WaxSeal size={48} />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="font-serif text-xl sm:text-3xl text-[#14110F] dark:text-[#FBF6EE]">
                   {isArabic ? 'إدارة دار لافينوس' : 'L’VENUS — Maison Atelier'}
                 </h1>
                 <span className="px-2 py-0.5 rounded-full bg-[#6B0F26] text-white text-[9px] uppercase tracking-widest font-bold">
                   DIRECTOR
                 </span>
               </div>
-              <p className="text-xs text-[#8C6E3D] dark:text-[#DFCA9B]/80 mt-0.5 font-body">
+              <p className="text-[11px] sm:text-xs text-[#8C6E3D] dark:text-[#DFCA9B]/80 mt-0.5 font-body">
                 {isArabic
                   ? 'التحكم بالمنتجات، التسعير، الأوردرات، والعملاء'
                   : 'Master catalog, real-time logistics & registered patrons'}
@@ -1788,7 +1790,7 @@ export default function AdminDashboardPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center flex-wrap gap-1.5 sm:gap-2.5">
             {/* Audio Toggle */}
             <button
               onClick={() => setSoundEnabled(!soundEnabled)}
@@ -1817,7 +1819,7 @@ export default function AdminDashboardPage() {
               </button>
 
               {isNotificationsOpen && (
-                <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-[#FBF6EE] dark:bg-[#1C1613] border border-[#B08D57]/40 rounded-2xl shadow-2xl p-4 z-50 space-y-3">
+                <div className="absolute end-0 mt-2 w-[88vw] max-w-sm bg-[#FBF6EE] dark:bg-[#1C1613] border border-[#B08D57]/40 rounded-2xl shadow-2xl p-3.5 sm:p-4 z-50 space-y-3">
                   {/* Stock Alerts Section */}
                   {stockAlerts.length > 0 && (
                     <div className="space-y-2 pb-3 border-b border-[#B08D57]/25">
@@ -1935,17 +1937,17 @@ export default function AdminDashboardPage() {
             <Link
               href="/"
               target="_blank"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#B08D57]/40 text-[#14110F] dark:text-[#FBF6EE] hover:border-[#6B0F26] hover:text-[#6B0F26] dark:hover:text-[#DFCA9B] transition-all text-xs uppercase tracking-wider font-medium"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 rounded-full border border-[#B08D57]/40 text-[#14110F] dark:text-[#FBF6EE] hover:border-[#6B0F26] hover:text-[#6B0F26] dark:hover:text-[#DFCA9B] transition-all text-[11px] sm:text-xs uppercase tracking-wider font-medium"
             >
-              <Eye size={14} />
+              <Eye size={13} />
               <span>{isArabic ? 'معاينة المتجر' : 'Live Boutique'}</span>
             </Link>
 
             <button
               onClick={openAddProductModal}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#6B0F26] hover:bg-[#8B1835] text-[#FBF6EE] transition-all text-xs uppercase tracking-wider font-medium shadow-sm cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 rounded-full bg-[#6B0F26] hover:bg-[#8B1835] text-[#FBF6EE] transition-all text-[11px] sm:text-xs uppercase tracking-wider font-medium shadow-sm cursor-pointer"
             >
-              <Plus size={14} />
+              <Plus size={13} />
               <span>{isArabic ? 'منتج جديد' : 'New Creation'}</span>
             </button>
 
@@ -1959,8 +1961,8 @@ export default function AdminDashboardPage() {
           </div>
         </div>
 
-        {/* Navigation Tabs */}
-        <div className="flex items-center flex-wrap gap-2 pb-3 border-b border-[#B08D57]/20 dark:border-[#B08D57]/30">
+        {/* Navigation Tabs — horizontal swipeable strip on mobile, wrapped on desktop */}
+        <div className="flex items-center flex-nowrap sm:flex-wrap overflow-x-auto no-scrollbar gap-1.5 sm:gap-2 pb-2.5 sm:pb-3 border-b border-[#B08D57]/20 dark:border-[#B08D57]/30">
           <button
             onClick={() => setActiveTab('products')}
             className={`px-4 py-2 rounded-full text-[11px] uppercase tracking-widest font-medium transition-all cursor-pointer whitespace-nowrap flex items-center gap-2 ${

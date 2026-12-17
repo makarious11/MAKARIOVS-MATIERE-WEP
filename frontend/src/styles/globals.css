@@ -74,6 +74,21 @@ html {
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
+/* Proportional, refined mobile scale so headings, cards, and Admin feel crisp on phones */
+@media (max-width: 640px) {
+  html {
+    font-size: 14px;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
 html.dark {
   background-color: #0D0A08 !important;
   color: #FDFBF7 !important;
