@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MessageCircle, Sparkles } from 'lucide-react';
 import { usePathname } from 'next/navigation';
-import { isAdminRoute } from '@/lib/constants';
+import { isAdminRoute, WHATSAPP_NUMBER } from '@/lib/constants';
 
 export const WhatsAppConcierge: React.FC = () => {
   const [isVisible, setIsVisible] = useState(false);
@@ -21,7 +21,7 @@ export const WhatsAppConcierge: React.FC = () => {
 
   if (onAdmin) return null;
 
-  const phoneNumber = '201210593766'; // Official L'VENUS Atelier VIP Concierge line
+  const phoneNumber = WHATSAPP_NUMBER; // Official L'VENUS Atelier VIP Concierge line
   const message = isArabic
     ? encodeURIComponent('أهلاً لافينوس، عايزة أستفسر عن المنتجات المتوفرة ✨')
     : encodeURIComponent("Hello L'VENUS, I'd like to ask about your products ✨");

@@ -102,7 +102,7 @@ function buildAssistantReply(query: string, isArabic: boolean, pathname: string)
         : 'Sorry for the hiccup! Refreshing once or double-checking phone/governorate fields usually clears it. You can also reach our VIP support anytime.',
       links: [
         { label: isArabic ? 'تواصل معنا' : 'Contact Us', href: `${prefix}/contact` },
-        { label: isArabic ? 'واتساب خدمة العملاء' : 'WhatsApp VIP', href: 'https://wa.me/201210593766' },
+        { label: isArabic ? 'واتساب خدمة العملاء' : 'WhatsApp VIP', href: 'https://wa.me/201030141437' },
       ],
     };
   }

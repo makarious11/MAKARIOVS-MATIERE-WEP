@@ -207,13 +207,13 @@ export default function ContactPage() {
                 <div className="flex items-center gap-3">
                   <Phone size={16} className="text-[#8C6E3D] dark:text-[#B08D57] flex-shrink-0" />
                   <a
-                    href="https://wa.me/201210593766"
+                    href="https://wa.me/201030141437"
                     target="_blank"
                     rel="noopener noreferrer"
                     dir="ltr"
                     className="hover:text-[#6B0F26] dark:hover:text-[#DFCA9B] transition-colors font-medium ltr-isolate"
                   >
-                    +20 121 059 3766
+                    +20 103 014 1437
                   </a>
                 </div>
 

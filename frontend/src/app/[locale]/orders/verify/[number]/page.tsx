@@ -215,7 +215,7 @@ export default function OrderVerificationWaitPage({ params }: VerifyPageProps) {
                 </button>
 
                 <a
-                  href={`https://wa.me/201210593766?text=${encodeURIComponent(
+                  href={`https://wa.me/201030141437?text=${encodeURIComponent(
                     `مرحباً دار لافينوس، أتابع حالة تأكيد التحويل للطلب رقم ${orderNumber}`
                   )}`}
                   target="_blank"

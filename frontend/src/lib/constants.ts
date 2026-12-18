@@ -76,7 +76,7 @@ export const NOTES_FAMILIES = [
 
 /** Minimum order for free shipping (EGP) */
 export const FREE_SHIPPING_THRESHOLD = 2500;
-export const WHATSAPP_NUMBER = '201210593766';
+export const WHATSAPP_NUMBER = '201030141437';
 export const SUPPORT_EMAIL = 'concierge@lvenus.com';
 
 export const PAGINATION_LIMIT = 12;

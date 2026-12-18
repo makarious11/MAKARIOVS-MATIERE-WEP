@@ -236,7 +236,7 @@ export default function OrderTrackingPage({ params }: TrackingPageProps) {
           </Link>
 
           <a
-            href={`https://wa.me/201210593766?text=${encodeURIComponent(
+            href={`https://wa.me/201030141437?text=${encodeURIComponent(
               `Hello L'VENUS Concierge, I am inquiring about Order #${number} (Status: ${currentStatus})`
             )}`}
             target="_blank"
@@ -261,7 +261,7 @@ export default function OrderTrackingPage({ params }: TrackingPageProps) {
                 : `No order found for reference "${number}". Please double-check the number or contact our concierge.`}
             </p>
             <a
-              href={`https://wa.me/201210593766?text=${encodeURIComponent(
+              href={`https://wa.me/201030141437?text=${encodeURIComponent(
                 `Hello, I cannot find my order #${number} on the tracking page.`
               )}`}
               target="_blank"
