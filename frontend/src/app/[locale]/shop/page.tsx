@@ -46,6 +46,7 @@ export default function LocalizedShopPage({ params }: PageProps) {
   const isArabic = resolved?.locale === 'ar';
 
   const [products, setProducts] = useState<PerfumeData[]>(CANONICAL_PERFUMES);
+  const [productsLoaded, setProductsLoaded] = useState(false);
   const [categories, setCategories] = useState<MaisonCategory[]>(MAISON_CATEGORIES);
   const [viewMode, setViewMode] = useState<'categories' | 'products'>('categories');
   const [activeFilter, setActiveFilter] = useState<string>('all');
@@ -64,6 +65,7 @@ export default function LocalizedShopPage({ params }: PageProps) {
       .then((json) => {
         if (json?.data && Array.isArray(json.data)) {
           setProducts(json.data);
+          setProductsLoaded(true);
           localStorage.setItem('lvenus_custom_catalog', JSON.stringify(json.data));
         }
       })
@@ -98,8 +100,22 @@ export default function LocalizedShopPage({ params }: PageProps) {
     };
   }, []);
 
+  const hasVisibleProductsForCategory = (catSlug: string): boolean => {
+    if (!productsLoaded) return true;
+    return products.some((p) => {
+      if (p.is_hidden === true) return false;
+      if (catSlug === 'parfums') return p.category_slug === 'parfums' || p.product_type === 'perfume';
+      if (catSlug === 'soin') return p.category_slug === 'soin' || p.product_type === 'lipgloss' || p.product_type === 'skincare' || p.slug.startsWith('lip-gloss');
+      if (catSlug === 'brume') return p.category_slug === 'brume' || p.product_type === 'mist';
+      if (catSlug === 'coffrets') return p.category_slug === 'coffrets' || p.product_type === 'coffret';
+      return p.category_slug === catSlug;
+    });
+  };
+
   const activeCategorySlugs = new Set(
-    categories.filter((c) => c.is_active !== false).map((c) => c.slug)
+    categories
+      .filter((c) => c.is_active !== false && hasVisibleProductsForCategory(c.slug))
+      .map((c) => c.slug)
   );
   const categoryFilterIds = new Set(['parfums', 'soin', 'brume', 'coffrets']);
 
@@ -294,8 +310,8 @@ export default function LocalizedShopPage({ params }: PageProps) {
           }}
         >
           {isArabic
-            ? 'تصفحي حسب القسم: برفانات، ليب جلوس، بادي سبلاش، وبوكسات الهدايا'
-            : 'Explore by Collections: Haute Parfumerie, Lip Gloss, Body Splash & Discovery Sets'}
+            ? `تصفح حسب القسم: ${mainCategoriesList.map((c) => c.title_ar).join('، ')}`
+            : `Explore by Collections: ${mainCategoriesList.map((c) => c.title_en).join(', ')}`}
         </p>
 
         {/* Scent Finder Floating in Banner */}

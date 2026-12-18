@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
@@ -14,6 +14,31 @@ export const Footer: React.FC = () => {
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [showLipGlossLink, setShowLipGlossLink] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      fetch('/api/v1/categories', { cache: 'no-store' }).then((r) => r.json()).catch(() => null),
+      fetch('/api/v1/products', { cache: 'no-store' }).then((r) => r.json()).catch(() => null),
+    ]).then(([catJson, prodJson]) => {
+      if (!active) return;
+      const activeCats: Array<{ slug: string; is_active?: boolean }> = Array.isArray(catJson?.data) ? catJson.data : [];
+      const soinActive = catJson === null || activeCats.some((c) => c.slug === 'soin' && c.is_active !== false);
+      const visibleProds: Array<{ slug: string; category_slug?: string; product_type?: string; is_hidden?: boolean }> = Array.isArray(prodJson?.data) ? prodJson.data : [];
+      const hasLipGloss =
+        prodJson === null ||
+        visibleProds.some(
+          (p) =>
+            p.is_hidden !== true &&
+            (p.category_slug === 'soin' || p.product_type === 'lipgloss' || p.slug.startsWith('lip-gloss') || p.slug === 'elixir-levres-satine')
+        );
+      setShowLipGlossLink(soinActive && hasLipGloss);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const changeLanguage = (newLocale: 'en' | 'ar') => {
     try {
@@ -161,11 +186,13 @@ export const Footer: React.FC = () => {
                   {isArabic ? 'بوكس التجربة' : 'Le Coffret Découverte'}
                 </Link>
               </li>
-              <li>
-                <Link href={isArabic ? '/ar/lip-gloss' : '/lip-gloss'} className="text-[#E8A5B2] hover:text-white font-semibold transition-colors">
-                  {isArabic ? 'ليب جلوس لافينوس' : 'L’VENUS Lip Gloss'}
-                </Link>
-              </li>
+              {showLipGlossLink && (
+                <li>
+                  <Link href={isArabic ? '/ar/lip-gloss' : '/lip-gloss'} className="text-[#E8A5B2] hover:text-white font-semibold transition-colors">
+                    {isArabic ? 'ليب جلوس لافينوس' : 'L’VENUS Lip Gloss'}
+                  </Link>
+                </li>
+              )}
             </ul>
           </div>
 

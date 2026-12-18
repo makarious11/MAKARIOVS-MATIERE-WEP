@@ -19,42 +19,60 @@ export const LipGlossHomeFeature: React.FC<LipGlossHomeFeatureProps> = ({
 }) => {
   const [activeShadeId, setActiveShadeId] = useState<string>('dusty-rose');
   const [isOpenWand, setIsOpenWand] = useState<boolean>(false);
-  const [isVisible, setIsVisible] = useState<boolean>(true);
+  const [isVisible, setIsVisible] = useState<boolean>(false);
   const [shadePrices, setShadePrices] = useState<Record<string, number>>({});
 
   useEffect(() => {
     let active = true;
-    Promise.all([
-      fetch('/api/v1/categories', { cache: 'no-store' }).then((r) => r.json()).catch(() => null),
-      fetch('/api/v1/products', { cache: 'no-store' }).then((r) => r.json()).catch(() => null),
-    ]).then(([catJson, prodJson]) => {
-      if (!active) return;
-      const activeCats: Array<{ slug: string; is_active?: boolean }> = Array.isArray(catJson?.data)
-        ? catJson.data
-        : [];
-      const soinActive = activeCats.length === 0 || activeCats.some((c) => c.slug === 'soin' && c.is_active !== false);
-      const visibleProds: Array<{ slug: string; is_hidden?: boolean; variants?: Array<{ price?: number; is_default?: boolean }> }> = Array.isArray(prodJson?.data)
-        ? prodJson.data
-        : [];
-      const nextPrices: Record<string, number> = {};
-      for (const p of visibleProds) {
-        const v = p.variants?.find((x) => x.is_default) || p.variants?.[0];
-        if (typeof v?.price === 'number' && v.price > 0) {
-          nextPrices[p.slug] = v.price;
+    const checkVisibility = () => {
+      Promise.all([
+        fetch('/api/v1/categories', { cache: 'no-store' }).then((r) => r.json()).catch(() => null),
+        fetch('/api/v1/products', { cache: 'no-store' }).then((r) => r.json()).catch(() => null),
+      ]).then(([catJson, prodJson]) => {
+        if (!active) return;
+        const activeCats: Array<{ slug: string; is_active?: boolean }> = Array.isArray(catJson?.data)
+          ? catJson.data
+          : [];
+        const soinActive =
+          catJson === null || activeCats.some((c) => c.slug === 'soin' && c.is_active !== false);
+        const visibleProds: Array<{
+          slug: string;
+          category_slug?: string;
+          product_type?: string;
+          is_hidden?: boolean;
+          variants?: Array<{ price?: number; is_default?: boolean }>;
+        }> = Array.isArray(prodJson?.data) ? prodJson.data : [];
+        const nextPrices: Record<string, number> = {};
+        for (const p of visibleProds) {
+          const v = p.variants?.find((x) => x.is_default) || p.variants?.[0];
+          if (typeof v?.price === 'number' && v.price > 0) {
+            nextPrices[p.slug] = v.price;
+          }
         }
-      }
-      setShadePrices(nextPrices);
-      const hasVisibleLipGloss =
-        prodJson === null ||
-        visibleProds.some(
-          (p) =>
-            p.is_hidden !== true &&
-            (p.slug.startsWith('lip-gloss-') || p.slug === 'elixir-levres-satine')
-        );
-      setIsVisible(soinActive && hasVisibleLipGloss);
-    });
+        setShadePrices(nextPrices);
+        const hasVisibleLipGloss =
+          prodJson === null ||
+          visibleProds.some(
+            (p) =>
+              p.is_hidden !== true &&
+              (p.category_slug === 'soin' ||
+                p.product_type === 'lipgloss' ||
+                p.slug.startsWith('lip-gloss') ||
+                p.slug === 'elixir-levres-satine')
+          );
+        setIsVisible(soinActive && hasVisibleLipGloss);
+      });
+    };
+
+    checkVisibility();
+    window.addEventListener('lv_catalog_updated', checkVisibility);
+    window.addEventListener('lv_categories_updated', checkVisibility);
+    window.addEventListener('storage', checkVisibility);
     return () => {
       active = false;
+      window.removeEventListener('lv_catalog_updated', checkVisibility);
+      window.removeEventListener('lv_categories_updated', checkVisibility);
+      window.removeEventListener('storage', checkVisibility);
     };
   }, []);
 

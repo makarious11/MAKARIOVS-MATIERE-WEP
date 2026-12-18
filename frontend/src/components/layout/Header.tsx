@@ -81,7 +81,6 @@ export const Header: React.FC = () => {
 
   const navLinks = [
     { href: isArabic ? '/ar/shop' : '/shop', label: isArabic ? 'المتجر' : 'Créations' },
-    { href: isArabic ? '/ar/lip-gloss' : '/lip-gloss', label: isArabic ? 'ليب جلوس' : 'Lip Gloss' },
     { href: isArabic ? '/ar/story' : '/story', label: isArabic ? 'قصتنا' : 'La Maison' },
     { href: isArabic ? '/ar/contact' : '/contact', label: isArabic ? 'تواصل معانا' : 'Atelier & Contact' },
   ];

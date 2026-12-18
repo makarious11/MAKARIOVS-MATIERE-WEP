@@ -92,28 +92,49 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
 
   // Sync with catalog products (start with deterministic SSR catalog to prevent hydration mismatch)
   const [catalogProducts, setCatalogProducts] = useState<PerfumeData[]>(CANONICAL_PERFUMES);
+  const [isLipGlossHidden, setIsLipGlossHidden] = useState<boolean>(false);
   useEffect(() => {
+    let active = true;
     const sync = () => {
       const all = getStoredCatalog();
       setCatalogProducts(all);
     };
     sync();
 
-    fetch('/api/v1/products', { cache: 'no-store' })
-      .then((res) => res.json())
-      .then((json) => {
-        if (json?.data && Array.isArray(json.data)) {
-          setCatalogProducts(json.data);
-          try {
-            localStorage.setItem('lvenus_custom_catalog', JSON.stringify(json.data));
-          } catch {}
-        }
-      })
-      .catch(() => {});
+    Promise.all([
+      fetch('/api/v1/categories', { cache: 'no-store' }).then((res) => res.json()).catch(() => null),
+      fetch('/api/v1/products', { cache: 'no-store' }).then((res) => res.json()).catch(() => null),
+    ]).then(([catJson, prodJson]) => {
+      if (!active) return;
+      const activeCats: Array<{ slug: string; is_active?: boolean }> = Array.isArray(catJson?.data)
+        ? catJson.data
+        : [];
+      const soinActive =
+        catJson === null || activeCats.some((c) => c.slug === 'soin' && c.is_active !== false);
+
+      if (prodJson?.data && Array.isArray(prodJson.data)) {
+        setCatalogProducts(prodJson.data);
+        try {
+          localStorage.setItem('lvenus_custom_catalog', JSON.stringify(prodJson.data));
+        } catch {}
+        const hasVisibleLipGloss = prodJson.data.some(
+          (p: PerfumeData) =>
+            p.is_hidden !== true &&
+            (p.category_slug === 'soin' ||
+              p.product_type === 'lipgloss' ||
+              p.slug.startsWith('lip-gloss') ||
+              p.slug === 'elixir-levres-satine')
+        );
+        setIsLipGlossHidden(!soinActive || !hasVisibleLipGloss);
+      } else {
+        setIsLipGlossHidden(!soinActive);
+      }
+    });
 
     window.addEventListener('lv_catalog_updated', sync);
     window.addEventListener('storage', sync);
     return () => {
+      active = false;
       window.removeEventListener('lv_catalog_updated', sync);
       window.removeEventListener('storage', sync);
     };
@@ -223,6 +244,34 @@ export default function LipGlossCatalogPage({ params }: PageProps) {
     setReviewComment('');
     setTimeout(() => setReviewSubmitted(false), 5000);
   };
+
+  if (isLipGlossHidden) {
+    return (
+      <div
+        dir={isArabic ? 'rtl' : 'ltr'}
+        className="min-h-screen bg-[#FCF8F5] dark:bg-[#120D0F] text-[#24171A] dark:text-[#FBF6EE] flex items-center justify-center px-6 py-32"
+      >
+        <div className="max-w-md text-center space-y-6">
+          <WaxSeal size={56} className="mx-auto" />
+          <h1 className="font-display text-2xl sm:text-3xl uppercase tracking-widest">
+            {isArabic ? 'هذا القسم غير متاح حالياً' : 'Collection Currently Unavailable'}
+          </h1>
+          <p className="text-sm text-stone-600 dark:text-stone-300 leading-relaxed">
+            {isArabic
+              ? 'مجموعة الليب جلوس مخفية مؤقتاً من المتجر. يمكنك تصفح باقي إصدارات لافينوس المتاحة الآن.'
+              : 'The Lip Gloss collection is temporarily unavailable. Explore our currently available L’VENUS creations.'}
+          </p>
+          <Link
+            href={isArabic ? '/ar/shop' : '/shop'}
+            className="inline-flex items-center gap-2 px-7 py-3 rounded-full bg-[#6B0F26] hover:bg-[#8B1835] text-[#FBF6EE] font-display text-xs uppercase tracking-widest transition-colors"
+          >
+            <span>{isArabic ? 'العودة للمتجر' : 'Return to Shop'}</span>
+            <ArrowRight size={14} className={isArabic ? 'rotate-180' : ''} />
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div

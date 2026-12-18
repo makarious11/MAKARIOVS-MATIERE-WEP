@@ -16,6 +16,7 @@ interface CollectionSectionProps {
 export const CollectionSection: React.FC<CollectionSectionProps> = ({ isArabic = false }) => {
   const [categories, setCategories] = useState<MaisonCategory[]>(MAISON_CATEGORIES);
   const [liveProducts, setLiveProducts] = useState<PerfumeData[]>([]);
+  const [productsLoaded, setProductsLoaded] = useState(false);
 
   useEffect(() => {
     const syncCategories = () => {
@@ -40,6 +41,7 @@ export const CollectionSection: React.FC<CollectionSectionProps> = ({ isArabic =
       .then((json) => {
         if (json?.data && Array.isArray(json.data)) {
           setLiveProducts(json.data);
+          setProductsLoaded(true);
         }
       })
       .catch(() => {});
@@ -166,10 +168,24 @@ export const CollectionSection: React.FC<CollectionSectionProps> = ({ isArabic =
     },
   ];
 
+  const hasVisibleProductsForCategory = (catSlug: string): boolean => {
+    if (!productsLoaded) return true;
+    return liveProducts.some((p) => {
+      if (p.is_hidden === true) return false;
+      if (catSlug === 'parfums') return p.category_slug === 'parfums' || p.product_type === 'perfume';
+      if (catSlug === 'soin') return p.category_slug === 'soin' || p.product_type === 'lipgloss' || p.product_type === 'skincare' || p.slug.startsWith('lip-gloss');
+      if (catSlug === 'brume') return p.category_slug === 'brume' || p.product_type === 'mist';
+      if (catSlug === 'coffrets') return p.category_slug === 'coffrets' || p.product_type === 'coffret';
+      return p.category_slug === catSlug;
+    });
+  };
+
   const activeCategorySlugs = new Set(
     categories.filter((c) => c.is_active !== false).map((c) => c.slug)
   );
-  const visibleCatalogLines = catalogLines.filter((line) => activeCategorySlugs.has(line.slug));
+  const visibleCatalogLines = catalogLines.filter(
+    (line) => activeCategorySlugs.has(line.slug) && hasVisibleProductsForCategory(line.slug)
+  );
 
   if (visibleCatalogLines.length === 0) return null;
 
@@ -212,7 +228,9 @@ export const CollectionSection: React.FC<CollectionSectionProps> = ({ isArabic =
               className="text-lg sm:text-xl text-[#B08D57]"
               style={{ fontFamily: isArabic ? "'Amiri', serif" : "'Pinyon Script', cursive" }}
             >
-              {isArabic ? 'برفانات · ليب جلوس · بادي سبلاش · بوكسات هدايا' : 'Haute Parfumerie · Lip Gloss 3D · Body Splash · Coffrets'}
+              {visibleCatalogLines
+                .map((line) => (isArabic ? line.title_ar : line.title_en))
+                .join(' · ')}
             </p>
             <span className="font-display text-[11px] tracking-[0.2em] uppercase text-[#FDFBF7]/50 block">
               {isArabic ? 'اختر الصنف للدخول في تفاصيل الأنواع والألوان' : 'Select a line to explore creations and formulas'}
